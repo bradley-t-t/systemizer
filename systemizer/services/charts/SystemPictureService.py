@@ -1,4 +1,5 @@
 """Turns a stored chart into a PNG with whichever Chrome, Chromium or Edge the machine has."""
+import hashlib
 import pathlib
 import re
 import shutil
@@ -32,9 +33,10 @@ def picture(svg, name, dark=True):
     ground = re.search(r"--label:\s*(#\w+)", colors.css(dark=dark)).group(1)
     page = (f'<!doctype html><meta charset="utf-8"><html data-mode="{"dark" if dark else "light"}"><style>html,body{{margin:0;background:{ground}}}'
             f"body{{padding:{MARGIN}px;width:{width}px}}svg{{display:block}}</style><body>{svg}</body></html>")
-    target = pathlib.Path(tempfile.gettempdir()) / "system-charts" / f"{name}.png"
+    # Every register has an overview, and two may share a slug, so the name carries what the picture shows.
+    shown = hashlib.sha256(page.encode()).hexdigest()[:12]
+    target = pathlib.Path(tempfile.gettempdir()) / "system-charts" / f"{name}-{shown}.png"
     target.parent.mkdir(exist_ok=True)
-    target.unlink(missing_ok=True)
     work = tempfile.mkdtemp(prefix="system-chart-")
     try:
         source = pathlib.Path(work) / "chart.html"
