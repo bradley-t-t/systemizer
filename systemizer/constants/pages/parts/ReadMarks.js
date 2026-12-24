@@ -6,7 +6,9 @@ let undo = null, undoing = 0, unread = 0;
 const dated = marks => { marked.forEach(i => { if (/^[0-9a-f]{12}$/.test(marks[i.dataset.open])) marks[i.dataset.open] = i.dataset.mark; }); return marks; };
 let seen = null, store = null, saving = Promise.resolve(), looked = null;
 const opened = new Set();
-try { const kept = JSON.parse(localStorage.getItem(KEY) || 'null'); if (kept && typeof kept === 'object') seen = dated(kept); } catch (e) { /* Nothing kept. */ }
+const inBrowser = () => { try { const kept = JSON.parse(localStorage.getItem(KEY) || 'null'); return kept && typeof kept === 'object' ? dated(kept) : null; } catch (e) { return null; } };
+const laid = (kept, marks) => { const out = dated({ ...kept }); Object.entries(marks).forEach(([slug, mark]) => { if (mark === undefined) delete out[slug]; else out[slug] = mark; }); return out; };
+seen = inBrowser();
 function state(i) {
   if (!seen) return '';
   if (!Object.hasOwn(seen, i.dataset.open)) return 'New';
@@ -29,20 +31,28 @@ function reads() {
 }
 function readAll() {
   clearTimeout(undoing);
-  if (undo) { undo.forEach(([slug, was]) => { if (was === undefined) delete seen[slug]; else seen[slug] = was; }); undo = null; }
+  let changed;
+  if (undo) { changed = undo.map(([slug]) => slug); undo.forEach(([slug, was]) => { if (was === undefined) delete seen[slug]; else seen[slug] = was; }); undo = null; }
   else {
     undo = marked.filter(state).map(i => [i.dataset.open, seen[i.dataset.open]]);
+    changed = undo.map(([slug]) => slug);
     marked.forEach(i => { seen[i.dataset.open] = i.dataset.mark; });
     walk.clear(); undoing = setTimeout(() => { undo = null; reads(); }, 10000);
   }
-  keep(); tag();
+  keep(changed); tag();
 }
 document.addEventListener('click', e => { if (e.target.closest('.read') && seen) readAll(); });
-function keep() {
-  try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) { /* Kept in the store only, or this visit only. */ }
-  if (!store) return;
-  const body = { marks: { ...seen } }, at = store;
-  saving = saving.then(() => at.set(body)).catch(() => { /* A reader who cannot write keeps the browser's copy. */ });
+// Other tabs and devices keep marks here too, so only the ones this page changed are laid over what is kept now.
+function keep(slugs) {
+  const marks = Object.fromEntries(slugs.map(slug => [slug, seen[slug]])), whole = { ...seen }, at = store;
+  try { localStorage.setItem(KEY, JSON.stringify(laid(inBrowser() || whole, marks))); } catch (e) { /* Kept in the store only, or this visit only. */ }
+  if (!at) return;
+  saving = saving.then(async () => {
+    const snap = await Promise.race([at.get(), late(10000)]);
+    if (!snap) return;
+    const body = snap.exists ? snap.data() : null;
+    await at.set({ marks: laid(body && body.marks && typeof body.marks === 'object' ? body.marks : whole, marks) });
+  }).catch(() => { /* A reader who cannot write keeps the browser's copy. */ });
 }
 function saw(view) {
   if (view === looked) return;
@@ -54,10 +64,10 @@ function saw(view) {
   if (tab) { all('.new', tab).forEach(d => d.remove()); if (s === 'Updated') { const d = say('span', 'new'); d.append(say('span', 'sr', 'Updated')); tab.append(d); } }
   if (!seen) { opened.add(slug); return; }
   if (seen[slug] === item.dataset.mark) return;
-  seen[slug] = item.dataset.mark; keep(); tag();
+  seen[slug] = item.dataset.mark; keep([slug]); tag();
 }
 function settle(kept) {
-  const mine = seen, read = dated({ ...kept }), now = Object.fromEntries(marked.map(i => [i.dataset.open, i.dataset.mark]));
+  const mine = inBrowser() || seen, read = dated({ ...kept }), now = Object.fromEntries(marked.map(i => [i.dataset.open, i.dataset.mark]));
   if (!mine && !kept) seen = { ...now };  // The first visit anywhere counts every system as seen, so nothing opens tagged.
   else {
     seen = {};
@@ -68,7 +78,9 @@ function settle(kept) {
   }
   opened.forEach(slug => { if (now[slug]) seen[slug] = now[slug]; });
   opened.clear();
-  if (JSON.stringify(seen) !== JSON.stringify(kept)) keep(); else try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) { /* Nothing kept. */ }
+  try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) { /* Nothing kept. */ }
+  const changed = Object.keys(seen).filter(slug => seen[slug] !== (kept || {})[slug]);
+  if (changed.length) keep(changed);
   tag();
 }
 (async () => {
