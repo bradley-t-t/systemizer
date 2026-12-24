@@ -5,15 +5,17 @@ import re
 
 import systemizer.services.charts.SystemNetworkService as network
 import systemizer.services.registers.SystemRegistryService as register
+from systemizer.services.registers.SystemExtensionService import added
 
 # Files that talk about every system, so a name in them is not a connection.
-QUIET = (register.NAME, "lessons.txt")
+QUIET = (register.NAME, "lessons.txt", "published.txt")
 
 
 def owned_files(systems, tracked):
     """slug -> the tracked files its entry names, by their own path or by a folder's."""
-    return {s["slug"]: {f for name in s["files"] for f in tracked if f == name or name.endswith("/") and f.startswith(name)}
-            for s in systems}
+    path_of = added("own_path") or (lambda name: name)
+    return {s["slug"]: {f for name in filter(None, map(path_of, s["files"])) for f in tracked
+                        if f == name or name.endswith("/") and f.startswith(name)} for s in systems}
 
 
 def unlinked(systems, projects, overview=None):
@@ -31,6 +33,11 @@ def unlinked(systems, projects, overview=None):
     # Only a file name no other file has can be told from a plain word.
     same = collections.Counter(os.path.basename(f) for f in tracked)
     names = {os.path.basename(f): held for f, held in owners.items() if same[os.path.basename(f)] == 1}
+    for f, name in (added("other_names") or dict)().items():
+        if f in owners:
+            names[name] = owners[f]
+    if added("unlinked"):
+        found += added("unlinked")(systems, joined)
     for f, mine in owners.items():
         text = register.read(f)
         for name, theirs in names.items():

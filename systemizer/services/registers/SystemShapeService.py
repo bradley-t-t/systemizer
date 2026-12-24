@@ -102,6 +102,10 @@ def malformed(data):
     if not isinstance(data, dict) or not isinstance(data.get("systems"), list):
         return ["the register has no list of `systems`"]
     found = [] if pairs(data.get("categories"), texts) else ["the register's `categories` is not a list of [category, [projects]]"]
+    found += ["the register's `private` is not the path of a folder"] * ("private" in data and not words(data["private"]))
+    labels = data.get("labels", {})
+    found += ["the register's `labels` is not {heading: [the label into it, the label back]}"] * (
+        not isinstance(labels, dict) or not all(texts(pair) and len(pair) == 2 for pair in labels.values()))
     slugs = []
     for at, system in enumerate(data["systems"], 1):
         if not isinstance(system, dict):

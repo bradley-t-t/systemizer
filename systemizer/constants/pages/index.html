@@ -1,62 +1,123 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Systems Index</title>
+<!--SLOT Head.html-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
-/*COLORS*/
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 24px; }
-body { margin: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: var(--label); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 16px; background: var(--film); }
-nav h1 { font-size: 17px; margin: 0 8px 14px; }
-nav input { width: 100%; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--help); border-radius: 8px; background: var(--box); color: var(--text); font: inherit; }
-nav h3 { font-size: 12px; font-weight: 600; color: var(--soft); margin: 18px 8px 4px; }
-nav a { display: block; padding: 5px 8px; border-radius: 7px; color: inherit; text-decoration: none; }
-nav [hidden] { display: none; }
-nav a:hover, nav a:focus-visible { background: var(--box); }
-main { padding: 32px clamp(16px, 4vw, 56px) 80px; }
-article { max-width: 1160px; margin: 0 auto 72px; }
-h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 8px; text-wrap: balance; }
-section h3 { font-size: 15px; margin: 24px 0 6px; }
-.kicker { color: var(--soft); font-size: 13px; margin: 0 0 4px; }
-.goal { font-size: 17px; max-width: 68ch; margin: 0 0 8px; }
-.stock, section p, section li { max-width: 76ch; }
-.stock { color: var(--soft); }
-.stock b { color: var(--text); font-weight: 600; }
-.chart { margin: 20px 0; overflow-x: auto; }
-.chart svg { display: block; min-width: var(--wide); }
-ul { padding-left: 20px; margin: 0; }
-li { margin: 4px 0; }
-main a { color: var(--loop); }
-summary { cursor: pointer; margin: 8px 0; }
-.nline { fill: none; stroke: var(--hue); stroke-width: 1.6; }
-.ngroup { fill: var(--soft); font-size: 11.5px; font-weight: 600; }
-.node rect { fill: var(--box); stroke: var(--help); }
-.node text { fill: var(--text); font-size: 12px; }
-@media (max-width: 760px) { body { display: block; } nav { position: static; height: auto; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/*PART PageTheme.css*/
+/*PART PageBase.css*/
+
+/*PART PageBar.css*/
+
+/*PART PageHome.css*/
+
+/*PART SystemView.css*/
+
+/*PART SystemChart.css*/
+
+/*PART SystemLoops.css*/
+
+/*PART SystemNetwork.css*/
+
+/*PART PageOverlays.css*/
+/*SLOT Styles.css*/
+
+/*PART PageWidths.css*/
+/*SLOT Widths.css*/
 </style>
+<script>
+document.documentElement.classList.add('js');
+// A link to another view does not show the home page first.
+if (location.hash.length > 1 && location.hash !== '#systems') document.documentElement.classList.add('deep');
+</script>
 </head>
 <body>
-<nav aria-label="Systems">
-<h1>Systems Index</h1>
-<input type="search" id="find" placeholder="Find a system" aria-label="Find a system">
-<!--LIST-->
+<header class="top"><div class="top-in">
+<a class="brand" href="#systems" data-open="systems">Systems Index</a>
+<nav class="tabs" aria-label="Views">
+<a href="#systems" data-open="systems" data-tab="systems"><i data-lucide="layout-grid"></i>Systems<span class="n"><!--COUNT--></span></a>
+<!--OVERVIEW ONLY-->
+<a href="#overview" data-open="overview" data-tab="overview"><i data-lucide="scan-eye"></i>Overview</a>
+<!--END OVERVIEW ONLY-->
+<a href="#network" data-open="network" data-tab="network"><i data-lucide="share-2"></i>Network</a>
+<!--SLOT Tabs.html-->
 </nav>
-<main>
-<!--SYSTEMS-->
+<button type="button" class="find" id="find" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="/ Meta+K Control+K"><i data-lucide="search"></i><span>Search</span><kbd aria-hidden="true">/</kbd></button>
+</div></header>
+<main id="main">
+<aside class="rail" id="rail" aria-label="Every System"><div class="rail-h">
+<div class="rail-x"><h2>Systems</h2><button type="button" class="x" id="rail-x">Close</button></div>
+<input class="ftext" id="rtext" type="text" placeholder="Filter by Word" aria-label="Filter by Word" autocomplete="off"><div class="rail-t" id="rpills"></div>
+<div class="rail-s"><span id="rshow"></span><button type="button" id="rclear" hidden>Show All</button></div>
+<button type="button" class="btn read" hidden>Mark All as Read</button></div><nav class="rail-l" id="rlist" aria-label="Systems"></nav></aside><div class="veil" id="veil"></div>
+<section class="view on first" id="view-systems" data-view="systems">
+<div class="home-h"><h1 tabindex="-1">Needs You</h1><p class="quiet"><!--COUNT--> Systems and <!--LINKS--> Links</p></div>
+<div class="now-row"><div class="needs">
+<!--SLOT Needs.html-->
+<div class="need" id="need-changed"><span class="need-n">–</span> <b><a href="#systems" data-filter="changed">Systems Changed</a></b> <span class="need-s" aria-live="polite">Checking what you have seen.</span><button type="button" class="btn read" hidden>Mark All as Read</button></div>
+<a class="need" id="need-missing" href="#systems" data-filter="missing"><span class="need-n">–</span> <b>Systems Missing a Loop</b> <span class="need-s"></span></a>
+</div>
+<!--SLOT Beside.html-->
+</div>
+<div class="dir-h" id="directory"><h2 tabindex="-1">All Systems</h2><p id="showing" aria-live="polite"></p><button type="button" class="btn read" id="dir-read" hidden>Mark All as Read</button><button type="button" class="btn canvas-all"><i data-lucide="map"></i>See All on One Canvas</button></div>
+<div class="filters" role="group" aria-label="Filter the Systems"><div class="fpills" id="fpills"></div><input class="ftext" id="ftext" type="text" placeholder="Filter by Word" aria-label="Filter by Word" autocomplete="off"></div>
+<div class="found"><div id="list"><!--LIST--></div>
+<div class="nothing" id="empty" hidden><p>No system matches.</p><button type="button" class="btn" id="clear">Show All Systems</button></div></div>
+</section>
+<!--OVERVIEW ONLY-->
+<section class="view" id="view-overview" data-view="overview"><h1 tabindex="-1"><!--OVERVIEW NAME--></h1>
+<div class="sys-b"><div class="panels"><div class="tools"><!--SWITCHES--></div><div class="plate"><!--OVERVIEW--></div></div><!--STATS--></div></section>
+<!--END OVERVIEW ONLY-->
+<section class="view" id="view-network" data-view="network"><div class="home-h"><h1 tabindex="-1">How the Systems Connect</h1><button type="button" class="btn canvas-all"><i data-lucide="map"></i>See All on One Canvas</button></div>
+<div class="net"><div class="scroll"><!--NETWORK--></div><div class="side" id="side" aria-live="polite"><!--NETSIDE--></div></div></section>
+<!--SLOT Views.html-->
+<!--VIEWS-->
 </main>
+<dialog id="palette" aria-label="Search"><div class="pal-h"><i data-lucide="search"></i><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" aria-label="Search" placeholder="Systems and views" autocomplete="off" spellcheck="false"><button type="button" id="pal-x" aria-label="Close Search"><i data-lucide="x"></i></button></div>
+<div id="pal-list" role="listbox" aria-label="Matches"></div></dialog>
+<!--SLOT Dialogs.html-->
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-name" hidden><div class="zoom-h"><h2 id="zoom-name"></h2><select id="zoom-go" aria-label="Go to a System"></select>
+<button type="button" class="btn" id="zoom-page" hidden>Open Its Page</button><button type="button" class="btn by" id="zoom-out" aria-label="Zoom Out"><i data-lucide="minus"></i></button><button type="button" class="btn by" id="zoom-in" aria-label="Zoom In"><i data-lucide="plus"></i></button><button type="button" class="btn" id="zoom-fit">Fit</button><button type="button" class="btn" id="zoom-close">Close</button></div><div class="stage" id="stage" tabindex="0" aria-label="Canvas"></div></div>
+<script id="lib-lucide" async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script type="application/json" id="links"><!--BOXLINKS--></script>
 <script>
-document.getElementById("find").addEventListener("input", (event) => {
-  const words = event.target.value.trim().toLowerCase();
-  for (const group of document.querySelectorAll("nav .group")) {
-    const links = [...group.querySelectorAll("a")];
-    for (const link of links) link.hidden = !link.textContent.toLowerCase().includes(words);
-    group.hidden = links.every((link) => link.hidden);
-  }
-});
+{
+/*PART PageElements.js*/
+
+/*PART SystemDirectory.js*/
+
+/*PART ReadMarks.js*/
+
+/*PART ChartSwitches.js*/
+
+/*PART ChartFlow.js*/
+
+/*PART ChartCompare.js*/
+
+/*PART ChartStage.js*/
+
+/*PART CanvasLayout.js*/
+/*PART ChartCanvas.js*/
+
+/*PART SystemTabs.js*/
+
+/*PART NetworkPicker.js*/
+
+/*PART SystemRail.js*/
+
+/*PART PageNavigation.js*/
+
+/*PART SearchPalette.js*/
+
+/*SLOT Scripts.js*/
+
+switched();
+rest();
+show(here());
+}
 </script>
 </body>
 </html>

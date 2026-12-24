@@ -3,6 +3,7 @@ import collections
 import re
 
 from systemizer.services.charts import SystemNetworkService as network
+from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import newest_prior
 
 # A system's name is only what it is: no brackets and no slash command.
@@ -27,8 +28,9 @@ TICKET_LABEL = "Opens a ticket"
 OPENS_A_TICKET = re.compile(r"^(Opens|Files|Raises|Mints|Creates|Writes|Adds|Logs|Reports)\b.*\btickets?\b")
 
 
-def arrow_fault(label, kind):
-    """Why an arrow label breaks the one grammar every chart uses, or None."""
+def arrow_fault(label, kind, into=None):
+    """Why an arrow label breaks the one grammar every chart uses, or None. `into` is the box it points at, whose heading the
+    register's `labels` may fix the label for."""
     if not label:
         return "has no label"
     if not label[0].isupper() or any(mark in label for mark in ".?:;!"):
@@ -38,6 +40,9 @@ def arrow_fault(label, kind):
         return None if first in MISSING_WORDS else 'does not say what does not happen, starting "Not", "No" or "Never"'
     if first in MISSING_WORDS or not (first.endswith("s") or first == "Are"):
         return "does not say what the box it leaves does, starting with a verb such as Counts or Is"
+    fixed = register.fixed_labels(into["label"]) if into else None
+    if fixed and label != fixed[0]:
+        return f'into the {into["label"].partition(chr(10))[0]} does not say "{fixed[0]}", the one label for that act'
     if OPENS_A_TICKET.match(label) and label != TICKET_LABEL:
         return f'says a ticket is opened in its own words, not "{TICKET_LABEL}", the one label for that act'
     return None
@@ -131,7 +136,7 @@ def wording_faults(system):
         if which == "now":
             found += [f"{slug} now {line}" for line in gate_faults(drawing)]
         for edge in [e for e in edges if not e.get("pipe") and not e.get("made")] if which == "now" else []:
-            fault = arrow_fault(edge["label"], edge["kind"])
+            fault = arrow_fault(edge["label"], edge["kind"], nodes.get(edge["to"]))
             if fault:
                 found.append(f'{slug} {which} arrow "{edge["label"]}" from {edge["from"]} to {edge["to"]} {fault}')
     return found

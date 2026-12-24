@@ -9,16 +9,19 @@
   systemizer check              count what is out of date or against the rules; exit 1 above 0
   systemizer door               the counts a pull request must leave at 0, compared with where its branch began
   systemizer png <name>         make one stored chart a PNG and print its path; add --light for a white one
+  systemizer svg <name>         print one stored chart as its file holds it
   systemizer page <out.html>    write the index page
+  systemizer stamp              record that the page as it builds now is the one published; from then on `check` counts a page that differs
 
-Every command reads the systems folder in this directory. Name another with --at <folder>.
+Every command reads the systems folder in this directory. Name another with --at <folder>. `png` and `svg` take a slug,
+`overview` or the file name of an earlier chart in drawings/prior.
 """
 import pathlib
 import sys
 
 from systemizer.services.charts import SystemPictureService as pictures
 from systemizer.services.charts.SystemStoredChartService import build, chart, lay_out_all
-from systemizer.services.pages.SystemPageService import page_html
+from systemizer.services.pages.SystemPageService import page_hash, page_html, published
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemCheckService import check
 from systemizer.services.registers.SystemEntryService import load
@@ -37,8 +40,13 @@ def write_page(target):
     print(f"page: {target}")
 
 
-def main():
-    words = sys.argv[1:]
+def stamp():
+    published().write_text(page_hash() + "\n", encoding="utf-8")
+    print(f"stamped: {published()}")
+
+
+def main(words=None):
+    words = list(sys.argv[1:] if words is None else words)
     folder = "systems"
     if "--at" in words:
         at = words.index("--at")
@@ -46,13 +54,14 @@ def main():
         del words[at:at + 2]
     light = "--light" in words
     words = [word for word in words if word != "--light"]
-    register.use(folder)
     command, rest = (words[0] if words else ""), words[1:]
-    if command in ("list", "build", "check", "door", "png", "page"):
+    # A pull request is judged on what the repository alone holds.
+    register.use(folder, private=command != "door")
+    if command in ("list", "build", "check", "door", "png", "svg", "page", "stamp"):
         faults = malformed(register.registry())
         if faults:
             sys.exit("\n".join([f"{register.home() / register.NAME} cannot be read as a register:", *faults]))
-    if command in ("build", "check", "door", "page"):
+    if command in ("build", "check", "door", "page", "stamp"):
         lay_out_all()
     match command, rest:
         case "install", [] | [_]:
@@ -71,6 +80,10 @@ def main():
             sys.exit(check(at_door=True))
         case "png", [name]:
             print(pictures.picture(chart(name), name, dark=not light))
+        case "svg", [name]:
+            print(chart(name))
+        case "stamp", []:
+            stamp()
         case "page", [target]:
             write_page(target)
         case _:
