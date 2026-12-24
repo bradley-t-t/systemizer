@@ -51,6 +51,15 @@ def workings(system):
             {tuple(e[:2]) for e in now["edges"] if len(e) < 4 or e[3] == "flow"}, system.get("keep"))
 
 
+def works_differently(old, system):
+    """Whether two charts say a system does different things. Feedback redrawn as a flow between the same two boxes, either
+    way round, corrects how the chart says it and leaves what the system does as it was."""
+    boxes, flows, keep = workings(old)
+    new_boxes, new_flows, new_keep = workings(system)
+    said = {frozenset(e[:2]) for e in old["now"]["edges"] if len(e) > 3 and e[3] == "info"}
+    return (boxes, keep) != (new_boxes, new_keep) or bool(flows - new_flows) or any(frozenset(f) not in said for f in new_flows - flows)
+
+
 def unrecorded(base):
     """Systems that work differently with no new prior saying why, and boxes reworded in `now` whose twin in the newest
     prior keeps the old words, which reads as a change in what the box does."""
@@ -59,7 +68,7 @@ def unrecorded(base):
         old = was.get(system["slug"])
         if not old or mark(old) != mark(system):
             continue
-        if workings(old) != workings(system):
+        if works_differently(old, system):
             found.append(f'{system["slug"]} works differently and has no new prior that says why')
         labels = lambda drawing: {n[0]: n[1] for n in (drawing or {}).get("nodes", [])}
         before, now = labels(old["now"]), labels(system["now"])
