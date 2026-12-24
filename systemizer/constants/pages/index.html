@@ -22,6 +22,8 @@
 
 /*PART SystemNetwork.css*/
 
+/*PART PageNotices.css*/
+
 /*PART PageOverlays.css*/
 /*SLOT Styles.css*/
 
@@ -43,6 +45,8 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 <a href="#overview" data-open="overview" data-tab="overview"><i data-lucide="scan-eye"></i>Overview</a>
 <!--END OVERVIEW ONLY-->
 <a href="#network" data-open="network" data-tab="network"><i data-lucide="share-2"></i>Network</a>
+<a href="#alerts" data-open="alerts" data-tab="alerts"><i data-lucide="bell"></i>Alerts<span class="tag" id="n-alerts" hidden></span></a>
+<a href="#approvals" data-open="approvals" data-tab="approvals"><i data-lucide="circle-check"></i>Approvals<span class="tag" id="n-approvals" hidden></span></a>
 <!--SLOT Tabs.html-->
 </nav>
 <button type="button" class="find" id="find" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="/ Meta+K Control+K"><i data-lucide="search"></i><span>Search</span><kbd aria-hidden="true">/</kbd></button>
@@ -57,6 +61,8 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 <div class="home-h"><h1 tabindex="-1">Needs You</h1><p class="quiet"><!--COUNT--> Systems and <!--LINKS--> Links</p></div>
 <div class="now-row"><div class="needs">
 <!--SLOT Needs.html-->
+<a class="need" id="need-alerts" href="#alerts" data-open="alerts" hidden><span class="need-n">–</span> <b>Alerts</b> <span class="need-s"></span></a>
+<a class="need" id="need-approvals" href="#approvals" data-open="approvals" hidden><span class="need-n">–</span> <b>Approvals</b> <span class="need-s"></span></a>
 <div class="need" id="need-changed"><span class="need-n">–</span> <b><a href="#systems" data-filter="changed">Systems Changed</a></b> <span class="need-s" aria-live="polite">Checking what you have seen.</span><button type="button" class="btn read" hidden>Mark All as Read</button></div>
 <a class="need" id="need-missing" href="#systems" data-filter="missing"><span class="need-n">–</span> <b>Systems Missing a Loop</b> <span class="need-s"></span></a>
 </div>
@@ -73,6 +79,10 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 <!--END OVERVIEW ONLY-->
 <section class="view" id="view-network" data-view="network"><div class="home-h"><h1 tabindex="-1">How the Systems Connect</h1><button type="button" class="btn canvas-all"><i data-lucide="map"></i>See All on One Canvas</button></div>
 <div class="net"><div class="scroll"><!--NETWORK--></div><div class="side" id="side" aria-live="polite"><!--NETSIDE--></div></div></section>
+<section class="view" id="view-alerts" data-view="alerts"><h1 tabindex="-1">Alerts</h1><p class="lede">Problems an agent could not settle without you.</p>
+<p class="lost" id="lost-alerts" role="status" hidden>New alerts cannot be read right now. These are the last ones that came through.</p><div class="nt-list" id="list-alerts"><p class="quiet">Loading alerts.</p></div></section>
+<section class="view" id="view-approvals" data-view="approvals"><h1 tabindex="-1">Approvals</h1><p class="lede">What an agent will do only once you say yes.</p>
+<p class="lost" id="lost-approvals" role="status" hidden>New requests cannot be read right now. These are the last ones that came through.</p><div class="nt-list" id="list-approvals"><p class="quiet">Loading requests.</p></div></section>
 <!--SLOT Views.html-->
 <!--VIEWS-->
 </main>
@@ -82,6 +92,7 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-name" hidden><div class="zoom-h"><h2 id="zoom-name"></h2><select id="zoom-go" aria-label="Go to a System"></select>
 <button type="button" class="btn" id="zoom-page" hidden>Open Its Page</button><button type="button" class="btn by" id="zoom-out" aria-label="Zoom Out"><i data-lucide="minus"></i></button><button type="button" class="btn by" id="zoom-in" aria-label="Zoom In"><i data-lucide="plus"></i></button><button type="button" class="btn" id="zoom-fit">Fit</button><button type="button" class="btn" id="zoom-close">Close</button></div><div class="stage" id="stage" tabindex="0" aria-label="Canvas"></div></div>
 <script id="lib-lucide" async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script type="text/plain" id="store-key"></script>
 <script type="application/json" id="links"><!--BOXLINKS--></script>
 <script>
 {
@@ -111,6 +122,10 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 /*PART PageNavigation.js*/
 
 /*PART SearchPalette.js*/
+
+/*PART NoticeStore.js*/
+
+/*PART NoticePages.js*/
 
 /*SLOT Scripts.js*/
 

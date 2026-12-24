@@ -18,6 +18,7 @@ Most setups that disappoint have the parts and lack the loops. The charts make a
 | The counts | `systemizer check` reads the register, the charts and your files, and counts every rule that is broken. Done means every count but `untested` is 0. |
 | The door | `systemizer door` runs on a pull request and fails it when the change itself breaks a rule. |
 | The second reader | An agent on a schedule, started with the prompt `systemizer judge` prints. It compares each chart with the real files and dates the ones it found right. |
+| The connector | `systemizer connector` lets agents raise alerts and ask for approvals, and read your answers. [Connector.md](Connector.md) covers it. |
 | The page | `systemizer page` writes the Systems Index: every system, its chart, what changed, and how the systems connect. |
 
 ## How a change travels
@@ -33,6 +34,10 @@ Most setups that disappoint have the parts and lack the loops. The charts make a
 - Green helps the goal and red works against it. Which is which is worked out from the arrows and the entry's `keep`.
 - Blue is a feedback loop, amber with a dashed edge is a loop the system lacks, gray is a tool, and magenta is another system.
 - A gate stands on an arrow and can stop what passes. A check only looks.
+
+## Notification cards
+
+A card attached to a box shows that the system can raise an alert there or ask for an approval. On the index it counts what waits, and a click opens those items. The card is part of the system's entry, so it is reviewed like the rest of the chart. The items are not, and stay out of the repository.
 
 ## What stays yours
 

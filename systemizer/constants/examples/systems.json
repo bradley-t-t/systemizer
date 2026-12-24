@@ -88,6 +88,7 @@
       "files": ["other: the job wrapper, the watcher and the repair prompt"],
       "checked": "2026-12-23",
       "now": {
+        "cards": [["alerts", "limit"], ["approvals", "repair"]],
         "nodes": [
           ["run", "Scheduled Jobs\nEvery job starts through one\nwrapper that records how it ended.", 0, 0],
           ["open", "Open Failures\nThey are jobs with no clean\nrun since they failed.", 1, 0, "stock"],

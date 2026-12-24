@@ -9,8 +9,14 @@ TAG_H = 15
 VALVE = (34, 32)
 
 
+# The height of a notification card, a row with one line of words, and the least width it needs beside its count.
+CARD_H, CARD_W = 26, 128
+
+
 def loop_size(loop):
     """(width, height) of a feedback loop drawn as a row inside the box it points at, with any loop it holds in turn."""
+    if loop["kind"] == "card":
+        return CARD_W, CARD_H
     lines = loop["label"].split("\n")
     inner = [loop_size(held) for held in loop["loops"]]
     width = max(len(lines[0]) * 7.0, *(len(line) * 5.7 for line in lines), len(loop["tag"]) * 5.5 + 28) + 24

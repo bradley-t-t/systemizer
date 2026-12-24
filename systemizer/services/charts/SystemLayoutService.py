@@ -45,7 +45,7 @@ WAYS = {}
 
 def geometry(drawing, hide=frozenset()):
     """The chart laid out (`laid_out`), once for each chart and mix of hidden kinds however often it is asked for."""
-    chart = json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low")])
+    chart = json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", [])])
     key = chart, frozenset(hide)
     if hide and chart not in WAYS:
         geometry(drawing)
@@ -75,6 +75,9 @@ def laid_out(drawing, hide, first=None):
     for node in nodes.values():
         node["label"] = rings.folded(node["label"])
     nodes, edges = fold(nodes, rings.close(nodes, edges), colors.roles(nodes, edges)[0])
+    # A notification card is a row at the foot of its box, under any missing loops there.
+    for page, box in drawing.get("cards", []):
+        nodes[box].setdefault("loops", []).append({"id": f"card:{page}", "label": page.capitalize(), "kind": "card", "page": page, "links": [], "loops": []})
     edges = rings.attach(nodes, edges, colors.roles(nodes, edges)[0])
     # `hide` names kinds of box the page has switched off (KINDS): those boxes and their arrows are left out, with any
     # box they leave cut off from the stock, and the rest close up.

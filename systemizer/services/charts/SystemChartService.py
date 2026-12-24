@@ -119,10 +119,22 @@ def draw(drawing, inline=False):
         return (f'<path d="M{x:.1f} {y + 7:.1f}L{x + 7:.1f} {y:.1f}M{x + 1.6:.1f} {y:.1f}L{x + 7:.1f} {y:.1f}L{x + 7:.1f} {y + 5.4:.1f}" '
                 f'style="fill:none;stroke:{stroke};stroke-width:1.2"/>')
 
+    def card_mark(card, x, y, width, tall):
+        """A notification card: a strip that leads to the page it names, where the page counts what waits."""
+        held = (f' class="row card-row" data-n="{card["id"]}" data-in="{html.escape(box_of[card["id"]])}" data-card="{card["page"]}" role="link" tabindex="0"'
+                f' aria-label="{card["label"]}"' if inline else "")
+        return [f'<g{held}><rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="8" style="fill:{text};fill-opacity:.07"/>',
+                colors.icon(card["page"], x + 15, y + tall / 2, 13, text, 2),
+                f'<text x="{x + 27:.1f}" y="{y + tall / 2 + 4:.1f}" style="fill:{text};font-size:11.5px;font-weight:600">{card["label"]}</text>',
+                f'<text class="card-n" x="{x + width - 10:.1f}" y="{y + tall / 2 + 4:.1f}" text-anchor="end" style="fill:{text};font-size:11.5px;font-weight:700"></text></g>']
+
     def row_marks(node):
         """The missing loops drawn as rows inside a box."""
         marks = []
         for loop, x, y, width, rh in rows_of(node):
+            if loop["kind"] == "card":
+                marks += card_mark(loop, x, y, width, rh)
+                continue
             meaning = colors.paint(loop["role"], keep)
             hue = hues[meaning]
             held = f' data-n="{html.escape(loop["id"])}" data-in="{html.escape(node["id"])}"'
@@ -153,6 +165,7 @@ def draw(drawing, inline=False):
                 marks.append("</g>")
         return marks
 
+    box_of = {f"card:{page}": box for page, box in drawing.get("cards", [])}
     labels = []
     for at, (edge, role, path) in enumerate(zip(edges, arrows, paths)):
         meaning = colors.paint(role, keep)
