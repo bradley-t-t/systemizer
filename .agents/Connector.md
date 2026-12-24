@@ -45,7 +45,7 @@ Give the connector only to agents already trusted on that computer. No tool answ
 
 ## Choose where items are kept
 
-- **On one computer.** Run `systemizer serve`. It shows the index at `http://127.0.0.1:8787` to that computer only, and new items appear within a few seconds. Name another port with `systemizer serve <port>`. Items are files in `systems/notices/`, which Git ignores. To keep them elsewhere, name a folder in `systems.json`: `"notices": "~/.config/notices"`.
+- **On one computer.** Run `systemizer serve`. It shows the index at `http://127.0.0.1:8787` to that computer only, and new items appear within a few seconds. Name another port with `systemizer serve <port>`. Items are files in `systems/notices/`, which Git ignores. To keep them elsewhere, name a folder in `systems.json`: `"notices": "~/.config/notices"`. The disk must have file locks: on one that reports it has none, every write is refused, and a network disk that locks for each computer alone protects only the agents on one computer.
 - **In a Claude artifact,** to let the owner answer from any device. Publish the page with the `db` capability and put its link in `systems.json`: `"index": "https://claude.ai/artifact/..."`. Use a private artifact, or set the store's rules so that only the owner can write. The connector cannot sign in to Claude: it checks each item and returns the exact write, which the agent sends with its artifact tools. An agent without those tools cannot raise anything there, and `serve` refuses to run.
 
 A page opened as a plain file or from a web host has no store, so its Alerts and Approvals pages only say how to open the index with them.
@@ -66,3 +66,5 @@ Use these fields in a job that writes an artifact's store itself. The id is the 
 
 - Never offer a tool that answers an item, and never let the page read an item as markup.
 - Add to the fields above and never rename one: jobs outside this repository read them.
+- Change an item only inside `held()`, and `systems.json` only inside `locked()` on it, with every read the change rests on inside too. Both locks are the system's own, so one ends when its holder dies.
+- Never delete `.lock` in the notices folder: two writers could then lock two files of that name.
