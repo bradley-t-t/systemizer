@@ -128,13 +128,7 @@ A `files` path in a private entry can point at a private file too. When the priv
 
 ## Let agents ask you things
 
-The index has an Alerts page for problems only you can settle, and an Approvals page for things an agent does only after your yes. Connect your agents once:
-
-```bash
-claude mcp add systemizer -- systemizer connector --at "$PWD/systems"
-```
-
-Then ask an agent to put a notification card on the system that should reach you, and open the index with `systemizer serve`. [Connector.md](Connector.md) has the tools, the fields and how it works on a published page.
+The index has an Alerts page for problems only you can settle, and an Approvals page for things an agent does only after your yes. Connect your agents once with `claude mcp add systemizer -- systemizer connector --at "$PWD/systems"`. Then ask an agent to put a notification card on the system that should reach you, and open the index with `systemizer serve`. [Connector.md](Connector.md) has the tools, the fields and how it works on a published page.
 
 ## Publish the page
 
