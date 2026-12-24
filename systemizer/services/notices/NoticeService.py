@@ -324,9 +324,9 @@ TOOLS = {
 }
 
 
-def call(name, values):
+def call(name, values, tools=None):
     """One tool's result. Raises Refused when what was sent cannot be taken."""
-    does, _, takes, _ = TOOLS[name]
+    does, _, takes, _ = (tools or TOOLS)[name]
     if not isinstance(values, dict):
         raise Refused("The arguments are not an object.")
     unknown = set(values) - set(takes["properties"])

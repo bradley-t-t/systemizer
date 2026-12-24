@@ -69,4 +69,4 @@ uv tool upgrade systemizer
 systemizer build
 ```
 
-Commit the charts with the update, because a new version may draw them differently. To hold a setup at one version, install a commit, `git+https://github.com/bradley-t-t/systemizer@<commit>`, and use the same one in the pull request workflow.
+Commit the charts with the update, because a new version may draw them differently. To hold a setup at one version, install its [release](https://github.com/bradley-t-t/systemizer/releases), `git+https://github.com/bradley-t-t/systemizer@v<version>`, and use the same one in the pull request workflow.
