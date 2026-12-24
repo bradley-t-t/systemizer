@@ -148,7 +148,7 @@ def network(systems, projects):
         marks.append(f'<g class="node" data-pick="{s["slug"]}" role="button" tabindex="0" aria-pressed="false">'
                      f'<rect x="{edge}" y="{y - BOX / 2:.0f}" width="{wide}" height="{BOX}" rx="13"/>'
                      f'<text x="{edge + wide / 2:.0f}" y="{y + 4:.0f}" text-anchor="middle">{html.escape(s["name"])}</text></g>')
-    key, key_h = colors.legend(WIDTH, 24, lambda role: f"var(--{role})", "var(--soft)", list(colors.ROLES))
+    key, key_h = colors.legend(WIDTH, 24, list(colors.ROLES))
     tall = int(deepest + 26 + key_h)
     return (f'<svg id="net" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {tall}" role="group" '
             f'aria-label="How the Systems Connect" style="max-width:{WIDTH}px;width:100%;height:auto">'

@@ -20,7 +20,7 @@ function compared(view) {
   now.classList.add('now');
   lay(part(plate, now, c.mixes), false, new Set());
   ids('added').forEach(id => badge(now, id, 'Added')); ids('changed').forEach(id => badge(now, id, 'Changed')); ids('removed').forEach(id => badge(was, id, 'Removed'));
-  was.classList.add('before'); was.after(now); plate.prepend(c.p.querySelector('.key').cloneNode(true));
+  was.classList.add('before'); was.after(now); plate.append(c.p.querySelector('.key').cloneNode(true));
   const flip = view.querySelector('.flip'), row = say('div', 'flip-row'); flip.before(row); row.append(flip, grower(plate));
   turn(view, 'now'); icons();
 }
