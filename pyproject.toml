@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systemizer"
-version = "0.3.0"
+version = "0.4.0"
 description = "Chart AI routines, skills and scheduled jobs as systems with feedback loops"
-readme = "README.md"
+dynamic = ["readme"]
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -17,6 +17,10 @@ Repository = "https://github.com/bradley-t-t/systemizer"
 
 [project.scripts]
 systemizer = "systemizer.__main__:main"
+
+# The MCP Registry lists the package only when its page names the server.
+[tool.setuptools.dynamic]
+readme = { file = ["README.md", ".github/mcp-name.txt"], content-type = "text/markdown" }
 
 [tool.setuptools.packages.find]
 include = ["systemizer*"]
