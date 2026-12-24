@@ -301,6 +301,10 @@ def clutter(edges, paths, boxes):
         if edge["label"] and not edge.get("ring") and any(
                 ay == by and min(ax, bx) <= x <= max(ax, bx) and abs(y - ay) < 2 and abs(ax - bx) < 2 * half + 20 for (ax, ay), (bx, by) in path["segments"]):
             cost += 0.15
+        if edge["label"] and edge["kind"] == "flow" and len(path["segments"]) > 1:
+            # A pipe whose start or corner lies under its label looks cut there.
+            cost += 3 * any(meets(run, x, y, half, 8) and min(abs(at - a), abs(at - b)) < long + 12 for run in path["segments"][:-1]
+                              for at, long, a, b in [(x, half, run[0][0], run[1][0]) if run[0][1] == run[1][1] else (y, 8, run[0][1], run[1][1])])
     # Rounded, so every version of Python weighs two layouts the same.
     return round(cost, 4)
 

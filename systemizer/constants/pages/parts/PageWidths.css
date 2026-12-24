@@ -43,6 +43,7 @@
   .pager { flex: 1 0 100%; }
   .pager .browse { margin-right: auto; }
   .pager .turn { width: 44px; }
+  .more .turn { width: 44px; height: 44px; }
   .rail .ftext { order: 0; flex: none; }
   .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .dir-h { margin-top: 40px; }
@@ -59,9 +60,7 @@
   .chips::-webkit-scrollbar { display: none; }
   .chips .lead { display: none; }
   .chip { flex: none; }
-  .key { flex-wrap: nowrap; padding: 8px 14px; overflow-x: auto; scrollbar-width: none; }
-  .key::-webkit-scrollbar { display: none; }
-  .key svg { flex: none; }
+  .key { gap: 4px 16px; padding: 10px 14px; }
   .conns { padding: 4px 16px; }
   .conns li { grid-template-columns: minmax(0, 1fr); }
   .conns button { grid-row: auto; min-height: 44px; }
@@ -73,7 +72,7 @@
   #palette { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
   .pal-o { min-height: 44px; }
   .zoom-h { padding-left: 16px; }
-  .play { min-width: 44px; padding: 0; }
+  .play:has(.lucide) { min-width: 44px; padding: 0; }
   .play .lucide ~ span { display: none; }
   .zoom-h .by { display: none; }
   .zoom-h { flex-wrap: wrap; padding-block: calc(env(safe-area-inset-top, 0px) + 8px) 8px; }
