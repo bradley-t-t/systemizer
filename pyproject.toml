@@ -22,9 +22,6 @@ systemizer = "systemizer.__main__:main"
 [tool.setuptools.dynamic]
 readme = { file = ["README.md", ".github/mcp-name.txt"], content-type = "text/markdown" }
 
-[tool.setuptools.packages.find]
-include = ["systemizer*"]
-exclude = ["*.__tests__"]
-
 [tool.setuptools.package-data]
 "systemizer.constants" = ["**/*"]
+"systemizer.constants.skills" = ["*/SKILL.txt"]

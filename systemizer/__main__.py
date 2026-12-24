@@ -1,6 +1,6 @@
 """Charts every system you run and counts what is missing or out of date.
 
-  systemizer install [folder]   write the skill for an AI agent (default: ~/.claude/skills)
+  systemizer install [folder]   write the /systems and /system skills for an AI agent (default: ~/.claude/skills)
   systemizer method             print the method an agent follows
   systemizer judge              print the prompt for the second reader, a separate agent run
   systemizer init               start a systems folder with three worked examples

@@ -1,5 +1,6 @@
 """Puts the method where an AI agent finds it, and starts a systems folder."""
 import datetime
+import hashlib
 import pathlib
 import re
 import shutil
@@ -10,6 +11,12 @@ import systemizer.services.registers.SystemRegistryService as register
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
 TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt"}
 EXAMPLES = CONSTANTS / "examples"
+# The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
+SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
+# Only a file with this line is one install may replace: a user may have a skill of their own called "system".
+OURS = "`systemizer install` writes it from https://github.com/bradley-t-t/systemizer"
+# The skill was first called "systemizer". Left beside the new ones, an agent would find the same skill twice.
+FORMER, FORMER_HASH = "systemizer", "17b81d782bf6366142f46fc98514bbb13eae6c1ebc5806aa87823d1c0256f6de"
 # Where Claude Code reads a user's own skills. Another agent takes the folder it reads as an argument.
 SKILLS = "~/.claude/skills"
 
@@ -33,9 +40,32 @@ def start():
     print(f"started: {home}")
 
 
+def skills():
+    """Each skill's name and its file, which is plain text here and becomes SKILL.md where an agent reads it."""
+    source = next(folder for folder in SOURCES if folder.is_dir())
+    return {file.parent.name: file for file in sorted(source.glob("*/SKILL.txt"))}
+
+
 def install(folder=SKILLS):
-    """Writes the skill that sends an agent to the method. Only the skill's own file is ever replaced."""
-    target = pathlib.Path(folder).expanduser() / "systemizer" / "SKILL.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(CONSTANTS / "skills" / "skill.txt", target)
-    print(f"installed: {target}")
+    """Writes the skills that send an agent to the method. Nothing else in the folder is touched, and a skill of the user's own
+    with the same name stops it before anything is written."""
+    home = pathlib.Path(folder).expanduser()
+    targets = {home / name / "SKILL.md": file for name, file in skills().items()}
+    taken = [str(target) for target in targets if target.exists() and OURS not in target.read_text(encoding="utf-8")]
+    if taken:
+        sys.exit("\n".join(["Nothing was written. Systemizer did not write these skills, so move or rename them first:", *taken]))
+    for target, file in targets.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+        print(f"installed: {target}")
+    retire(home / FORMER / "SKILL.md")
+
+
+def retire(file):
+    """Removes the skill under its former name, unless somebody has changed it."""
+    if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != FORMER_HASH:
+        return
+    file.unlink()
+    if not any(file.parent.iterdir()):
+        file.parent.rmdir()
+    print(f"removed: {file}, now called systems")
