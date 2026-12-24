@@ -1,0 +1,166 @@
+{
+  "ran": "2026-12-24",
+  "rules": {
+    "folders": 1,
+    "names": 1,
+    "migrations": 1,
+    "shared-state": 1,
+    "tests": 1,
+    "comments": 1,
+    "md-files": 1,
+    "what-stays-as-it-is": 1
+  },
+  "files": {
+    ".agents/Connector.md": "512cff36092e md-files:527b14177111",
+    ".agents/Extend.md": "6948d89bd6e3 md-files:f5bb36ab4257",
+    ".agents/Project.md": "05fdad468e49 md-files:f0cba6812593",
+    ".agents/Start.md": "baabd934f013 md-files:3675841f95b5",
+    "README.md": "dbe69ba11908 md-files:6499899f18a8",
+    "systemizer/__init__.py": "e3b0c44298fc",
+    "systemizer/__main__.py": "c2cb75920e67",
+    "systemizer/constants/__init__.py": "e3b0c44298fc",
+    "systemizer/constants/pages/parts/CanvasLayout.js": "cdc19b6b78e2",
+    "systemizer/constants/pages/parts/ChartCanvas.js": "a3638973fec2",
+    "systemizer/constants/pages/parts/ChartCompare.js": "a8018707a0be",
+    "systemizer/constants/pages/parts/ChartFlow.js": "a2d802723a9c",
+    "systemizer/constants/pages/parts/ChartStage.js": "149c2e705727",
+    "systemizer/constants/pages/parts/ChartSwitches.js": "71cbce1c9a86",
+    "systemizer/constants/pages/parts/FlowModel.js": "dc7f4cdfeb18",
+    "systemizer/constants/pages/parts/NetworkPicker.js": "cdb1c4bedf93",
+    "systemizer/constants/pages/parts/NoticePages.js": "cb668902dba4",
+    "systemizer/constants/pages/parts/NoticeStore.js": "2d1913fd3d2d",
+    "systemizer/constants/pages/parts/PageElements.js": "fe735bfb4797",
+    "systemizer/constants/pages/parts/PageNavigation.js": "8a28514b75b1",
+    "systemizer/constants/pages/parts/ReadMarks.js": "b5ff0948d3e5",
+    "systemizer/constants/pages/parts/SearchPalette.js": "7afdee8c590d",
+    "systemizer/constants/pages/parts/SystemDirectory.js": "be47bb5ef0e4",
+    "systemizer/constants/pages/parts/SystemRail.js": "b82e19d63fad",
+    "systemizer/constants/pages/parts/SystemTabs.js": "96611587d5fa",
+    "systemizer/services/__init__.py": "e3b0c44298fc",
+    "systemizer/services/charts/SystemArrowService.py": "0f18f4a4490f",
+    "systemizer/services/charts/SystemBoxService.py": "3c412dcbfbcd",
+    "systemizer/services/charts/SystemChartService.py": "371a99de1b5a",
+    "systemizer/services/charts/SystemColorService.py": "a5f65682a8d0",
+    "systemizer/services/charts/SystemGridService.py": "b3a1236d351e",
+    "systemizer/services/charts/SystemLabelService.py": "72103155299d",
+    "systemizer/services/charts/SystemLayoutService.py": "f3658434df67 shared-state:3d6021bbe511",
+    "systemizer/services/charts/SystemLineService.py": "b374f21f7a8f",
+    "systemizer/services/charts/SystemNetworkService.py": "054db9d270ad",
+    "systemizer/services/charts/SystemOverlapService.py": "89f1efd7064b",
+    "systemizer/services/charts/SystemPictureService.py": "8622a24adb98",
+    "systemizer/services/charts/SystemPlaceService.py": "a11c4dcf5962",
+    "systemizer/services/charts/SystemRingService.py": "2337c59d1974",
+    "systemizer/services/charts/SystemStoredChartService.py": "061051845b83 shared-state:03ac027634d0",
+    "systemizer/services/charts/__init__.py": "e3b0c44298fc",
+    "systemizer/services/notices/ConnectorService.py": "1f944530c2bc",
+    "systemizer/services/notices/IndexServerService.py": "bb2bfa478a81",
+    "systemizer/services/notices/NoticeService.py": "3a37a11a5302",
+    "systemizer/services/notices/NoticeStoreService.py": "f0a76e9cc12d",
+    "systemizer/services/notices/__init__.py": "e3b0c44298fc",
+    "systemizer/services/notices/__tests__/test_NoticeService.py": "475a1f74e2ba tests:24fc9c0fc70f",
+    "systemizer/services/pages/SystemPageService.py": "aaca42d9967e",
+    "systemizer/services/pages/__init__.py": "e3b0c44298fc",
+    "systemizer/services/registers/SystemChangeService.py": "9f0af26f0e58",
+    "systemizer/services/registers/SystemCheckService.py": "c129605ad144",
+    "systemizer/services/registers/SystemEntryService.py": "099a7c408ab0 shared-state:709235465503",
+    "systemizer/services/registers/SystemExtensionService.py": "77667d30dc99",
+    "systemizer/services/registers/SystemLinkService.py": "82b69e0d8195",
+    "systemizer/services/registers/SystemRegistryService.py": "d3039e583b0a shared-state:52652da8af49",
+    "systemizer/services/registers/SystemShapeService.py": "7c1d563f5541",
+    "systemizer/services/registers/SystemWordingService.py": "44b0d71905da",
+    "systemizer/services/registers/__init__.py": "e3b0c44298fc",
+    "systemizer/services/registers/__tests__/test_SystemChangeService.py": "5ead3490634b tests:1659749e3dc1",
+    "systemizer/services/setups/SkillSetupService.py": "6ab5fd303ad8",
+    "systemizer/services/setups/__init__.py": "e3b0c44298fc"
+  },
+  "states": {
+    "the seen marks of the index page (localStorage systems-index-seen and the store document data/users/<id>/seen)": {
+      "writers": "systemizer/constants/pages/parts/ReadMarks.js",
+      "guard": "the store merges only the marks this page changed, systemizer/constants/pages/parts/ReadMarks.js:57; the first write holds the document's lease, systemizer/constants/pages/parts/ReadMarks.js:59; the browser's copy is read and written in one step, systemizer/constants/pages/parts/ReadMarks.js:48",
+      "verdict": "guarded"
+    },
+    "the PNG at <temp>/system-charts/<date>/<name>-<hash>.png": {
+      "writers": "systemizer/services/charts/SystemPictureService.py",
+      "guard": "the name carries a hash of the picture, systemizer/services/charts/SystemPictureService.py:44; only folders from before yesterday are deleted, systemizer/services/charts/SystemPictureService.py:42",
+      "verdict": "guarded"
+    },
+    "the place in each view (sessionStorage systems-index-places)": {
+      "writers": "systemizer/constants/pages/parts/PageNavigation.js",
+      "guard": "not needed, systemizer/constants/pages/parts/PageNavigation.js:14",
+      "verdict": "one writer"
+    },
+    "the systems folder in use (AT and the held cache)": {
+      "writers": "systemizer/services/registers/SystemRegistryService.py, systemizer/services/registers/SystemEntryService.py",
+      "guard": "not needed, systemizer/services/charts/SystemStoredChartService.py:31",
+      "verdict": "one writer"
+    },
+    "a new systems folder": {
+      "writers": "systemizer/services/setups/SkillSetupService.py",
+      "guard": "mode x refuses a systems.json that exists, systemizer/services/setups/SkillSetupService.py:28",
+      "verdict": "guarded"
+    },
+    "the installed skill SKILL.md": {
+      "writers": "systemizer/services/setups/SkillSetupService.py",
+      "guard": "not needed, both copy the same file, systemizer/services/setups/SkillSetupService.py:40",
+      "verdict": "harmless"
+    },
+    "the hash of the published page (published.txt in the systems folder)": {
+      "writers": "systemizer/__main__.py",
+      "guard": "stamp <file> records what the file holds and never the register, systemizer/__main__.py:53; stamp with no file still records the page as it builds now, as its help says",
+      "verdict": "guarded"
+    },
+    "the stored charts (drawings/ in the systems folder and in the private one)": {
+      "writers": "systemizer/services/charts/SystemStoredChartService.py",
+      "guard": "not needed: the register gives every chart, and undrawn counts any that differs until build runs again, systemizer/services/registers/SystemCheckService.py:72",
+      "verdict": "harmless"
+    },
+    "the index page file": {
+      "writers": "systemizer/__main__.py",
+      "guard": "each run writes a path of its own, systemizer/constants/methods/method.txt:155; the engine cannot tell when two sessions share a path all the same",
+      "verdict": "one writer"
+    },
+    "the layouts held in memory (LAID, WAYS, PLACED)": {
+      "writers": "systemizer/services/charts/SystemStoredChartService.py, systemizer/services/charts/SystemLayoutService.py",
+      "guard": "not needed, systemizer/services/charts/SystemStoredChartService.py:31",
+      "verdict": "one writer"
+    },
+    "the remote branches of the checkout": {
+      "writers": "systemizer/services/charts/SystemStoredChartService.py",
+      "guard": "not needed: git locks its own refs, and a fetch that fails leaves the checkout's own chart in use, systemizer/services/charts/SystemStoredChartService.py:55",
+      "verdict": "harmless"
+    },
+    "the kinds switched off on the page (localStorage systems-index-off)": {
+      "writers": "systemizer/constants/pages/parts/ChartSwitches.js",
+      "guard": "not needed: the switches last pressed are the ones kept, whole, systemizer/constants/pages/parts/ChartSwitches.js:94",
+      "verdict": "harmless"
+    },
+    "whether charts play (localStorage systems-index-flow)": {
+      "writers": "systemizer/constants/pages/parts/ChartFlow.js",
+      "guard": "not needed: it is one choice and the last one made is kept, systemizer/constants/pages/parts/ChartFlow.js:115",
+      "verdict": "harmless"
+    },
+    "the place of a chart's boxes and arrows on the page": {
+      "writers": "systemizer/constants/pages/parts/ChartSwitches.js",
+      "guard": "each move has a number and an older one stops, systemizer/constants/pages/parts/ChartSwitches.js:81",
+      "verdict": "guarded"
+    },
+    "the register systems.json": {
+      "writers": "systemizer/services/notices/NoticeService.py",
+      "guard": "one system lock on every register file from the read to the undo, systemizer/services/notices/NoticeService.py:138; a write is refused when the file no longer reads as it did, systemizer/services/notices/NoticeService.py:124",
+      "verdict": "guarded"
+    },
+    "the alerts and approvals in the notices folder": {
+      "writers": "systemizer/services/notices/NoticeStoreService.py",
+      "guard": "one lock over read, check and write that the system frees when its holder dies, systemizer/services/notices/NoticeStoreService.py:111",
+      "verdict": "guarded"
+    },
+    "the page serve holds in memory": {
+      "writers": "systemizer/services/notices/IndexServerService.py",
+      "guard": "a thread lock over the look and the build, systemizer/services/notices/IndexServerService.py:32",
+      "verdict": "guarded"
+    }
+  },
+  "kept": {},
+  "misses": [],
+  "seal": "315bab22c8fd"
+}
