@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "systemizer"
 version = "0.4.0"
-description = "Chart AI routines, skills and scheduled jobs as systems with feedback loops"
+description = "An automated and adaptive AI systems charting index"
 dynamic = ["readme"]
 requires-python = ">=3.11"
 license = "MIT"
