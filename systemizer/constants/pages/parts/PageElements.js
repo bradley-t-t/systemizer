@@ -23,7 +23,6 @@ const moreViews = [], moreGroups = [];
 
 let shown = null;  // The view on screen.
 
-/* Home: the cards for what needs the reader. */
 function need(id, state, n, text) {
   const card = $('need-' + id);
   card.dataset.state = state; card.querySelector('.need-n').textContent = n; card.querySelector('.need-s').textContent = text;
