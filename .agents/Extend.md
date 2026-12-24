@@ -29,7 +29,7 @@ def counts(systems, at_door):
     return {"unowned": [s["slug"] for s in systems if not s["files"]]}
 ```
 
-The count joins the first line of `check`, and of `door` when `at_door` is true. The other functions it may define change how `files` paths are tested and which links count as missing. They are listed at the top of `systemizer/services/registers/SystemExtensionService.py`. The file runs as code whenever you run a command, so read one before you copy it.
+The count joins the first line of `check`, and of `door` when `at_door` is true. The other functions it may define change how `files` paths are tested and which links count as missing. They are listed at the top of `systemizer/services/registers/SystemExtensionService.py`. The file runs as code on every `check` and `door`, so read one before you copy it.
 
 A box that means the same thing on every chart can have its labels fixed for good:
 
