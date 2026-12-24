@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "systemizer"
+version = "0.1.0"
+description = "Chart every system an AI setup runs, and count the feedback loops it lacks"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Trenton Taylor" }]
+
+[project.urls]
+Repository = "https://github.com/bradley-t-t/systemizer"
+
+[project.scripts]
+systemizer = "systemizer.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["systemizer*"]
+
+[tool.setuptools.package-data]
+"systemizer.constants" = ["**/*"]

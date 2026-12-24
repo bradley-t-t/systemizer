@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest a feature or a change to the method
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is hard or missing today
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make it better
+    validations:
+      required: true

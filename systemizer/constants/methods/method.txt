@@ -1,0 +1,141 @@
+# The Method
+
+How a system is understood, judged, created, changed and deleted, and how its chart is kept true.
+
+A system is anything built to run more than once: a routine, a skill, a hook, a pipeline, a scheduled task. A one-off task is not one. Every system has one entry in `systems.json`, in the systems folder. The owner is the person the systems work for.
+
+The thinking is stock and flow, as in Donella Meadows' book Thinking in Systems. A system keeps track of one thing, its stock. Something adds to it, something takes from it, and feedback loops notice when it goes wrong and push it back. Most setups that disappoint have the parts and lack the loops.
+
+## Before anything
+
+- Read `lessons.txt` in the systems folder and apply every line.
+- Say which system you mean: the thing being managed, what adds to it and what takes from it. One run, one project over time, and the tool over many runs are three different systems. Do not mix them.
+- Read the real files before you describe, judge or draw anything. An entry's `files` say where to look. A box nobody checked against a file does not go in a chart.
+
+## What a system needs
+
+These are the ten tests every mode uses.
+
+1. **A stock.** One named thing being managed, with what flows in and what flows out, and a plain definition: what counts as one, and whether the system wants more of it, less of it or none.
+2. **A goal.** One or two plain sentences an outsider would understand. It says what the system is for, not how it works.
+3. **A count that says done.** A number a script can read, so the system knows it is finished without the owner. When the count only stands in for the goal, say so and add a check on the goal itself.
+4. **Closed loops.** What a run learns reaches the next run, and what happens in the real world afterward comes back too. When the owner is the one who notices a problem, a loop is missing.
+5. **A check at the door.** A problem is stopped where it gets in, not only cleaned up where it piles up. A list kept by hand of things that live somewhere else is compared with what is live on every run.
+6. **A way to shrink.** Whatever can grow (rules, lessons, files, rows) has a cap, and a new line replaces a weaker one.
+7. **A separate judge.** The system does not grade itself. Whoever sets an exemption is not the one who checks it.
+8. **A watcher.** When it stops running, something other than the owner notices. A step that fails while the run goes on is told too, on every run until it is fixed, because a finding that is only logged is told to nobody. A job that only sends a request is watched on the answer, not on having sent it.
+9. **Data that stays true.** A system that keeps records also finds the ones the world has moved past and corrects them, and it reads back every record it changes.
+10. **Repeats that end.** Work that is tried again counts how many times in a row it came back unchanged, and past a limit it stops and is raised. A retry with no limit looks like a working loop: it runs on time and moves nothing.
+
+A failed test is a missing loop only when the gap lets through a harm you can name: what goes wrong in the real world, and who or what it reaches. With no harm behind it, build nothing. A feedback loop that stops no harm is weight, and is filed for removal.
+
+## Choosing the fix
+
+Close every gap the way that reaches the goal most surely with the least left running afterward, and say the choice in one line. Cheapest first:
+
+- **Fix the cause**, so the problem stops getting in.
+- **Change what already runs**: a step, a check or a rule in a system that exists.
+- **Simplify**: take out what stops no harm or what another system covers.
+- **Consolidate**: fold together two systems that manage the same stock.
+- **Separate**: split a system that manages two stocks.
+- **Build something new** only when none of these closes the gap. Weigh all it adds for good: a watcher, a chart, a review and one more thing that can fail.
+
+When the same problem shows up twice, fix the rule that let it through, not the second case.
+
+## The register
+
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched. Each system has:
+
+- `slug`, `name`, `project` (one of those in `categories`) and `goal`.
+- `stock`: one to three sentences that define the stock box.
+- `keep`: `low` (less of the stock is better), `high` (more is better) or `moving` (each one should pass through, such as a request that should be answered or closed).
+- `files`: where the system lives. A path starts at the top of the repository, or at `~/` or `/`. A folder ends in `/`. A path that a run writes ends in ` (made by a run)`. Something no path can name starts with `other:`.
+- `checked`: the day a reader who did not make the last edit compared the chart with the files. A new entry carries the day it was drawn.
+- `now`: the chart. `prior`: up to 3 earlier charts, newest first, each with `until` (a date, or a date and time where two share a day) and `why`.
+- `apart`: at most 2 pairs of `[slug, why]`, for systems whose files name each other without working together.
+
+Each system manages one stock that no other entry manages. A system with a stock already held is folded into that entry.
+
+Nothing private goes in a register that others can read: no secret, no person's details, no client's name.
+
+## The chart
+
+`now` has `nodes` and `edges`.
+
+- A box is `[id, label, column, row, kind, link]`. The label is a heading, a line break, then what the box does. Columns and rows are whole numbers from 0. Start with four columns and three or four rows. `link` is the slug of the system the box stands for, or a list of slugs.
+- The kinds: `stock` is the thing kept track of, and a chart has exactly one. `check` is a feedback loop. `gate` is a feedback loop that stands on a flow and can stop what is on it. `miss` is a loop the system lacks. `part`, the default, is everything else.
+- An arrow is `[from, to, label, kind]`. `flow` moves the stock and is the default. `info` is feedback. `miss` is feedback that does not happen.
+- A gate has one arrow, to a flow instead of a box: `[gate, "a>b", verb, "info"]`, where the verb is `Refuses`, `Sends back` or `Holds`. It must act before the thing passes and be able to say no. An alarm or a count that only tells someone is a `check`.
+- Something must add to the stock, and something must take from it.
+
+The colors come from the arrows and `keep`, never from the entry. Green helps the goal, red works against it, blue is a feedback loop, amber is a missing loop, gray is a tool that decides nothing, and magenta is another system. A box in the wrong color means its arrows are wrong.
+
+A loop is a `check` only once one real run has carried its code, read in what that run left behind: a log, a record, a ticket. Until then it is a `miss`, however finished the code looks. A run that carried the code and found nothing to correct is proof.
+
+Wording, the same on every chart:
+
+- A name and a heading are in Title Case. The words a, an, and, as, at, by, for, from, in, of, off, on, or, the, to and with stay lowercase unless they come first. A name has no brackets and no slash command.
+- A heading is at most 60 characters. The words under it are at most two full sentences and 110 characters. They say what the box does and never how it has fared so far.
+- An arrow label says what the box it leaves does, in the present tense, with no stop: "Counts", "Is read first", "Opens a ticket". Its first word ends in "s" or is "Are". Opening a ticket is always worded "Opens a ticket". The arrow of a missing loop starts with "Not", "No" or "Never".
+- A chart holds at most 8 feedback loops and 4 gates. A new one replaces the weakest.
+
+Show only stored charts. Run `systemizer build`, then `systemizer png <slug>`, and show the picture it prints. A design that has no entry yet is described in words.
+
+## Understand
+
+Read the entry and its files, and show its chart. Say the stock, the goal, the systems it connects to, the loops it has and the loops it lacks. Change nothing. When the files disagree with the chart, say so.
+
+## Evaluate
+
+Read the files, then run the ten tests. Give each one pass or fail in one plain sentence, with the file that shows it. Name the loops the system has, the loops it lacks and where each missing one would go. Bring the chart in line with what you found. Say what would fix each failed test, in order of worth, and build it only when the owner says to.
+
+## Create
+
+1. Look for a system with the same stock. If one has it, this is a Change to that system.
+2. Design against the ten tests before writing code: the stock, the goal, the count, each loop, the door, the cap, the judge and the watcher. Say the design in words. When the design asked for fails a test, say which, give the better one and what it costs.
+3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact.
+4. Build it, then prove its count on a real run.
+5. Add its entry, dated today, and go to After every edit.
+
+## Change
+
+1. Show the chart as it is, and say in words what the change will do.
+2. Make the change everywhere the system lives.
+3. When what the system does changed, copy `now` to the front of `prior` with `until` and `why`, then edit `now`. Keep 3. Write `why` as "did this, because of this, so it means this", in at most two sentences and 200 characters, about the system and never about the chart. It holds the words "because" and "so", and names no file, ticket or commit. New wording or a moved box adds no prior; reword the same box in the newest prior too.
+4. Bring `goal`, `stock`, `files` and the links up to date.
+5. Never set `checked` on an entry you edited. Go to After every edit.
+
+## Delete
+
+1. Find everything that runs the system or reads from it: schedules, hooks, skills, and any chart with a box for it.
+2. Remove it on every machine, and remove or repoint what depended on it.
+3. Remove its entry, and take its box out of every other chart as a Change to that system. Go to After every edit.
+
+## After every edit
+
+```bash
+systemizer build
+systemizer check
+```
+
+Every count but `untested` must be 0. Each fault prints on its own line with what is wrong. A register no chart can be drawn from stops every command first, with the entry and the fault named. In a pull request, `systemizer door` runs the counts a change can break. `systemizer page index.html` writes a page of every system.
+
+- `undrawn`: a chart in `drawings/` is missing or is not what the register gives. Run `build`.
+- `undated`, `unchecked`: a chart with no `checked` date, or one no second reader has compared in 15 days.
+- `overcap`: more than 3 priors, 2 `apart` pairs, 8 feedback loops or 4 gates.
+- `unordered`: priors that are not newest first.
+- `unworded`: a line that breaks the wording rules.
+- `undefined`: a system with no sentence that defines its stock, without exactly one stock box, or with nothing adding to its stock or taking from it.
+- `crossed`: an arrow through a box, or a label on another. Move a box.
+- `split`: boxes no arrow joins to the rest.
+- `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
+- `stale`: a path in `files` that is gone.
+- `untested`: a line in `files` that no path can test. It never fails the check.
+- `selfchecked`, at the door: a chart the change both edits and dates.
+- `unrecorded`, at the door: a system that works differently with no new prior, or a box reworded in `now` and not in the newest prior.
+
+These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one. Run it as a separate agent, on a schedule, never in the session that made the edits.
+
+## What this run learned
+
+Something the next run should know goes in `lessons.txt`: one line for one thing a run showed, with the evidence. Keep at most 20. Past that, a new line replaces the weakest. A lesson a script could check, seen twice, becomes a check, and its line is deleted.

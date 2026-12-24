@@ -1,0 +1,3 @@
+# Lessons
+
+At most 20 lines. Each is one thing a run showed, with the evidence. Past 20, a new line replaces the weakest.

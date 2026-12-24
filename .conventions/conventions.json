@@ -1,0 +1,8 @@
+{
+  "src": ["systemizer"],
+  "entry": ["systemizer/__main__.py"],
+  "acronyms": [],
+  "names": ["Trenton", "Trent", "Taylor", "Bradley"],
+  "keep": [],
+  "keepWhy": {}
+}

@@ -1,0 +1,38 @@
+# Project
+
+`systemizer` is a Python package with no dependencies. The method is text an agent reads, and the code draws and counts what the method asks for.
+
+## Where things live
+
+- `systemizer/constants/methods/method.txt` is the method, `judge.prompt.txt` beside it is the second reader's prompt, and `constants/skills/skill.txt` becomes `SKILL.md` on `systemizer install`. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
+- `systemizer/constants/examples/` is a whole systems folder. `systemizer init` copies it.
+- `services/registers/` reads and counts the register, `services/charts/` lays out and draws, `services/pages/` builds the index page.
+
+## Commands
+
+```bash
+python3 -m systemizer build --at systemizer/constants/examples
+python3 -m systemizer door --at systemizer/constants/examples
+python3 -m systemizer page index.html --at systemizer/constants/examples
+```
+
+Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too: the counts read the layout, not the picture.
+
+## Rules
+
+- Add no dependency, and use nothing newer than Python 3.11.
+- A rule in `method.txt` and the code that counts it change in the same commit.
+- A layout must come out the same on every machine and Python version, because stored charts are compared letter for letter. Round before comparing lengths, and never depend on the order of a set.
+- A color comes from `SystemColorService.py`, worked out from the arrows and `keep`, never from an entry.
+- `SystemShapeService.py` refuses a register the other code cannot read. A new field, or a new kind of box or arrow, is added there too.
+- `.github/workflows/ci.yml` is the check the maintainer shares across repositories. Leave it as it is.
+- Examples hold made-up systems only.
+- `Start.md` is for an agent setting Systemizer up for somebody. Change it with any command it names.
+
+## Contributing
+
+- Open an issue before a large change. A small fix goes straight to a pull request.
+- Fork, branch from `main`, keep the pull request to one change, and say what changed, why and how it was tried.
+- Leave AI tool credits out of commits, titles and descriptions: `check` refuses them.
+- Use only code whose license allows it in an MIT project.
+- Report a security problem through the repository's private vulnerability report, never in a public issue.

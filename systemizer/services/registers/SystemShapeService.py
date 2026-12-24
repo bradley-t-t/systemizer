@@ -1,0 +1,117 @@
+"""Finds the parts of a register that no chart can be drawn from, before anything reads it, and names the entry each is in."""
+import datetime
+import re
+
+from systemizer.services.charts import SystemColorService as colors
+
+BOX_KINDS = ("part", "stock", "check", "gate", "miss")
+ARROW_KINDS = ("flow", "info", "miss")
+# A slug names the system's drawing file and its place on the page, where two charts of all the systems have these.
+SLUG, TAKEN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*"), ("overview", "network")
+# The furthest column or row a box may stand in.
+FURTHEST = 50
+
+
+def words(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def texts(value):
+    return isinstance(value, list) and all(isinstance(one, str) for one in value)
+
+
+def pairs(value, second):
+    return isinstance(value, list) and all(isinstance(one, list) and len(one) == 2 and words(one[0]) and second(one[1]) for one in value)
+
+
+def box_faults(node):
+    """Why one box is not `[id, label, column, row, kind, link]`, one line each."""
+    if not isinstance(node, list) or not 4 <= len(node) <= 6 or not words(node[0]) or not words(node[1]):
+        return [f"box {node} is not [id, label, column, row, kind, link]"]
+    kind, link = [*node[4:], *("part", "")[len(node) - 4:]]
+    found = [f'box id "{node[0]}" holds a ">"'] * (">" in node[0])
+    found += [f"box {node[0]} has a column or a row that is not a whole number from 0 to {FURTHEST}"] * any(type(at) is not int or not 0 <= at <= FURTHEST for at in node[2:4])
+    found += [f'box {node[0]} is of kind "{kind}", not one of {", ".join(BOX_KINDS)}'] * (kind not in BOX_KINDS)
+    found += [f"box {node[0]} has a link that is not a slug or a list of slugs"] * (not (isinstance(link, str) or texts(link)))
+    return found
+
+
+def arrow_faults(edge, ids, flows):
+    """Why one arrow is not `[from, to, label, kind]` between things the chart holds, one line each."""
+    if not texts(edge) or not 2 <= len(edge) <= 4:
+        return [f"arrow {edge} is not [from, to, label, kind]"]
+    start, end = edge[:2]
+    kind = edge[3] if len(edge) > 3 else "flow"
+    found = [f'arrow {start} to {end} is of kind "{kind}", not one of {", ".join(ARROW_KINDS)}'] * (kind not in ARROW_KINDS)
+    found += [f"arrow {start} to {end} starts at {start}, which is no box"] * (start not in ids)
+    if ">" in end:
+        found += [f"arrow {start} to {end} points at a flow the chart does not have"] * (end not in flows)
+    elif end not in ids:
+        found.append(f"arrow {start} to {end} ends at {end}, which is no box")
+    return found
+
+
+def drawing_faults(drawing):
+    if not isinstance(drawing, dict) or not all(isinstance(drawing.get(part), list) for part in ("nodes", "edges")) or not drawing["nodes"]:
+        return ["has no list of `nodes` and list of `edges`"]
+    found = [line for node in drawing["nodes"] for line in box_faults(node)]
+    if found:
+        return found
+    ids = [node[0] for node in drawing["nodes"]]
+    found = [f"has two boxes with the id {name}" for name in sorted({name for name in ids if ids.count(name) > 1})]
+    flows = {f"{e[0]}>{e[1]}" for e in drawing["edges"] if texts(e) and len(e) > 1 and ">" not in e[1] and (len(e) in (2, 3) or len(e) == 4 and e[3] == "flow")}
+    return found + [line for edge in drawing["edges"] for line in arrow_faults(edge, ids, flows)]
+
+
+def is_moment(until):
+    try:
+        return isinstance(until, str) and bool(datetime.datetime.fromisoformat(until))
+    except ValueError:
+        return False
+
+
+def prior_faults(prior):
+    if not isinstance(prior, dict):
+        return ["prior is not an object"]
+    found = [f"prior has an `until` that is not a date: {prior.get('until')}"] * (not is_moment(prior.get("until")))
+    found += [f"prior {prior.get('until')} has no `why`"] * (not words(prior.get("why")))
+    return found + [f"prior {prior.get('until')} {line}" for line in drawing_faults(prior)]
+
+
+def chart_faults(entry, fields):
+    """What every chart's entry needs, the overview's included."""
+    found = [f"has no `{field}`" for field in fields if not words(entry.get(field))]
+    keep = entry.get("keep")
+    return found + [f'has a `keep` of "{keep}", not one of {", ".join(colors.KEEP)}' if keep else "has no `keep`"] * (keep not in tuple(colors.KEEP))
+
+
+def system_faults(system):
+    found = chart_faults(system, ("slug", "name", "project", "goal", "stock"))
+    slug = system.get("slug")
+    if words(slug) and (slug in TAKEN or not SLUG.fullmatch(slug)):
+        found.append(f"has the slug {slug}, which the index page uses" if slug in TAKEN else "has a slug that is not lowercase words joined by hyphens")
+    found += ["has no list of `files`"] * (not texts(system.get("files")))
+    found += ["has an `apart` that is not a list of [slug, why]"] * (not pairs(system.get("apart", []), words))
+    found += [f"now {line}" for line in drawing_faults(system.get("now"))]
+    priors = system.get("prior", [])
+    return found + ([line for prior in priors for line in prior_faults(prior)] if isinstance(priors, list) else ["has a `prior` that is not a list"])
+
+
+def malformed(data):
+    """Everything in the register that no command can work from, as one line each."""
+    if not isinstance(data, dict) or not isinstance(data.get("systems"), list):
+        return ["the register has no list of `systems`"]
+    found = [] if pairs(data.get("categories"), texts) else ["the register's `categories` is not a list of [category, [projects]]"]
+    slugs = []
+    for at, system in enumerate(data["systems"], 1):
+        if not isinstance(system, dict):
+            found.append(f"system {at} is not an object")
+            continue
+        slugs.append(system.get("slug"))
+        found += [f"{system.get('slug') or f'system {at}'} {line}" for line in system_faults(system)]
+    found += [f"{slug} is the slug of two systems" for slug in sorted({slug for slug in slugs if words(slug) and slugs.count(slug) > 1})]
+    overview = data.get("overview")
+    if overview is not None:
+        found += [f"overview {line}" for line in (chart_faults(overview, ("name", "stock")) + drawing_faults(overview)
+                                                   if isinstance(overview, dict) else ["is not an object"])]
+    return found

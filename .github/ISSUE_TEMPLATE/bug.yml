@@ -1,0 +1,25 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Everything here is public.** Replace names, paths and private details in a register with made-up ones."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command, what it did, and what it should have done.
+    validations:
+      required: true
+  - type: textarea
+    id: entry
+    attributes:
+      label: The entry from systems.json
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Systemizer version, Python version and operating system
+    validations:
+      required: true

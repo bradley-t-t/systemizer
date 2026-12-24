@@ -1,0 +1,81 @@
+"""Charts every system you run and counts what is missing or out of date.
+
+  systemizer install [folder]   write the skill for an AI agent (default: ~/.claude/skills)
+  systemizer method             print the method an agent follows
+  systemizer judge              print the prompt for the second reader, a separate agent run
+  systemizer init               start a systems folder with three worked examples
+  systemizer list               every system and its goal
+  systemizer build              draw every chart in systems.json to drawings/
+  systemizer check              count what is out of date or against the rules; exit 1 above 0
+  systemizer door               the counts a pull request must leave at 0, compared with where its branch began
+  systemizer png <name>         make one stored chart a PNG and print its path; add --light for a white one
+  systemizer page <out.html>    write the index page
+
+Every command reads the systems folder in this directory. Name another with --at <folder>.
+"""
+import pathlib
+import sys
+
+from systemizer.services.charts import SystemPictureService as pictures
+from systemizer.services.charts.SystemStoredChartService import build, chart, lay_out_all
+from systemizer.services.pages.SystemPageService import page_html
+from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.SystemCheckService import check
+from systemizer.services.registers.SystemEntryService import load
+from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.setups import SkillSetupService as setup
+
+
+def list_systems():
+    for system in load():
+        print(f'{system["slug"]}: {system["name"]}. {system["goal"]}')
+
+
+def write_page(target):
+    pathlib.Path(target).parent.mkdir(parents=True, exist_ok=True)
+    pathlib.Path(target).write_text(page_html(), encoding="utf-8")
+    print(f"page: {target}")
+
+
+def main():
+    words = sys.argv[1:]
+    folder = "systems"
+    if "--at" in words:
+        at = words.index("--at")
+        folder = words[at + 1] if at + 1 < len(words) else sys.exit("--at needs a folder.")
+        del words[at:at + 2]
+    light = "--light" in words
+    words = [word for word in words if word != "--light"]
+    register.use(folder)
+    command, rest = (words[0] if words else ""), words[1:]
+    if command in ("list", "build", "check", "door", "png", "page"):
+        faults = malformed(register.registry())
+        if faults:
+            sys.exit("\n".join([f"{register.home() / register.NAME} cannot be read as a register:", *faults]))
+    if command in ("build", "check", "door", "page"):
+        lay_out_all()
+    match command, rest:
+        case "install", [] | [_]:
+            setup.install(*rest)
+        case ("method" | "judge"), []:
+            print(setup.text(command))
+        case "init", []:
+            setup.start()
+        case "list", []:
+            list_systems()
+        case "build", []:
+            build()
+        case "check", []:
+            sys.exit(check())
+        case "door", []:
+            sys.exit(check(at_door=True))
+        case "png", [name]:
+            print(pictures.picture(chart(name), name, dark=not light))
+        case "page", [target]:
+            write_page(target)
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

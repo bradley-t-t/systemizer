@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Systems Index</title>
+<style>
+/*COLORS*/
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: var(--label); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 16px; background: var(--film); }
+nav h1 { font-size: 17px; margin: 0 8px 14px; }
+nav input { width: 100%; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--help); border-radius: 8px; background: var(--box); color: var(--text); font: inherit; }
+nav h3 { font-size: 12px; font-weight: 600; color: var(--soft); margin: 18px 8px 4px; }
+nav a { display: block; padding: 5px 8px; border-radius: 7px; color: inherit; text-decoration: none; }
+nav [hidden] { display: none; }
+nav a:hover, nav a:focus-visible { background: var(--box); }
+main { padding: 32px clamp(16px, 4vw, 56px) 80px; }
+article { max-width: 1160px; margin: 0 auto 72px; }
+h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 8px; text-wrap: balance; }
+section h3 { font-size: 15px; margin: 24px 0 6px; }
+.kicker { color: var(--soft); font-size: 13px; margin: 0 0 4px; }
+.goal { font-size: 17px; max-width: 68ch; margin: 0 0 8px; }
+.stock, section p, section li { max-width: 76ch; }
+.stock { color: var(--soft); }
+.stock b { color: var(--text); font-weight: 600; }
+.chart { margin: 20px 0; overflow-x: auto; }
+.chart svg { display: block; min-width: var(--wide); }
+ul { padding-left: 20px; margin: 0; }
+li { margin: 4px 0; }
+main a { color: var(--loop); }
+summary { cursor: pointer; margin: 8px 0; }
+.nline { fill: none; stroke: var(--hue); stroke-width: 1.6; }
+.ngroup { fill: var(--soft); font-size: 11.5px; font-weight: 600; }
+.node rect { fill: var(--box); stroke: var(--help); }
+.node text { fill: var(--text); font-size: 12px; }
+@media (max-width: 760px) { body { display: block; } nav { position: static; height: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav aria-label="Systems">
+<h1>Systems Index</h1>
+<input type="search" id="find" placeholder="Find a system" aria-label="Find a system">
+<!--LIST-->
+</nav>
+<main>
+<!--SYSTEMS-->
+</main>
+<script>
+document.getElementById("find").addEventListener("input", (event) => {
+  const words = event.target.value.trim().toLowerCase();
+  for (const group of document.querySelectorAll("nav .group")) {
+    const links = [...group.querySelectorAll("a")];
+    for (const link of links) link.hidden = !link.textContent.toLowerCase().includes(words);
+    group.hidden = links.every((link) => link.hidden);
+  }
+});
+</script>
+</body>
+</html>
