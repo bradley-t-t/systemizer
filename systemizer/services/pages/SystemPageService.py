@@ -151,7 +151,7 @@ def switches(drawing):
 def plate(drawing):
     """A chart as the page shows it, with how it lays out under every mix of switched-off kinds beside it."""
     mixes = json.dumps(views(drawing), separators=(",", ":")).replace("</", "<\\/")
-    return f'{key_html(drawing)}{draw(drawing, inline=True)}<script type="application/json" class="mixes">{mixes}</script>'
+    return f'{draw(drawing, inline=True)}{key_html(drawing)}<script type="application/json" class="mixes">{mixes}</script>'
 
 
 def view_html(system, category, systems, found):

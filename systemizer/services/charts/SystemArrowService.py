@@ -3,15 +3,24 @@ weighs how hard a chart's arrows are to follow."""
 import heapq
 
 # The least room between two arrows that run side by side, whatever they are.
-APART = 15
+APART = 18
 # Space between two arrows on one side of a box, and between two arrows that turn beside the same box.
 PORT, BUS = 20, APART
 # The straight run an arrow needs at the end it reaches: its head and some line behind it, which nothing else may cover or cross.
-HEAD = 28
+HEAD = 30
+# The length of an arrow's head, on a flow and on feedback.
+TIP = {"flow": 12, "info": 8}
+# What a crossing costs a chart: of two feedback arrows, of one with a flow, and of two flows.
+CROSSED = (0.12, 0.15, 0.3)
 # How far along two arrows may run closer than APART.
 BESIDE = 4
 # How far back from a turn an arrow starts to round it.
-BEND = 10
+BEND = 14
+
+
+def label_half(words):
+    """Half the width a label takes, at the size every label is set in."""
+    return len(words) * 3.05 + 6
 
 
 def through(starts, ends, box, frame, room=HEAD):
@@ -24,7 +33,13 @@ def through(starts, ends, box, frame, room=HEAD):
     xs = sorted({x for a, _, b, _ in walls for x in (a - room, b + room) if left <= x <= right} | {q[0] for _, _, q in begins + stops})
     ys = sorted({y for _, a, _, b in walls for y in (a - room, b + room) if top <= y <= bottom} | {q[1] for _, _, q in begins + stops})
     column, line = {x: i for i, x in enumerate(xs)}, {y: i for i, y in enumerate(ys)}
-    shut = lambda a, b: any(min(a[0], b[0]) < r and max(a[0], b[0]) > l and min(a[1], b[1]) < d and max(a[1], b[1]) > u for l, u, r, d in walls)
+
+    def shut(a, b):
+        west, east, north, south = min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])
+        for l, u, r, d in walls:
+            if west < r and east > l and north < d and south > u:
+                return True
+        return False
     aims = {(q, (-d[0], -d[1])): p for p, d, q in stops if not shut(q, q)}
     heap, seen = [(0, n, q, d, (p, q)) for n, (p, d, q) in enumerate(begins) if not shut(q, q)], set()
     count = len(heap)
@@ -67,6 +82,16 @@ def polyline(points):
     return "".join(out)
 
 
+def headed(edge, path):
+    """The arrow as it is drawn: its line stops where its head starts, so a pipe never shows past its point. The half of a flow
+    that runs into a valve has no head."""
+    points = [path["segments"][0][0], *(end for _, end in path["segments"])]
+    (ax, ay), (bx, by) = points[-2:]
+    long, head = abs(bx - ax) + abs(by - ay), 0 if edge.get("pipe") else TIP["flow" if edge["kind"] == "flow" else "info"]
+    k = max(0, long - head) / long if long else 1
+    return polyline([*points[:-1], (ax + (bx - ax) * k, ay + (by - ay) * k)])
+
+
 def sampled(points, each=6):
     """Points every few pixels along a polyline, for the crossing count."""
     out = []
@@ -102,6 +127,43 @@ def beside_each_other(edges, paths):
     """Every two arrows that run along the same lane, so they read as one."""
     return [(e, o) for k, (e, path) in enumerate(zip(edges, paths)) for o, other in zip(edges[:k], paths)
             if any(together(s, t) for s in path["segments"] for t in other["segments"])]
+
+
+def run_to(path, points):
+    """Gives an arrow a new course."""
+    path.update(ends=points, d=polyline(points), points=sampled(points), segments=list(zip(points, points[1:])))
+
+
+def untangle(paths, box):
+    """Two arrows that run side by side trade places where that takes a crossing away, as when the one that goes farther runs
+    on the inside. Whether any did."""
+    def shift(points, k, axis, spot):
+        return [tuple(spot if j == axis and i in (k, k + 1) else v for j, v in enumerate(p)) for i, p in enumerate(points)]
+
+    def cost(one, two):
+        runs = [list(zip(one, one[1:])), list(zip(two, two[1:]))]
+        others = [path["segments"] for path in paths if path["ends"] is not kept[0] and path["ends"] is not kept[1]]
+        crossed = sum(across(a, b) for a in runs[0] for b in runs[1])
+        crossed += sum(across(a, b) for mine in runs for a in mine for other in others for b in other)
+        shared = sum(together(a, b) for a in runs[0] for b in runs[1]) + sum(together(a, b) for mine in runs for a in mine for other in others for b in other)
+        return crossed + 9 * shared + 9 * sum(meets(run, cx, cy, w / 2 + 4, h / 2 + 4) for mine in runs for run in mine for (cx, cy), (w, h) in box.values())
+    changed = False
+    for i, one in enumerate(paths):
+        for two in paths[i + 1:]:
+            for k in range(1, len(one["ends"]) - 2):
+                for m in range(1, len(two["ends"]) - 2):
+                    kept = a, b = one["ends"], two["ends"]
+                    axis = 1 if a[k][1] == a[k + 1][1] else 0
+                    if b[m][axis] != b[m + 1][axis] or not 0 < abs(a[k][axis] - b[m][axis]) < 3 * APART:
+                        continue
+                    if min(max(a[k][1 - axis], a[k + 1][1 - axis]), max(b[m][1 - axis], b[m + 1][1 - axis])) <= max(min(a[k][1 - axis], a[k + 1][1 - axis]), min(b[m][1 - axis], b[m + 1][1 - axis])):
+                        continue
+                    traded = shift(a, k, axis, b[m][axis]), shift(b, m, axis, a[k][axis])
+                    if cost(*traded) < cost(a, b):
+                        run_to(one, traded[0])
+                        run_to(two, traded[1])
+                        changed = True
+    return changed
 
 
 def apart(paths, edges, box, frame):
@@ -193,7 +255,8 @@ def apart(paths, edges, box, frame):
             lines[i] = min(found)[-1]
             flat[i] = (i, *map(lane, runs(lines[i])))
     for path, points in zip(paths, lines):
-        path.update(d=polyline(points), points=sampled(points), segments=runs(points))
+        run_to(path, points)
+    untangle(paths, box)
 
 
 def clutter(edges, paths, boxes):
@@ -201,37 +264,61 @@ def clutter(edges, paths, boxes):
     that arrow's, one on a piece of its own arrow too short for it hides where the arrow goes, and a crossing is one more line to tell apart.
     A line close along a box it does not join looks like that box's edge. `boxes` holds each box's center and size by name."""
     cost, wide = 0, [path["segments"][-1][1] if edge["kind"] == "flow" else None for edge, path in zip(edges, paths)]
+    # The arrows to and from the loops beside a box come after the chart's own, and none of them is a flow.
+    flows = [edge["kind"] == "flow" for edge in edges] + [False] * (len(paths) - len(edges))
     for i, (edge, path) in enumerate(zip(edges, paths)):
-        half = len(edge["label"]) * 2.85 + 6
+        half = label_half(edge["label"])
         turn, tip = path["segments"][-1]
         way = [(t > s) - (t < s) for s, t in zip(turn, tip)]
         mid, room = [t - 8 * w for t, w in zip(tip, way)], [8 if w else 7 for w in way]
         on_own = any(meets(run, *path["label"], 1, 1) for run in path["segments"])
         for j, other in enumerate(paths):
             if j != i and edge["label"] and any(meets(run, *path["label"], half, 8) for run in other["segments"]):
-                cost += 1
+                cost += 1 + flows[j]
             elif j != i and edge["label"] and not on_own and any(meets(run, *path["label"], half + 10, 18) for run in other["segments"]):
                 # Beside its own arrow, a label this near another may be read as that one's.
-                cost += 0.3
+                cost += 0.6
             if j > i:
-                cost += 0.05 * sum(across(one, two) for one in path["segments"] for two in other["segments"])
+                cost += CROSSED[flows[i] + flows[j]] * sum(across(one, two) for one in path["segments"] for two in other["segments"])
             # Two wide heads side by side need the space of both.
             if i < j < len(wide) and wide[i] and wide[j] and abs(tip[0] - wide[j][0]) + abs(tip[1] - wide[j][1]) < 22:
                 cost += 0.8
             # An arrow's head needs its last run to itself.
             if j != i and not edge.get("ring"):
-                cost += 1.5 * any(meets(run, *mid, *room) for run in other["segments"][:-1])
+                cost += 4 * any(meets(run, *mid, *room) for run in other["segments"][:-1])
         if len(path["segments"]) > 1 and abs(tip[0] - turn[0]) + abs(tip[1] - turn[1]) < HEAD - 2:
-            cost += 0.8
+            # With no straight run at all, its head points along the box and not into it.
+            cost += 0.8 if abs(tip[0] - turn[0]) + abs(tip[1] - turn[1]) > 18 else 4
         if not edge.get("ring"):
             cost += 0.4 * sum(any(meets(run, cx, cy, w / 2 + 11, h / 2 + 11) for run in path["segments"])
                               for name, ((cx, cy), (w, h)) in boxes.items() if name not in (edge["from"], edge["to"]))
+            cost += 1.5 * hugs(path["segments"], [boxes[name] for name in (edge["from"], edge["to"]) if name in boxes])
+        if edge["kind"] == "flow":
+            # The main line reads best straight, and every arrow short.
+            cost += 0.12 * (len(path["segments"]) - 1)
+        cost += max(0, sum(abs(t[0] - s[0]) + abs(t[1] - s[1]) for s, t in path["segments"]) - 160) / (2500 if edge["kind"] == "flow" else 6000)
         x, y = path["label"]
         if edge["label"] and not edge.get("ring") and any(
                 ay == by and min(ax, bx) <= x <= max(ax, bx) and abs(y - ay) < 2 and abs(ax - bx) < 2 * half + 20 for (ax, ay), (bx, by) in path["segments"]):
             cost += 0.15
+        if edge["label"] and edge["kind"] == "flow" and len(path["segments"]) > 1:
+            # A pipe whose start or corner lies under its label looks cut there.
+            cost += 3 * any(meets(run, x, y, half, 8) and min(abs(at - a), abs(at - b)) < long + 12 for run in path["segments"][:-1]
+                              for at, long, a, b in [(x, half, run[0][0], run[1][0]) if run[0][1] == run[1][1] else (y, 8, run[0][1], run[1][1])])
     # Rounded, so every version of Python weighs two layouts the same.
     return round(cost, 4)
+
+
+def hugs(runs, joined):
+    """How many runs of an arrow go close along a side of a box it joins, where they would look like that box's edge."""
+    found = 0
+    for (x1, y1), (x2, y2) in runs:
+        for (cx, cy), (w, h) in joined:
+            if y1 == y2:
+                found += abs(abs(y1 - cy) - h / 2) < 16 and min(max(x1, x2), cx + w / 2) - max(min(x1, x2), cx - w / 2) > 6
+            elif x1 == x2:
+                found += abs(abs(x1 - cx) - w / 2) < 16 and min(max(y1, y2), cy + h / 2) - max(min(y1, y2), cy - h / 2) > 6
+    return found
 
 
 def across(one, two):
