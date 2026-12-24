@@ -1,6 +1,6 @@
 # How to Use It
 
-This guide takes you from nothing to your own systems, charted and checked. To have an agent do the setup, give it [Start.md](Start.md). [HowItWorks.md](HowItWorks.md) explains what the parts are.
+To have an agent do the setup, give it [Start.md](Start.md). [HowItWorks.md](HowItWorks.md) explains what the parts are.
 
 ## Install
 
