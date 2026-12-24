@@ -9,7 +9,6 @@ all('.tools').forEach(t => { const p = t.parentElement.querySelector('.plate'); 
 { const b = player(); b.classList.add('btn'); $('zoom-out').before(b); }
 pause(paused);
 
-/* The camera. */
 function see() {
   if (!world) return;
   world.el.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
