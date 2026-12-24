@@ -11,6 +11,9 @@
   systemizer png <name>         make one stored chart a PNG and print its path; add --light for a white one
   systemizer svg <name>         print one stored chart as its file holds it
   systemizer page <out.html>    write the index page
+  systemizer serve [port]       show the index page on this computer, with its alerts and approvals live
+  systemizer connector          the MCP server that lets agents raise alerts and ask for approvals; an agent starts it
+  systemizer connector <tool> [json]   run one of its tools from a script
   systemizer stamp              record that the page as it builds now is the one published; from then on `check` counts a page that differs
 
 Every command reads the systems folder in this directory. Name another with --at <folder>. `png` and `svg` take a slug,
@@ -22,6 +25,8 @@ import sys
 
 from systemizer.services.charts import SystemPictureService as pictures
 from systemizer.services.charts.SystemStoredChartService import build, chart, lay_out_all
+from systemizer.services.notices import ConnectorService as connector
+from systemizer.services.notices import IndexServerService as index_server
 from systemizer.services.pages.SystemPageService import page_hash, page_html, published
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemCheckService import check
@@ -87,6 +92,14 @@ def main(words=None):
             print(pictures.picture(chart(name), name, dark=not light))
         case "svg", [name]:
             print(chart(name))
+        case "serve", []:
+            index_server.serve()
+        case "serve", [port] if port.isdecimal():
+            index_server.serve(int(port))
+        case "connector", []:
+            connector.serve()
+        case "connector", [tool] | [tool, _]:
+            sys.exit(connector.once(tool, rest[1] if len(rest) > 1 else "{}"))
         case "stamp", []:
             stamp()
         case "page", [target]:

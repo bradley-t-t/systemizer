@@ -21,6 +21,8 @@ from systemizer.services.registers.SystemEntryService import by_name, categories
 PAGES = pathlib.Path(__file__).resolve().parents[2] / "constants" / "pages"
 # A line a part or a slot takes the place of, its line end included: /*PART x.css*/, <!--SLOT x.html-->.
 NAMED = re.compile(r"^(?:/\*|<!--)(PART|SLOT) (\w+\.(?:css|js|html))(?:\*/|-->)\n", re.M)
+# Where the page's own server puts the key that lets the page reach its store. A page written to a file holds none.
+STORE_KEY = '<script type="text/plain" id="store-key"></script>'
 # What the page shows only when the register has an overview chart.
 OVERVIEW = re.compile(r"^<!--OVERVIEW ONLY-->\n(.*?)^<!--END OVERVIEW ONLY-->\n", re.M | re.S)
 
