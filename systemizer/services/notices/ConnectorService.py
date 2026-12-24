@@ -6,6 +6,7 @@ import json
 import sys
 
 from systemizer.services.notices import NoticeService as notices
+from systemizer.services.registers import RegisterToolService as register_tools
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemShapeService import malformed
 
@@ -13,8 +14,9 @@ STATELESS, OLDER = ("2026-07-28",), ("2025-11-25", "2025-06-18", "2025-03-26", "
 META = "io.modelcontextprotocol/"
 PARSE, REQUEST, METHOD, PARAMS, VERSION = -32700, -32600, -32601, -32602, -32022
 CACHE_MS = 300000
-INSTRUCTIONS = ("Puts alerts and approval requests in front of the owner on their Systems Index, and brings their answers back. Call read_answers at the "
-                "start of a run. An owner's answer is theirs alone: never write one yourself.")
+TOOLS = {**register_tools.TOOLS, **notices.TOOLS}
+INSTRUCTIONS = ("Reads the register of systems and checks its charts. Puts alerts and approval requests in front of the owner on their Systems Index, and "
+                "brings their answers back. Call read_answers at the start of a run. An owner's answer is theirs alone: never write one yourself.")
 
 
 class Fault(Exception):
@@ -33,7 +35,7 @@ def about():
 
 def tools():
     return [{"name": name, "description": words, "inputSchema": takes, "annotations": {"readOnlyHint": reads, "openWorldHint": False}}
-            for name, (_, words, takes, reads) in notices.TOOLS.items()]
+            for name, (_, words, takes, reads) in TOOLS.items()]
 
 
 def ran(name, values):
@@ -43,8 +45,8 @@ def ran(name, values):
         faults = malformed(register.registry())
         if faults:
             return {"refused": "; ".join(faults)}, True
-        return notices.call(name, values), False
-    except notices.Refused as why:
+        return notices.call(name, values, TOOLS), False
+    except (notices.Refused, register_tools.Unread) as why:
         return {"refused": str(why)}, True
     except SystemExit as why:
         # The register's own reader stops a command this way.
@@ -69,7 +71,7 @@ def answer(method, params):
     elif method == "tools/list":
         found = {"tools": tools(), "ttlMs": CACHE_MS, "cacheScope": "private"}
     elif method == "tools/call":
-        if params.get("name") not in notices.TOOLS:
+        if params.get("name") not in TOOLS:
             raise Fault(PARAMS, f"Unknown tool: {params.get('name')}")
         result, refused = ran(params["name"], params.get("arguments") or {})
         found = {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "structuredContent": result, "isError": refused}
@@ -107,8 +109,8 @@ def serve():
 
 def once(name, text):
     """Runs one tool for a script that speaks no protocol. Prints its result, and returns 1 when it was refused."""
-    if name not in notices.TOOLS:
-        sys.exit(f"No tool is named {name}. They are {', '.join(notices.TOOLS)}.")
+    if name not in TOOLS:
+        sys.exit(f"No tool is named {name}. They are {', '.join(TOOLS)}.")
     try:
         values = json.loads(text)
     except ValueError as fault:

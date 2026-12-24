@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bradley-t-t/systemizer",
+  "title": "Systemizer",
+  "description": "Read and check charts of your AI systems, and ask their owner for approvals",
+  "repository": {
+    "url": "https://github.com/bradley-t-t/systemizer",
+    "source": "github"
+  },
+  "version": "0.0.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "systemizer",
+      "version": "0.0.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "connector"
+        },
+        {
+          "type": "named",
+          "name": "--at",
+          "description": "The systems folder, which holds systems.json",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

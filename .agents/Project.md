@@ -30,6 +30,10 @@ python3 -m unittest discover systemizer/services/setups/__tests__
 
 Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too, in light and dark, and watch it run on the page: the counts read the layout, not the picture.
 
+## Release
+
+Raise `version` in `pyproject.toml` to release. `release.yml` publishes each version that has no release yet from `main`. It also sends it to PyPI and the MCP Registry when the repository variable `PUBLISH_PACKAGE` is `true`, and running it by hand sends the current version again. `server.json` is the registry's entry, and the workflow fills in its version.
+
 ## Rules
 
 - Add no dependency, and use nothing newer than Python 3.11.

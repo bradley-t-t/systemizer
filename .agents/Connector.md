@@ -1,6 +1,6 @@
 # Connector
 
-Put an alert or an approval request in front of the owner with `systemizer connector`, and act on the answer. Raise an **alert** for a problem only the owner can settle, and an **approval** for something to do only after a yes. `systemizer method` says when each is right.
+Read the register and check its charts with `systemizer connector`, put an alert or an approval request in front of the owner, and act on the answer. Raise an **alert** for a problem only the owner can settle, and an **approval** for something to do only after a yes. `systemizer method` says when each is right.
 
 ## Connect an agent
 
@@ -17,6 +17,10 @@ systemizer connector read_answers
 ```
 
 Give the connector only to agents already trusted on that computer. No tool answers an item, but nothing stops a program with access to the files from editing them.
+
+## Read and check systems
+
+Call `list_systems` for the names and goals, `read_system` before changing anything a system runs, and `picture_system` for its chart as a PNG. After an edit to the register or a system's files, call `check_systems` and fix each fault it lists. These read the private folder too.
 
 ## Raise an item and act on the answer
 
