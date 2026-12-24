@@ -27,7 +27,7 @@ def moment(prior):
 
 
 def day_of(prior):
-    """The day a prior's `until` names, for a file name or a heading."""
+    """The day a prior's `until` names, for a file name, a heading or the page's date."""
     return prior["until"][:10]
 
 
@@ -46,7 +46,8 @@ def misordered(system):
 
 
 def mark(system):
-    """When what the system does last changed: its newest prior's `until`."""
+    """When what the system does last changed: its newest prior's `until`. The page tags a system Updated when this differs from
+    the one it kept the last time that reader opened the chart, so new wording or a new look tags nothing."""
     prior = newest_prior(system)
     return prior["until"] if prior else "first"
 
@@ -77,3 +78,12 @@ def stored():
     overview = overview_drawing()
     if overview:
         yield "overview.svg", overview
+
+
+def public_charts():
+    """The charts the repository's own register gives, by file path."""
+    was, register.AT["private"] = register.AT["private"], False
+    try:
+        return dict(stored())
+    finally:
+        register.AT["private"] = was

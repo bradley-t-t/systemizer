@@ -41,7 +41,7 @@ def self_checked(base):
     before, after = charts_and_dates(base), charts_and_dates(register.registry())
     return [f"{slug} is edited and dated {date} in one change; leave the date for a reader that did not make the edit"
             for slug, (chart, date) in after.items()
-            if before.get(slug, ({}, None))[0] and chart != before[slug][0] and date != before[slug][1]]
+            if chart and before.get(slug, ({}, None))[0] and chart != before[slug][0] and date != before[slug][1]]
 
 
 def workings(system):

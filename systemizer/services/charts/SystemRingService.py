@@ -2,6 +2,8 @@
 arrow each way, and a tool that only serves one box is docked to it. The rest of a chart is laid out around those groups."""
 import textwrap
 
+from systemizer.services.registers import SystemRegistryService as register
+
 # Space between a box and the loops beside it past their longest arrow label, between two loops, and between two docked tools.
 RING_ROOM, LOOP_GAP, DOCK_GAP = 44, 18, 8
 # How far a loop's two arrows stand from the middle of its words, so its number fits between them.
@@ -30,7 +32,7 @@ def reaches(edges, start):
 
 def close(nodes, edges):
     """The arrows, with the one each feedback loop lacks to go round. A loop notices the box it acts on, so an arrow comes to it
-    from there; one the entry only leads into acts on the box that sets it going."""
+    from there; one the entry only leads into, such as a failure door, acts on the box that sets it going."""
     edges = list(edges)
     loops = [name for name, node in nodes.items() if node["kind"] == "check"]
     real = [e for e in edges if e["kind"] != "miss"]
@@ -59,8 +61,9 @@ def close(nodes, edges):
             add(first["to"], name, "Leaves lessons" if first["label"] in LEARNS else "Fails" if first["label"] in RETRIES else "Is checked")
         else:
             start, words = source(name), nodes[name]["label"].replace("\n", " ")
+            fixed = register.fixed_labels(words)
             if start:
-                add(name, start, "Opens a ticket" if "opens a ticket" in words else "Corrects")
+                add(name, start, fixed[1] if fixed else "Opens a ticket" if "opens a ticket" in words else "Corrects")
     return edges
 
 

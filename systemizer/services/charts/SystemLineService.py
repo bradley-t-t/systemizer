@@ -90,7 +90,7 @@ def place(nodes, edges, line, tight=False, reach=True, narrow=False):
         for name in [n for n in nodes if n not in line and n not in misses and step in near(n) and not fed(n)]:
             if name not in slot:
                 at = grow(name, CHECKS, at) + 1
-    # A group reaching the steps only through a box not placed yet or one above goes beside what it reaches,
+    # A group reaching the steps only through a hidden box or one above goes beside what it reaches,
     # or as high as fits right of the steps, rather than under the whole chart.
     left = [name for name in nodes if name not in slot]
     while left:
@@ -133,9 +133,10 @@ def room_of(width, height):
     return round(width * height * max(1, width / READS) ** 3)
 
 
-def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None):
+def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None, first=None):
     """The chart as a line, or None when it is not one: box centers, arrow paths and label points, chart size, step numbers.
-    Of each way place() knows, the one costing its reader least (`room_of`) with no arrow through a box and no label on another (`faults`)."""
+    Of each way place() knows, the one costing its reader least (`room_of`) with no arrow through a box and no label on another (`faults`).
+    `first` is the way to take without weighing the others when it has no fault."""
     # A line only when the flow arrows make one through the stock (no box has two flow arrows in or two out); any other
     # chart keeps the grid its entry gives.
     line = steps_of(nodes, edges)
@@ -145,7 +146,7 @@ def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None):
     # Snug: a lane stands only as far out as the boxes on its own rows need, not as far as the widest box beside it.
     seen = []
     # Dropped: the boxes beside the steps go half a row down, so they stand under the loops beside a step, not past them.
-    for way in ways:
+    for way in ([first] if first else []) + ways:
         tight, reach, narrow, (snug, drop) = way
         slot = place(nodes, edges, line, tight, reach, narrow)
         if drop:
@@ -156,7 +157,9 @@ def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None):
         laid = arranged(nodes, edges, line, slot, box_size, top, pad, groups, snug)
         score = (len(faults(laid["paths"])), room_of(laid["width"], laid["floor"]) * (1 + clutter(edges, laid["paths"], {name: (at, box_size(nodes[name])) for name, at in laid["centers"].items()})))
         if best is None or score < best[0]:
-            best = (score, laid)
+            best = (score, {**laid, "way": way})
+        if way == first and not score[0]:
+            break
     laid = best[1]
     for name, (x, y) in laid["centers"].items():
         nodes[name]["x"], nodes[name]["y"] = x, y
@@ -169,7 +172,7 @@ def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None):
 def arranged(nodes, edges, line, slot, box_size, top, pad, groups=None, snug=False):
     """One layout from each box's (lane, row). `groups` measures and places what stands beside a box: `measure(name, sides)` is
     (left, width, right, height), `stand(name, x, y)` places it and `fixed()` is the boxes and arrows it holds."""
-    # A lane or a row that holds no box closes up, so the chart takes only the room it needs.
+    # A lane or a row that holds no box, as when the page hides some, closes up, so the chart takes only the room it needs.
     lanes = {lane: i for i, lane in enumerate(sorted({lane for lane, _ in slot.values()}))}
     rows = {row: i for i, row in enumerate(sorted({row for _, row in slot.values()}))}
     slot = {name: (lanes[lane], rows[row]) for name, (lane, row) in slot.items()}

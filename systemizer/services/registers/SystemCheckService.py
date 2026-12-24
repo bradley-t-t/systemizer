@@ -1,14 +1,17 @@
 """Counts what is out of date or against the rules in the register and its charts."""
 import datetime
+import itertools
 import os
 
 import systemizer.services.registers.SystemRegistryService as register
 import systemizer.services.registers.SystemLinkService as link_rules
-from systemizer.services.charts.SystemLayoutService import crossings
+from systemizer.services.charts.SystemLayoutService import crossings, views
 from systemizer.services.charts.SystemOverlapService import pieces
-from systemizer.services.charts.SystemStoredChartService import out_of_date
+from systemizer.services.charts.SystemStoredChartService import out_of_date, place
+from systemizer.services.pages.SystemPageService import page_hash, page_template, published
 from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
-from systemizer.services.registers.SystemEntryService import load, misordered, overview_drawing, projects, stored
+from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
+from systemizer.services.registers.SystemExtensionService import added
 from systemizer.services.registers.SystemWordingService import undefined, wording_faults
 
 # Days a chart may go without a second reader comparing it with its files.
@@ -22,13 +25,13 @@ IN_WORDS, RUN_MADE = "other:", " (made by a run)"
 
 def stale_paths(systems):
     """(stale, untested): the `files` paths that are gone, and the lines no path can test."""
-    stale, untested, top = [], [], register.repo()
+    stale, untested, tops = [], [], register.tops()
     for system in systems:
         for name in system["files"]:
             line = f'{system["slug"]} {name}'
             if name.startswith(IN_WORDS) or name.endswith(RUN_MADE):
                 untested.append(line)
-            elif not (top / os.path.expanduser(name)).exists():
+            elif not any((top / os.path.expanduser(name)).exists() for top in tops):
                 stale.append(line)
     return stale, untested
 
@@ -47,30 +50,49 @@ def overcap(system):
             or any(kinds.count(kind) > most for kind, most in MOST.items()))
 
 
+def crossed(system):
+    """What crosses on a chart, whole and under every mix of kinds the page's switches can hide, since each mix is a chart it shows."""
+    now = next(itertools.islice(drawings_of(system), 1))[1]
+    return [f'{system["slug"]}{f" without {mix}" if mix else ""} {line}'
+            for mix in views(now) for line in crossings(now, frozenset(filter(None, mix.split(","))))]
+
+
+def with_added(found, systems, at_door):
+    """The counts with the ones the systems folder's own ExtensionService.py makes."""
+    count = added("counts")
+    for name, lines in (count(systems, at_door) if count else {}).items():
+        found[name] = found.get(name, []) + lines
+    return found
+
+
 def counts(at_door=False):
     """Every count as name -> its lines. At the door (a pull request) only the ones a change itself can break."""
-    systems, overview = load(), overview_drawing()
+    systems, overview, public = load(), overview_drawing(), public_charts()
     charts = systems + ([dict(overview, goal=".", now=overview)] if overview else [])
     found = {"undrawn": [f"drawings/{name} is missing or is not the chart {register.NAME} gives; run build"
-                         for name, drawing in stored() if out_of_date(name, drawing)],
+                         for name, drawing in stored() if out_of_date(place(name, drawing, public), drawing)],
              "undated": [f'{s["slug"]} has no `checked` date; an entry is dated the day its chart is drawn' for s in charts if not read_date(s)],
              "overcap": [s["slug"] for s in systems if overcap(s)],
              "unordered": [line for s in systems for line in misordered(s)],
              "unworded": [line for s in charts for line in wording_faults(s)],
              "undefined": [line for s in charts for line in undefined(s)],
-             "crossed": [f'{s["slug"]} {line}' for s in charts for line in crossings(dict(s["now"], keep=s.get("keep", "low")))],
+             "crossed": [line for s in charts for line in crossed(s)],
              "split": [f'{s["slug"]} {" / ".join(", ".join(group) for group in groups)}' for s in charts
                        for groups in [pieces(s["now"])] if len(groups) > 1],
              "unlinked": link_rules.unlinked(systems, projects(), overview)}
     if at_door:
+        page_template()
         base, fault = base_register()
         found["selfchecked"] = [fault] if fault else self_checked(base)
         found["unrecorded"] = [] if fault else unrecorded(base)
-        return found
+        return with_added(found, systems, at_door)
     today = datetime.date.today()
     found["unchecked"] = [s["slug"] for s in charts if read_date(s) and (today - read_date(s)).days > CHECK_DAYS]
-    found["stale"], found["untested"] = stale_paths(systems)
-    return found
+    if published().exists():
+        same = published().read_text(encoding="utf-8").strip() == page_hash()
+        found["unpublished"] = [] if same else ["the page as it builds now is not the one last published"]
+    found["stale"], found["untested"] = (added("stale") or stale_paths)(systems)
+    return with_added(found, systems, at_door)
 
 
 def check(at_door=False):

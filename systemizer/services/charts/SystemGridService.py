@@ -10,19 +10,19 @@ from systemizer.services.charts.SystemOverlapService import overlaps
 # The least room kept clear beside a box (across, down) on the grid, half of the least gap between two boxes, so arrows and
 # their labels always have space between them.
 GAP = (32, 26)
-# The fold that leaves every box in the column its entry gives.
+# The ways a grid can fold, each as (the column a box goes to, how far down its row it drops) from the column its entry gives:
+# as given, columns dropping by turns so they stand under the ones beside them, and two columns into one.
 LEVEL = 0
 # The clutter past which a grid is cramped, and the heights it then tries adding between its rows.
 CRAMPED, AIR = 0.58, (36, 60)
-# The ways a grid can fold, each as (the column a box goes to, how far down its row it drops) from the column its entry gives:
-# as given, columns dropping by turns so they stand under the ones beside them, and two columns into one.
 FOLDS = ((lambda c: c, lambda c: 0), (lambda c: c, lambda c: int(c) % 2), (lambda c: c, lambda c: (int(c) + 1) % 2), (lambda c: c, lambda c: int(c) // 2),
          (lambda c: c, lambda c: int(c)), (lambda c: int(c) // 2, lambda c: int(c) % 2), (lambda c: (int(c) + 1) // 2, lambda c: int(c) % 2),
          (lambda c: min(int(c), 3 - int(c)) if c < 4 else 2, lambda c: int(c) // 2))
 
 
-def grid(nodes, edges, held):
-    """The grid laid out each way `gridded` knows, by whichever crosses least and then costs its reader the least room."""
+def grid(nodes, edges, held, first=None):
+    """The grid laid out each way `gridded` knows, by whichever crosses least and then costs its reader the least room, and which
+    way that is. `first` is the way to take without weighing the others when it has no fault."""
     asked, best = {name: (node["c"], node["r"]) for name, node in nodes.items()}, None
 
     def way(fold, snug, air):
@@ -37,21 +37,24 @@ def grid(nodes, edges, held):
     ways = [(LEVEL, True, 0), (LEVEL, False, 0)] + [(fold, True, 0) for fold in range(1, len(FOLDS))]
     if any(node["kind"] == "valve" for node in nodes.values()):
         ways = ways[:2]
+    ways[:0] = [first] if first else []
     for one in ways:
         laid = way(*one)
         mess = arrow_layout.clutter(edges + held.edges, laid[2], places())
         score = (len(overlaps(held.nodes, edges + held.edges, laid[2])), line_layout.room_of(*laid[:2]) * (1 + mess))
         if best is None or score < best[0]:
             best = (score, one, mess)
+        if one == first and not score[0]:
+            break
         if one == ways[-1] and not one[2] and best[2] > CRAMPED:
             # Even the best of them is cramped, so it tries them again with more height between the rows.
-            ways += [(fold, snug, more) for more in AIR for fold, snug, _ in list(ways)]
+            ways += [(fold, snug, more) for more in AIR for fold, snug, _ in ways[bool(first):]]
     # The boxes keep the places of the layout made last, so the best one is made again.
     if one != best[1]:
         laid = way(*best[1])
     for name, node in nodes.items():
         node["c"], node["r"] = asked[name]
-    return laid
+    return *laid, best[1]
 
 
 def gridded(nodes, edges, held, snug, air=0):
@@ -152,8 +155,8 @@ def orthogonal(edge, box, frame, taken=()):
             continue
         if cy + ch / 2 + 4 < min(a0[1], b0[1]) or cy - ch / 2 - 4 > max(a1[1], b1[1]):
             continue
-        # Going round the outside starts straight up or down from each end's middle, which a box directly above or below
-        # either end shuts, so these ways step out of a side first.
+        # Rounding the outside only ever goes straight up or down from each end's middle, so a box directly above
+        # or below either end shut every way round one in the middle, and the arrow was drawn through it.
         near, far = (cx - cw / 2, cx + cw / 2) if bx > ax else (cx + cw / 2, cx - cw / 2)
         x1, x2 = (side_a + near) / 2, (far + side_b) / 2
         for out in (0.5, 1, 1.5):

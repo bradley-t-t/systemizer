@@ -1,0 +1,62 @@
+# How It Works
+
+Systemizer keeps one true chart of everything you run more than once, and counts what each one lacks. [HowToUse.md](HowToUse.md) shows how to build your own.
+
+## The idea
+
+A system is anything built to run more than once: a scheduled job, an agent routine, a skill, a hook, a pipeline. Each one looks after a single thing, its stock. Something adds to the stock, something takes from it, and feedback loops notice when it goes wrong and push it back. A nightly backup looks after unsaved work: the day's edits add to it, the copy takes from it, and a restore check is the loop that notices a bad copy.
+
+Most setups that disappoint have the parts and lack the loops. The charts make a missing loop something you can see, and the counts make it something a script can refuse.
+
+## The parts
+
+| Part | What it is |
+| --- | --- |
+| The method | The rules for understanding, judging, building, changing and deleting a system. `systemizer method` prints them, and your agent follows them. |
+| The register | `systems.json` in your systems folder. It has one entry per system: its goal, its stock, the files it lives in, its chart and up to three earlier charts. |
+| The charts | One picture per system in `drawings/`, drawn from the register. Nobody places a line or picks a color by hand. |
+| The counts | `systemizer check` reads the register, the charts and your files, and counts every rule that is broken. Done means every count but `untested` is 0. |
+| The door | `systemizer door` runs on a pull request and fails it when the change itself breaks a rule. |
+| The second reader | An agent on a schedule, started with the prompt `systemizer judge` prints. It compares each chart with the real files and dates the ones it found right. |
+| The page | `systemizer page` writes the Systems Index: every system, its chart, what changed, and how the systems connect. |
+
+## How a change travels
+
+1. You or your agent change a system, then edit its entry in `systems.json`.
+2. `systemizer build` lays out and draws every chart again.
+3. `systemizer check` counts what is wrong. Each fault prints on its own line.
+4. `systemizer door` stops the pull request when a count it covers is above 0.
+5. The second reader compares the chart with the files later and sets its `checked` date. Whoever edits a chart never dates it.
+
+## Reading a chart
+
+- Green helps the goal and red works against it. Which is which is worked out from the arrows and the entry's `keep`.
+- Blue is a feedback loop, amber with a dashed edge is a loop the system lacks, gray is a tool, and magenta is another system.
+- A gate stands on an arrow and can stop what passes. A check only looks.
+
+## What stays yours
+
+Systemizer holds only the engine, the method and made-up examples. Your systems are files in your own repository, and no command sends them anywhere.
+
+A repository that others can read can still keep some systems out of it. The register's `private` names a second folder on your computer, and the entries, links and charts there are laid over the public ones. The page and the check on your computer show everything. The door, the repository and anyone who clones it see the public part alone.
+
+The engine asks the main branch for its newest chart before it shows you one, and only when your checkout has a remote. The page loads its font and icons from the web and works without them.
+
+## Where your setup adds to it
+
+Three things in the systems folder change what the engine does, and none of them needs a change to Systemizer:
+
+- `page/` adds to the page or replaces a part of it.
+- `ExtensionService.py` adds counts of your own.
+- `labels` in the register fixes the arrow labels of a box that means the same thing on every chart.
+
+A setup can run off one fixed version of Systemizer, so an update reaches it only when you ask for it. [Extend.md](Extend.md) covers the first three, and [HowToUse.md](HowToUse.md) the fixed version.
+
+## In the code
+
+- `services/registers/` reads the register, lays the private folder over it and counts.
+- `services/charts/` lays out and draws. The same register gives the same chart, letter for letter, on every computer, which is how `undrawn` can compare them.
+- `services/pages/` puts the page together from `constants/pages/`.
+- `constants/methods/` holds the method and the second reader's prompt.
+
+[Project.md](Project.md) has the rules for changing Systemizer itself.

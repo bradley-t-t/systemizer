@@ -1,6 +1,6 @@
 # Start
 
-Set Systemizer up for the person who gave you this file.
+Set Systemizer up for the person who gave you this file. [HowItWorks.md](HowItWorks.md) explains the parts, and [HowToUse.md](HowToUse.md) covers what comes after the setup.
 
 1. Install the command. It needs Python 3.11 or newer and nothing else:
 
@@ -17,4 +17,4 @@ Set Systemizer up for the person who gave you this file.
 7. Set up the second reader. `systemizer judge` prints its prompt. Run it on a schedule as an agent of its own, in the repository that holds the register.
 8. Add the door. In the pull request workflow, check out with full history (`fetch-depth: 0`), install the command and run `systemizer door`.
 
-Keep secrets, names of people and names of clients out of a register that others can read.
+Keep secrets, names of people and names of clients out of a register that others can read. When the person has systems nobody else should see, put them in a private folder as HowToUse.md says.

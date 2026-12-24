@@ -18,12 +18,12 @@ ROLES = {
 SYSTEM = ("Another System", "#c026d3", "#e879f9")
 LINK_FLOW = {"link-in": "Another System That Adds to the Stock", "link-out": "Another System That Takes From the Stock"}
 # Which way the stock should go decides what is good. The stock itself wears the color of what fills it. A stock that
-# should only keep moving, such as requests that should be answered or closed, has both its flows good and a plain gray stock.
+# should only keep moving, such as leads that should be won or dropped, has both its flows good and a plain gray stock.
 KEEP = {"low": {"stock": "bad", "in": "bad", "out": "good"}, "high": {"stock": "good", "in": "good", "out": "bad"},
         "moving": {"stock": "help", "in": "good", "out": "good"}}
 KEPT = {"low": "Keep It Low", "high": "Keep It High", "moving": "Keep It Moving"}
-# The black and white every chart is drawn on, (on white, on black): the index page and every stored chart take it from here.
-BASE = {"text": ("#0a0a0a", "#ededed"),
+# The black and white every chart is drawn on, (on white, on black): the page and every stored chart take it from here.
+BASE = {"ink": ("#0a0a0a", "#ededed"), "onink": ("#ffffff", "#0a0a0a"), "text": ("#0a0a0a", "#ededed"),
         "soft": ("#5c5c61", "#98989d"), "film": ("#f4f4f5", "#19191b"), "label": ("#ffffff", "#0a0a0a"),
         "box": ("#ffffff", "#232326"), "shade": ("rgba(0,0,0,.13)", "rgba(0,0,0,.6)")}
 # Each box's mark, a Lucide icon (24 by 24, drawn in strokes) inlined so a chart needs no font or script: a check when it
@@ -104,6 +104,11 @@ def mark(name, x, y, hue, r=9.0, hollow=False):
     return ring + icon(name, x, y, r * 1.2, hue)
 
 
+def glyph(meaning, x, y, hue, size=1.0):
+    """The check on a good box and the x on a bad one, centered on (x, y); nothing for the rest."""
+    return icon(meaning, x, y, 9 * size, hue, 2.6) if meaning in ("good", "bad") else ""
+
+
 def valve(x, y, hue, edge):
     """A valve on an upright flow, centered on (x, y): two triangles that meet where the checks open or hold it."""
     return (f'<rect x="{x - 15:.1f}" y="{y - 15:.1f}" width="30" height="30" rx="7" style="fill:var(--label)"/>'
@@ -122,7 +127,7 @@ def gate(cx, cy, w, h, look, r=7):
         before, after = ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5, ((bx - px) ** 2 + (by - py) ** 2) ** 0.5
         out.append(f'{"L" if i else "M"}{cx + px + (ax - px) / before * r:.1f} {cy + py + (ay - py) / before * r:.1f}'
                    f'Q{cx + px:.1f} {cy + py:.1f} {cx + px + (bx - px) / after * r:.1f} {cy + py + (by - py) / after * r:.1f}')
-    return f'<path d="{"".join(out)}Z" style="{look}"/>'
+    return f'<path class="hex" d="{"".join(out)}Z" style="{look}"/>'
 
 
 def css(dark=False):
@@ -131,10 +136,14 @@ def css(dark=False):
                     + [f"--system: {SYSTEM[2 if dark else 1]};"])
 
 
-def legend(width, pad, paint_of, soft, shown, stock="", keep="low"):
+def css_classes():
+    return " ".join(f".r-{role} {{ --hue: var(--{role}); }}" for role in ROLES)
+
+
+def legend(width, pad, paint_of, soft, shown, stock="", keep="low", items=False):
     """(markup, height) of the legend wrapped to the width, first line at y 0. `paint_of` turns a meaning into a color,
-    `stock` names the stock, `keep` the way it should go."""
-    out, x, y = [], pad, 0
+    `stock` names the stock, `keep` the way it should go. With `items`, (markup, x, y, width) per item instead."""
+    out, x, y, each = [], pad, 0, []
     for role in shown:
         if role == "link":
             words = LINK
@@ -152,6 +161,7 @@ def legend(width, pad, paint_of, soft, shown, stock="", keep="low"):
         wide = (22 if bare else 42) + len(words) * 5.9 + 14
         if x > pad and x + wide > width - pad:
             x, y = pad, y + LEGEND_ROW
+        start = len(out)
         if role == "valve":
             out.append(f'<path d="M{x + 3} {y - 10}L{x + 13} {y - 10}L{x + 8} {y - 4}ZM{x + 3} {y + 2}L{x + 13} {y + 2}L{x + 8} {y - 4}Z" '
                        f'style="fill:none;stroke:var(--text);stroke-width:1.2;stroke-linejoin:round"/>')
@@ -178,5 +188,7 @@ def legend(width, pad, paint_of, soft, shown, stock="", keep="low"):
                            f'<path d="M{x + 30} {y - 8}L{x + 37} {y - 4}L{x + 30} {y}z" style="fill:{hue}"/>')
         text = x + (22 if bare else 42)
         out.append(f'<text x="{text}" y="{y}" style="fill:{soft};font-size:10.5px">{html.escape(words)}</text>')
+        each.append(("".join(out[start:]), x, y, wide))
         x = round(x + wide)
-    return "".join(out), y + LEGEND_ROW
+    # Items are for the page to set in a row of its own.
+    return each if items else ("".join(out), y + LEGEND_ROW)

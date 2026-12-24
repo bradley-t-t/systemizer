@@ -1,4 +1,4 @@
-"""The size of every box on a chart, what it holds, and where its words and rows sit."""
+"""The size of every box on a chart, what it holds, where its words and rows sit, and which of the page's switches hide it."""
 from systemizer.services.charts import SystemColorService as colors
 from systemizer.services.charts import SystemRingService as rings
 
@@ -54,8 +54,8 @@ def box_size(node):
         width, height = max(width, block_w + 20 + 40 * bool(node.get("pill"))), height + block_h + 4 + 10 * bool(node.get("pill"))
     if node["kind"] in colors.GATE:
         # Its words sit between its long top and bottom, with a point out past them at each side.
-        width += 2 * colors.SLANT
-    return int(width), int(max(height, node.get("stretch", 0)))
+        width, height = width + 2 * colors.SLANT, max(height, node.get("tall", 0))
+    return int(max(width, node.get("wide", 0))), int(max(height, node.get("stretch", 0)))
 
 
 def words_at(node):
@@ -65,6 +65,16 @@ def words_at(node):
     if not node.get("loops"):
         return height / 2
     return head / 2 + max(0, height - box_size(dict(node, stretch=0))[1]) / 2
+
+
+def loop_kinds(loop):
+    """The kinds a row answers to on the page's switches, as a box would (KINDS)."""
+    return ["system"] * bool(loop["links"]) + [loop["kind"]]
+
+
+def prune(loops, hide):
+    """The rows left once the kinds in `hide` are switched off: a hidden row takes the rows inside it with it."""
+    return [dict(loop, loops=prune(loop["loops"], hide)) for loop in loops if not hide & set(loop_kinds(loop))]
 
 
 def rows_of(node):
@@ -124,6 +134,26 @@ def center(node):
     if "x" in node:
         return node["x"], node["y"]
     return PAD + node["c"] * CELL_W + CELL_W / 2, TITLE_H + node["r"] * CELL_H + CELL_H / 2
+
+
+# What a reader can switch off on the page, by what a box is: another system, a feedback loop, a missing loop or a tool.
+KINDS = (("system", "Other Systems", "var(--system)"), ("check", "Feedback Loops", "var(--loop)"),
+         ("miss", "Missing Loops", "var(--miss)"), ("help", "Tools", "var(--help)"))
+
+
+def box_kinds(nodes, boxes):
+    """Each box's kinds a reader can switch off. A box can be two at once, such as a feedback loop that is another system.
+    The stock and the boxes that add to or take from it never switch off, so the main line always reads end to end."""
+    found = {}
+    for name, node in nodes.items():
+        kind, moves = node["kind"], boxes[name] in ("in", "out")
+        if kind in colors.GATE:
+            # A gate stands on the main line, so no switch hides it.
+            found[name] = []
+            continue
+        found[name] = (["system"] * (bool(node["links"]) and boxes[name] not in ("stock", "in", "out", "miss"))
+                       + [kind] * (kind in ("check", "miss") and not moves) + ["help"] * (boxes[name] == "help"))
+    return found
 
 
 def ring_boxes(nodes):
