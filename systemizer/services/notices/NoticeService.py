@@ -66,6 +66,14 @@ def with_card(slug, page):
     return slug
 
 
+def owners(values, page):
+    """The system an item is about, and `by`, the one that raised it, when that is another. The one that raised it has the card."""
+    slug, by = values.get("system"), values.get("by")
+    if by in (None, slug):
+        return {"system": with_card(slug, page)}
+    return {"system": system_of(slug)["slug"], "by": with_card(by, page)}
+
+
 def answered(page, item):
     """Whether the owner has answered. An empty answer, or one that is no choice and has no words, is not one."""
     if page == "approvals":
@@ -140,6 +148,11 @@ def install_card(values):
     raise Refused(f"No register file here holds the chart of {slug}.")
 
 
+def raiser(item):
+    """The system that put the item there, which is also the one that acts on its answer."""
+    return item.get("by") or item.get("system")
+
+
 def put(page, name, item):
     """Saves a new item, or brings an open one up to date without touching when it was first asked."""
     store.file_of(page, name)
@@ -157,8 +170,8 @@ def put(page, name, item):
             raise Refused(f"The owner has answered {name} and nobody has acted on it. Read it with read_answers first.")
         if old and not old.get("carried"):
             item["asked"] = old.get("asked") or item["asked"]
-        elif sum(i.get("system") == item["system"] and not answered(page, i) for i in store.every(page).values()) >= WAITING:
-            raise Refused(f"{item['system']} already has {WAITING} items waiting on {page}. Withdraw the ones that no longer matter with finish.")
+        elif sum(raiser(i) == raiser(item) and not answered(page, i) for i in store.every(page).values()) >= WAITING:
+            raise Refused(f"{raiser(item)} already has {WAITING} items waiting on {page}. Withdraw the ones that no longer matter with finish.")
         store.write(page, name, item)
     return {"saved": True, "page": page, "id": name, "asked": item["asked"], "next": "The owner answers on the page. Read it later with read_answers."}
 
@@ -169,13 +182,13 @@ def raise_alert(values):
     if len({*labels, NOTHING, OWN_WORDS}) != len(labels) + 2:
         raise Refused(f'Every choice needs a label of its own, and "{NOTHING}" and "{OWN_WORDS}" are the page\'s.')
     return put("alerts", values.get("id"), {
-        "system": with_card(values.get("system"), "alerts"), **{key: said(values, key, LIMITS[key]) for key in ("problem", "harm", "needs")},
+        **owners(values, "alerts"), **{key: said(values, key, LIMITS[key]) for key in ("problem", "harm", "needs")},
         "choices": choices, "tried": rows(values, "tried", TRIED_LIMITS, TRIED), "url": link(values)})
 
 
 def ask_approval(values):
     return put("approvals", values.get("id"), {
-        "system": with_card(values.get("system"), "approvals"), **{key: said(values, key, LIMITS[key]) for key in ("title", "does", "why")},
+        **owners(values, "approvals"), **{key: said(values, key, LIMITS[key]) for key in ("title", "does", "why")},
         "contacts": said(values, "contacts", LIMITS["contacts"], needed=False), "url": link(values)})
 
 
@@ -189,8 +202,8 @@ def read_answers(values):
     found = []
     for page in store.PAGES:
         for name, item in store.every(page).items():
-            if answered(page, item) and not item.get("carried") and only in (None, item.get("system")):
-                found.append({"page": page, "id": name, "system": item.get("system"), "about": item.get("problem") or item.get("title"),
+            if answered(page, item) and not item.get("carried") and only in (None, raiser(item)):
+                found.append({"page": page, "id": name, "system": item.get("system"), "by": raiser(item), "about": item.get("problem") or item.get("title"),
                               "asked": item.get("asked"), "answer": item.get("answer") or item.get("decision"), "words": item.get("words", "")})
     return {"answers": found}
 
@@ -246,6 +259,7 @@ def answer(values):
 
 
 TEXT, SYSTEM = {"type": "string"}, {"type": "string", "description": "The system's slug in systems.json."}
+BY = {"type": "string", "description": "The slug of the system that raises the item, when it is about another one. That system has the card, and both count it. Optional."}
 PAGE = {"type": "string", "enum": list(store.PAGES)}
 NAME = {"type": "string", "description": "An id that stays the same for the same matter, such as disk-full. Raising it again updates the item instead of adding one."}
 URL = {"type": "string", "description": "An https link with more, such as a ticket. Optional."}
@@ -272,12 +286,12 @@ TOOLS = {
                      "raises the item. Edits systems.json.", shape(("system", "page", "box"), system=SYSTEM, page=PAGE, box={"type": "string", "description": "The box's id on the chart."}), False),
     "raise_alert": (raise_alert, "Tell the owner about a problem only they can settle, on the Alerts page. Try every other way first. Not for progress, success or "
                     "anything that needs no answer.",
-                    shape(("system", "id", "problem", "harm", "needs"), system=SYSTEM, id=NAME, problem=limited(60, "What is wrong, as a headline."),
+                    shape(("system", "id", "problem", "harm", "needs"), system=SYSTEM, by=BY, id=NAME, problem=limited(60, "What is wrong, as a headline."),
                           harm=limited(140, "What goes wrong in the real world, and for whom."), needs=limited(260, "The one thing you need from the owner."),
                           choices=table(CHOICE_LIMITS, CHOICES, f'Answers to pick from, the one you recommend first. The page adds "{NOTHING}" and a box for the owner\'s own words.'),
                           tried=table(TRIED_LIMITS, TRIED, "What was tried, and what came of it."), url=URL), False),
     "ask_approval": (ask_approval, "Ask the owner to approve something before you do it, on the Approvals page. Do not do it until read_answers says approved.",
-                     shape(("system", "id", "title", "does", "why"), system=SYSTEM, id=NAME, title=limited(80, "What you want to do."),
+                     shape(("system", "id", "title", "does", "why"), system=SYSTEM, by=BY, id=NAME, title=limited(80, "What you want to do."),
                            does=limited(260, "Exactly what happens on a yes."), why=limited(260, "Why it is worth doing."),
                            contacts=limited(140, "Who it would contact, and how, when it contacts anyone."), url=URL), False),
     "read_answers": (read_answers, "Read what the owner has answered and nobody has acted on yet. Call it at the start of a run.", shape((), system=SYSTEM), True),

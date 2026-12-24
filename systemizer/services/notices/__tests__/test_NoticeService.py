@@ -91,6 +91,17 @@ class Items(Case):
             notices.call("raise_alert", {**ALERT, "id": f"stuck-{n}"})
         self.refused("already has", "raise_alert", ALERT)
 
+    def test_a_watch_raises_items_about_other_systems(self):
+        about = {**ALERT, "system": "nightly-backup"}
+        notices.call("raise_alert", {**about, "by": "failed-jobs"})
+        item = store.read("alerts", "stuck")
+        self.assertEqual((item["system"], item["by"]), ("nightly-backup", "failed-jobs"))
+        notices.answer({"page": "alerts", "id": "stuck", "asked": item["asked"], "answer": "Stop It"})
+        for slug, count in (("failed-jobs", 1), ("nightly-backup", 0)):
+            self.assertEqual(len(notices.call("read_answers", {"system": slug})["answers"]), count)
+        self.refused("agent-lessons has no alerts card", "raise_alert", {**about, "id": "two", "by": "agent-lessons"})
+        self.refused("slug nothing", "raise_alert", {**ALERT, "system": "nothing", "by": "failed-jobs"})
+
     def test_git_never_sees_an_item(self):
         notices.call("raise_alert", ALERT)
         self.assertEqual((self.top / "systems" / "notices" / ".gitignore").read_text(), "*\n")

@@ -57,6 +57,8 @@ A run goes like this:
    }'
    ```
 
+   When one system watches others, give the system the item is about as `system` and the one that raises it as `by`. The card sits on the one that raises it, the cards and counts of both include the item, and the one that raised it acts on the answer.
+
 3. At the start of the next run, call `read_answers`, do what each one says, then call `finish` with its `page`, `id`, `asked` and `answer`.
 
 No tool answers an item. Nothing stops a program with access to your files from editing them, though, so give the connector only to agents you already trust on that computer.
@@ -83,7 +85,7 @@ A job that writes an artifact's store itself uses these fields. The id is the do
 
 | | `alerts/<id>` | `approvals/<id>` |
 | --- | --- | --- |
-| From the agent | `system`, `problem`, `harm`, `needs`, `asked`, and optionally `choices` (`label`, `does`), `tried` (`route`, `tried`, `got`), `url` | `system`, `title`, `does`, `why`, `asked`, and optionally `contacts`, `url` |
+| From the agent | `system`, `problem`, `harm`, `needs`, `asked`, and optionally `by`, `choices` (`label`, `does`), `tried` (`route`, `tried`, `got`), `url` | `system`, `title`, `does`, `why`, `asked`, and optionally `by`, `contacts`, `url` |
 | From the owner | `answer`, `words`, `answered` | `decision` (`approved` or `declined`), `words`, `decided` |
 | Once acted on | `carried` | `carried` |
 

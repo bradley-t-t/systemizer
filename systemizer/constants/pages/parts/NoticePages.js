@@ -1,10 +1,13 @@
 /* The Alerts and Approvals pages: each item that waits, with its answers, and the ones answered lately. */
 const only = { alerts: '', approvals: '' }, drafts = new Map(), sheets = new Map();  // only: the one system a page is narrowed to.
 const cardOf = slug => cards.find(c => c.dataset.open === slug), nameOf = slug => { const c = cardOf(slug); return c ? c.dataset.name : String(slug || ''); };
+// An item belongs to the system it is about and to the one that raised it, which is `by` when that is another.
+const ownersOf = d => [...new Set([d.v.system, d.v.by].filter(Boolean))];
 const fact = (label, text) => { if (!text) return []; const box = say('div', 'nt-f'); box.append(say('h3', '', label), say('p', '', String(text))); return [box]; };
 function source(d) {
   const p = say('p', 'nt-s'), c = cardOf(d.v.system), day = dayOf(d.v.asked);
   if (c) { const a = say('a', '', c.dataset.name); a.href = '#' + d.v.system; a.dataset.open = d.v.system; p.append(a); } else if (d.v.system) p.append(say('span', '', String(d.v.system)));
+  if (d.v.by && d.v.by !== d.v.system) p.append(say('span', '', 'Raised by ' + nameOf(d.v.by)));
   if (day) p.append(say('span', '', 'Asked ' + day));
   if (/^https:\/\//.test(d.v.url || '')) { const a = say('a', '', 'More on This'); a.href = d.v.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(icon('external-link')); p.append(a); }
   return p;
@@ -50,7 +53,7 @@ function past(page, d) {
   const state = say('div', 'nt-d'); state.append(say('b', '', String(answer)), say('span', '', v.carried ? 'Acted on ' + dayOf(v.carried) : 'Waiting for its agent')); li.append(text, state); return li;
 }
 function drawNotices(page) {
-  const list = $('list-' + page), mine = d => !only[page] || d.v.system === only[page], open = waiting(page), shownNow = open.filter(mine), parts = [];
+  const list = $('list-' + page), mine = d => !only[page] || ownersOf(d).includes(only[page]), open = waiting(page), shownNow = open.filter(mine), parts = [];
   if (only[page]) { const row = say('div', 'nt-o'), b = button('btn', 'Show All'); b.addEventListener('click', () => { only[page] = ''; drawNotices(page); }); row.append(say('p', '', 'Only ' + nameOf(only[page])), b); parts.push(row); }
   if (!shownNow.length) parts.push(blank(page === 'alerts' ? 'bell' : 'circle-check', page === 'alerts' ? 'Nothing needs you.' : 'Nothing waits for your approval.'));
   // An item that has not changed keeps the sheet it has, so a reader who is typing is left alone.
@@ -68,7 +71,7 @@ function drawNotices(page) {
 function counted(page, n) {
   const badge = $('n-' + page); badge.textContent = n; badge.hidden = !n; $('need-' + page).hidden = false;
   need(page, n ? 'live' : 'calm', n, n ? page === 'alerts' ? plural(n, 'A problem needs your answer.', 'Problems need your answer.') : plural(n, 'A request waits for your yes or no.', 'Requests wait for your yes or no.') : page === 'alerts' ? 'Nothing needs you.' : 'Nothing waits for your approval.');
-  const by = p => waiting(p).reduce((m, d) => m.set(d.v.system, (m.get(d.v.system) || 0) + 1), new Map()), mine = by(page), both = NOTICES.map(by);
+  const by = p => waiting(p).flatMap(ownersOf).reduce((m, slug) => m.set(slug, (m.get(slug) || 0) + 1), new Map()), mine = by(page), both = NOTICES.map(by);
   all(`[data-card="${page}"]`).forEach(g => { const v = g.closest('[data-view], [data-cell]'), n = (v && mine.get(v.dataset.view || v.dataset.cell)) || 0, name = page === 'alerts' ? 'Alerts' : 'Approvals'; g.querySelector('.card-n').textContent = n || ''; g.setAttribute('aria-label', name + (n ? `, ${n} waiting` : ', none waiting')); g.classList.toggle('live', !!n); });
   cards.forEach(c => { const n = both.reduce((s, m) => s + (m.get(c.dataset.open) || 0), 0), row = c.querySelector('.card-f'), old = row.querySelector('.f-wait'); if (old) old.remove(); if (n) { const f = say('span', 'fact f-wait', n + ' Waiting'); f.prepend(icon('bell')); row.append(f); } });
 }
