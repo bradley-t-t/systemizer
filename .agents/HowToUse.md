@@ -84,6 +84,7 @@ Fix what `check` lists until every count but `untested` is 0. Delete the three e
 | Redraw after an edit | `systemizer build` |
 | Find what is wrong | `systemizer check` |
 | Write the page | `systemizer page index.html` |
+| Open the page with its alerts and approvals | `systemizer serve` |
 
 Every command reads `systems/` in the folder you are in. Add `--at <folder>` for another one. `systemizer` alone lists them all.
 
@@ -124,6 +125,10 @@ Put a `systems.json` there with the same shape. It holds only what is private:
 Entries match by `slug`, earlier charts by `until`, boxes by their id and arrows by their two ends. Charts that show anything private are drawn into that folder's own `drawings/`. The folder's path is in the public file, so give it a name that says nothing. The public register has to pass the door without it.
 
 A `files` path in a private entry can point at a private file too. When the private folder ends in the same path the systems folder has in the repository, such as `~/private/systems` for `systems`, the folder above it stands for the repository, and files there count as the system's own.
+
+## Let agents ask you things
+
+The index has an Alerts page for problems only you can settle, and an Approvals page for things an agent does only after your yes. Connect your agents once with `claude mcp add systemizer -- systemizer connector --at "$PWD/systems"`. Then ask an agent to put a notification card on the system that should reach you, and open the index with `systemizer serve`. [Connector.md](Connector.md) has the tools, the fields and how it works on a published page.
 
 ## Publish the page
 

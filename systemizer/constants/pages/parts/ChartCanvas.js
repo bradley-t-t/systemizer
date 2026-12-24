@@ -69,6 +69,8 @@ function press(on) {
   if (!world.all) return;
   if (on.lane) { visit((world.on === on.lane.a ? on.lane.b : on.lane.a).slug); return; }
   const cell = on.closest('[data-cell]'); if (!cell) { choose1(null); return; }
+  const card = cam.k >= FAR && on.closest('[data-card]');
+  if (card) { openNotices(card.dataset.card, cell.dataset.cell, leave); return; }
   const c = world.by.get(cell.dataset.cell), box = on.closest('.go, .row[role="link"]'), to = box && cam.k >= FAR ? (c.to[box.dataset.n] || []).filter(s => world.by.has(s) && s !== c.slug) : [];
   if (to.length === 1) { visit(to[0]); return; }
   if (to.length) {

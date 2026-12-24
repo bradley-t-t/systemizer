@@ -14,7 +14,8 @@ const drawn = (tag, attrs) => { const e = document.createElementNS(SVG, tag); Ob
 // A system runs whole, whatever the reader hides: a switch only takes boxes and arrows out of sight.
 function systemOf(svg) {
   const old = lived.get(svg); if (old) return old;
-  const groups = all('[data-n]', svg), paths = new Map(all('[data-from]', svg).map(p => [p.dataset.e, p]));
+  // A notification card does nothing of its own in the system, so it is left out and stays still.
+  const groups = all('[data-n]:not([data-card])', svg), paths = new Map(all('[data-from]', svg).map(p => [p.dataset.e, p]));
   const arrows = [...paths].map(([e, { dataset: d }]) => ({ e, from: d.from, to: d.to, way: d.way, no: d.no }));
   const boxes = groups.map(({ dataset: d }) => ({ id: d.n, kind: d.kind, host: d.host, within: d.in }));
   const model = flowModel({ boxes, arrows, keep: svg.querySelector('[data-keep]').dataset.keep });

@@ -74,7 +74,7 @@ def lay_out(work):
 
 
 def chart_key(drawing):
-    return json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low")])
+    return json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", [])])
 
 
 def placed(drawing, free, main, nodes):
@@ -95,6 +95,9 @@ def laid_out(drawing, hide, first=None):
     `first` is the way to try before the others, and `way` the one taken."""
     nodes, edges = network.parts(drawing)
     nodes, edges = fold(nodes, rings.close(nodes, edges), colors.roles(nodes, edges)[0])
+    # A notification card is a row at the foot of its box, under any missing loops there.
+    for page, box in drawing.get("cards", []):
+        nodes[box].setdefault("loops", []).append({"id": f"card:{page}", "label": page.capitalize(), "kind": "card", "page": page, "links": [], "loops": []})
     edges = rings.attach(nodes, edges, colors.roles(nodes, edges)[0])
     # `hide` names kinds of box the page has switched off (KINDS): those boxes and their arrows are left out, with any
     # box they leave cut off from the stock, and the rest close up.

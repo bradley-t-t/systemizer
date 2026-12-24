@@ -48,7 +48,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 
 ## The register
 
-`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. Each system has:
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `notices` may name the folder that alerts and approvals are kept in, and `index` the Claude artifact the index is published as. Each system has:
 
 - `slug`, `name`, `project` (one of those in `categories`) and `goal`.
 - `stock`: one to three sentences that define the stock box.
@@ -104,6 +104,17 @@ The terms, wherever a system is written about: a *chart* is the picture of one s
 
 Show only stored charts. Run `systemizer build`, then `systemizer png <slug>`, and show the picture it prints. A design that has no entry yet is described in words.
 
+## Notification cards
+
+A system that needs an answer from the owner has a notification card on its chart: `cards` in `now`, a list of `[page, box]`. The page is `alerts`, for a problem only the owner can settle, or `approvals`, for something done only after a yes. The box is the one that raises the item, and never a missing loop. A chart holds one card at most for each page.
+
+- A card goes on once the system really raises items through the connector, and comes off when it stops.
+- An alert is the last resort. It names the harm, what was tried and the one thing it needs. Progress and success are never alerts.
+- What needs approval is not done, or half done, before the answer is `approved`. No agent writes an answer.
+- The system reads its answers at the start of each run, does what they say and marks each one finished. An item that no longer matters is withdrawn.
+
+`systemizer connector` holds the tools for all of this.
+
 ## Understand
 
 Read the entry and its files, and show its chart. Say the stock, the goal, the systems it connects to, the loops it has and the loops it lacks. Change nothing. When the files disagree with the chart, say so.
@@ -116,7 +127,7 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 
 1. Look for a system with the same stock. If one has it, this is a Change to that system.
 2. Design against the ten tests before writing code: the stock, the goal, the count, each loop, the door, the cap, the judge and the watcher. Say the design in words. When the design asked for fails a test, say which, give the better one and what it costs.
-3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact.
+3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact. Without the owner there to ask, ask through an `approvals` card.
 4. Build it, then prove its count on a real run, and look at the result from outside the system: what a person would see when it worked.
 5. Add its entry, dated today, and go to After every edit.
 
