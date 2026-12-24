@@ -233,8 +233,8 @@ def orthogonal(edge, box, frame, taken=(), plain=False):
             continue
         if cy + ch / 2 + 4 < min(a0[1], b0[1]) or cy - ch / 2 - 4 > max(a1[1], b1[1]):
             continue
-        # The ways round the outside go straight up or down from each end's middle, so a box directly above or below
-        # either end shuts them all.
+        # A box directly above an end can shut the way over the top, and one directly below an end the way underneath,
+        # so these go past a box along the clear lane next to it.
         near, far = (cx - cw / 2, cx + cw / 2) if bx > ax else (cx + cw / 2, cx - cw / 2)
         x1, x2 = (side_a + near) / 2, (far + side_b) / 2
         for out in (0.5, 1, 1.5):
