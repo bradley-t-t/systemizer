@@ -1,8 +1,13 @@
 """Finds the spot on its arrow where each arrow's label sits."""
-from systemizer.services.charts.SystemArrowService import HEAD, meets
+from systemizer.services.charts.SystemArrowService import HEAD, label_half, meets
 
 # Where along a stretch a label may sit, as a share of its length: the middle first, then farther out.
+RING_LABEL = 13
 SPOTS = (0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85)
+
+
+# Half the height of a label, and how far one stands off an upright arrow it sits beside.
+HALF_H, OFF = 9, 10
 
 
 def spots_of(path, half_w, half_h):
@@ -13,11 +18,17 @@ def spots_of(path, half_w, half_h):
                                                         -(abs(s[1][0] - s[0][0]) + abs(s[1][1] - s[0][1]))))
     (ax, ay), (bx, by) = path["segments"][0]
     long = abs(bx - ax) + abs(by - ay)
+    if len(path["segments"]) == 1 and abs(bx - ax) < 0.1:
+        # A straight drop from one box to the next keeps its line in sight, so its label stands beside it.
+        low, high = min(ay, by), max(ay, by)
+        upright = [(ax + side * (half_w + OFF), low + (high - low) * f) for f in (0.42, 0.5, 0.36, 0.6) for side in (1, -1)]
+    else:
+        upright = []
     if len(path["segments"]) == 1 and long < 3 * HEAD:
         # On a short straight arrow the label takes the middle of the line, not of the line and its head.
         middle = (long - HEAD / 2 + 4) / 2 / long
         stretches = [((ax, ay), (ax + (bx - ax) * middle * 2, ay + (by - ay) * middle * 2)), *stretches]
-    spots = [(ax + (bx - ax) * f, ay + (by - ay) * f) for f in SPOTS for (ax, ay), (bx, by) in stretches]
+    spots = upright + [(ax + (bx - ax) * f, ay + (by - ay) * f) for f in SPOTS for (ax, ay), (bx, by) in stretches]
     # Then every few points along each stretch, so a label can still find the gap between two boxes on a long run.
     for (ax, ay), (bx, by) in stretches:
         length = abs(bx - ax) + abs(by - ay)
@@ -25,7 +36,8 @@ def spots_of(path, half_w, half_h):
     # Last, beside the line instead of on it: left or right of an upright stretch, above or below a level one.
     for (ax, ay), (bx, by) in stretches:
         length = abs(bx - ax) + abs(by - ay)
-        shifts = [(-half_w - 3, 0), (half_w + 3, 0)] if abs(bx - ax) < abs(by - ay) else [(0, -half_h - 3), (0, half_h + 3)]
+        off = 3 + path.get("wall", 0)
+        shifts = [(-half_w - off, 0), (half_w + off, 0)] if abs(bx - ax) < abs(by - ay) else [(0, -half_h - off), (0, half_h + off)]
         for k in sorted(range(1, int(length // 4)), key=lambda k: abs(k * 4 - length / 2)):
             x, y = ax + (bx - ax) * k * 4 / length, ay + (by - ay) * k * 4 / length
             spots += [(x + dx, y + dy) for dx, dy in shifts]
@@ -41,15 +53,19 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
         return any(abs(x - cx) <= half_w + w / 2 and abs(y - cy) <= half_h + h / 2 for (cx, cy), (w, h) in box.values())
     wanted, placed = [], []
     for path, e in zip(paths, edges):
+        # Half of what a flow takes across: it is a pipe with two walls.
+        path["wall"] = 5 if e["kind"] == "flow" else 0
+    for path, e in zip(paths, edges):
         if e.get("ring"):
+            # The label of the arrow that goes out sits above it, and of the one that comes back below it, so both lines stay whole.
             (ax, ay), (bx, _) = path["segments"][0]
-            path["label"] = ((ax + bx) / 2, ay)
-            placed.append((*path["label"], len(e["label"]) * 2.85 + 6, 8.5))
+            path["label"] = ((ax + bx) / 2, ay + (-RING_LABEL if e["out"] else RING_LABEL))
+            placed.append((*path["label"], label_half(e["label"]), HALF_H))
             continue
         (ax, ay), (bx, by) = max(path["segments"], key=lambda s: abs(s[1][0] - s[0][0]) + abs(s[1][1] - s[0][1]))
         path["label"] = ((ax + bx) / 2, (ay + by) / 2)
         if e["label"]:
-            half_w, half_h = len(e["label"]) * 2.85 + 6, 8.5
+            half_w, half_h = label_half(e["label"]), HALF_H
             spots = spots_for(path, half_w, half_h)
             if e.get("no"):
                 # A No is read at the gate that says it, so its first run comes before any other spot.
@@ -67,7 +83,7 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
     for _, path, spots, half_w, half_h in sorted(wanted, key=lambda w: w[0]):
         # The heads of all the arrows, wider than their lines, which no label may cover.
         heads = [((x1 + x2) / 2, (y1 + y2) / 2, abs(x2 - x1) / 2 + side, abs(y2 - y1) / 2 + side) for x1, y1, x2, y2, side in tips]
-        others = [(min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)) for other in paths if other is not path for (ax, ay), (bx, by) in other["segments"]]
+        others = [(min(ax, bx) - wide, max(ax, bx) + wide, min(ay, by) - wide, max(ay, by) + wide) for other, wide in ((o, o["wall"]) for o in paths) if other is not path for (ax, ay), (bx, by) in other["segments"]]
 
         def on_arrow(x, y):
             return any(abs(x - hx) < half_w + hw and abs(y - hy) < half_h + hh for hx, hy, hw, hh in heads) or any(x - half_w - 2 < right and x + half_w + 2 > left and y - half_h - 2 < low and y + half_h + 2 > high for left, right, high, low in others)

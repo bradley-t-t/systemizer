@@ -29,14 +29,14 @@
 :root { --bar: 60px; --gap: clamp(16px, 2.8vw, 40px); --page-ink: var(--ink); }
 :is(#list, .sys, #view-overview, #view-network, .zoom) {
   /*LIGHT*/
-  --ink: var(--page-ink); --text: var(--page-ink); --soft: color-mix(in srgb, var(--quiet) 85%, var(--page-ink)); --onink: var(--on-fill); --plate: var(--raised); --label: var(--plate); --box: var(--surface); --film: var(--surface);
+  --ink: var(--page-ink); --text: var(--page-ink); --soft: color-mix(in srgb, var(--quiet) 85%, var(--page-ink)); --onink: var(--on-fill); --plate: var(--raised); --label: var(--plate); --box: var(--surface); --film: var(--hover);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#list, .sys, #view-overview, #view-network, .zoom) {
   /*DARK*/
-  --ink: var(--page-ink); --text: var(--page-ink); --soft: var(--quiet); --onink: var(--on-fill); --plate: var(--surface); --label: var(--plate); --box: var(--raised); --film: var(--raised);
+  --ink: var(--page-ink); --text: var(--page-ink); --soft: var(--quiet); --onink: var(--on-fill); --plate: var(--surface); --label: var(--plate); --box: var(--raised); --film: color-mix(in srgb, var(--hover) 40%, var(--wash));
 } }
 :root[data-theme="dark"] :is(#list, .sys, #view-overview, #view-network, .zoom) {
   /*DARK*/
-  --ink: var(--page-ink); --text: var(--page-ink); --soft: var(--quiet); --onink: var(--on-fill); --plate: var(--surface); --label: var(--plate); --box: var(--raised); --film: var(--raised);
+  --ink: var(--page-ink); --text: var(--page-ink); --soft: var(--quiet); --onink: var(--on-fill); --plate: var(--surface); --label: var(--plate); --box: var(--raised); --film: color-mix(in srgb, var(--hover) 40%, var(--wash));
 }
 /*ROLES*/

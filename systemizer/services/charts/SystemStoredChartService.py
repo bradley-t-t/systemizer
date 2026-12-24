@@ -29,7 +29,7 @@ def lay_out_all():
     # Without the private systems a chart loses its links to them, which can change its layout.
     work += [(drawing, False) for drawing in public_charts().values() if (drawing, True) not in work and (drawing, False) not in work]
     with concurrent.futures.ProcessPoolExecutor(initializer=register.use, initargs=(register.home(), register.AT["private"])) as pool:
-        for laid, ways in pool.map(lay_out, work, chunksize=2):
+        for laid, ways in pool.map(lay_out, work):
             LAID.update(laid)
             WAYS.update(ways)
 

@@ -66,17 +66,30 @@ Nothing private goes in a register that others can read: no secret, no person's 
 
 `now` has `nodes` and `edges`.
 
-- A box is `[id, label, column, row, kind, link]`. The label is a heading, a line break, then what the box does. Columns and rows are whole numbers from 0. Start with four columns and three or four rows. `link` is the slug of the system the box stands for, or a list of slugs.
+- A box is `[id, label, column, row, kind, link]`. The label is a heading, a line break, then what the box does. The engine wraps the words, so a line break after the first changes nothing. Columns and rows are whole numbers from 0, and say the order the boxes come in. `link` is the slug of the system the box stands for, or a list of slugs.
 - The kinds: `stock` is the thing kept track of, and a chart has exactly one. `check` is a feedback loop. `gate` is a feedback loop that stands on a flow and can stop what is on it. `miss` is a loop the system lacks. `part`, the default, is everything else.
-- An arrow is `[from, to, label, kind]`. `flow` moves the stock and is the default. `info` is feedback. `miss` is feedback that does not happen.
+- An arrow is `[from, to, label, kind]`. `flow` moves the stock and is the default. `info` is feedback, and it never changes how much the stock holds: a loop that itself puts something into the stock or takes it out does that on a `flow`. `miss` is feedback that does not happen.
 - A gate has one arrow, to a flow instead of a box: `[gate, "a>b", verb, "info"]`, where the verb is `Refuses`, `Sends back` or `Holds`. It must act before the thing passes and be able to say no. An alarm or a count that only tells someone is a `check`, and so is a watch that undoes a thing afterward. The flow goes on from a gate under a Yes, and a No runs back to where it came from. Several gates on one flow stand in the order the entry lists their arrows. A missing gate is a `miss` aimed at `a>b`. A gate that lets some things through says so in its box.
 - Every feedback loop goes round: one arrow from what it reads, one back to what it corrects. Give only one and the other is added: "Is checked", "Fails" or "Leaves lessons" on the way in, "Corrects" or "Opens a ticket" on the way out. Write both when those words are not the truth. The numbers on the chart run in the order the entry lists the loops, so list them as they are checked.
 - A missing loop whose arrows all point at one box is drawn as a row inside that box. A tool with a single arrow, going out to one box, is tucked behind that box with the arrow's words in its heading.
-- When the flows make one line through the stock, the chart is laid out as that line with numbered steps, and columns and rows only set the order. Any other chart starts from the grid the entry gives. Keep a label on a level arrow to about ten letters.
+- When the flows make one line through the stock, the chart is laid out as that line with numbered steps, with each feedback loop beside the box it reads. Where flows branch or meet, the engine places the boxes along the flow and picks the placement that is easiest to follow. Columns and rows only break ties. Keep a label on a level arrow to about ten letters.
 - One box in either chart is enough to link two systems. The network is drawn from these links and nothing else.
 - Something must add to the stock, and something must take from it.
+- Two flows out of one box mean each thing takes one of them, and two flows into one box mean each thing comes by one of them. When every thing goes both ways, draw one flow and say so in the box.
 
-The colors come from the arrows and `keep`, never from the entry. Under `low`, what adds to the stock is red and what takes from it is green. Under `high` it is the other way round, and under `moving` both are green. Green helps the goal, red works against it, blue is a feedback loop, amber is a missing loop, gray is a tool that decides nothing, and magenta is another system. A feedback loop the stock flows into or out of is colored as what adds to it or takes from it. A box in the wrong color means its arrows are wrong.
+The colors come from the arrows and `keep`, never from the entry. Under `low`, what adds to the stock is red and what takes from it is green. Under `high` it is the other way round, and under `moving` both are green. Green helps the goal, red works against it, blue is a feedback loop, amber is a missing loop, and gray is a tool that decides nothing. A box that stands for another system keeps the color of what it does here and has an arrow in its corner. A feedback loop the stock flows into or out of is colored as what adds to it or takes from it. A box in the wrong color means its arrows are wrong.
+
+A flow is a pipe with two walls, feedback is a thin line, and what is missing is dashed. The stock is a tank with a heavy outline, a gate has pointed sides, and the key under a chart names only what that chart has.
+
+On the page the chart runs, and all it does comes from the entry:
+
+- A dot is one thing in the system and moves only on flows. It leaves a box once it has reached it and the box has acted. The flow starts at the boxes nothing flows into.
+- The stock's level rises when a thing comes in and falls when one goes. Nothing leaves it before something has come in.
+- A ring on a feedback line is what a loop reads or says. A loop acts when the box it reads does, while the flow goes on.
+- A gate shows a check mark or an x. What it refuses goes along the No.
+- The ring round the mark of a missing loop never closes, and its arrow never reaches the other box.
+
+The entry holds no speeds and no counts, so the pace, how full the stock starts and how often a gate refuses are the same on every chart and say nothing about the real system. When the picture runs in a way the system does not, an arrow or a kind in the entry is wrong. Fix it there.
 
 A loop is a `check` only once one real run has carried its code, read in what that run left behind: a log, a record, a ticket. Until then it is a `miss`, however finished the code looks. A run that carried the code and found nothing to correct is proof. A test or a dry run is not, and neither is a loop that had its moment and did nothing.
 
@@ -136,7 +149,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unordered`: priors that are not newest first.
 - `unworded`: a line that breaks the wording rules.
 - `undefined`: a system with no sentence that defines its stock, without `keep` or exactly one stock box, or with nothing adding to its stock or taking from it.
-- `crossed`: an arrow through a box, two arrows side by side too close to tell apart, or a label on a box or another label, on the whole chart or with any kind of box switched off on the page. Move a box.
+- `crossed`: an arrow through a box, two arrows side by side too close to tell apart, or a label on a box or another label, on the whole chart or with any kind of box switched off on the page. Shorten a label, or change which boxes its arrows join.
 - `split`: boxes no arrow joins to the rest.
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone.

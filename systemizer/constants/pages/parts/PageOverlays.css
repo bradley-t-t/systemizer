@@ -38,6 +38,7 @@ dialog::backdrop { background: var(--veil); }
 .chosen .lane-end:not(.near) { opacity: 0.2; }
 .lane.near { stroke-width: max(2.6px, calc(2.2px / var(--k))); opacity: 1; }
 .cell { pointer-events: none; }
+@media (max-width: 819px) { .cell { background: var(--plate); } }  /* A phone sees one chart at a time, so a line to another system stops at its edge. */
 .cell b { --size: max(30px, min(calc(14px / var(--k)), var(--fit))); position: absolute; z-index: 1; left: var(--mid); top: calc(var(--foot) + var(--size) * 0.6); width: max-content; max-width: max(100%, var(--col)); translate: -50% -100%; color: var(--page-ink); font-size: var(--size); font-weight: 650; line-height: 1.2; text-align: center; pointer-events: auto; cursor: pointer; }
 /* A lane stops at the words of a name, line by line. */
 .cell b span { padding: 0 0.2em; background: var(--plate); -webkit-box-decoration-break: clone; box-decoration-break: clone; }

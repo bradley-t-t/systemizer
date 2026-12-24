@@ -64,7 +64,7 @@ By hand, add an entry to `systems` in `systems/systems.json`:
 }
 ```
 
-Set `checked` to today, the day you drew it. `project` has to be named in `categories` at the top of the file. A box is `[id, label, column, row, kind, link]` and an arrow is `[from, to, label, kind]`. `systemizer method` has every field and rule.
+Set `checked` to today, the day you drew it. `project` has to be named in `categories` at the top of the file. A box is `[id, label, column, row, kind, link]`, where column and row only say the order, and an arrow is `[from, to, label, kind]`. `systemizer method` has every field and rule.
 
 Then draw it and check it:
 

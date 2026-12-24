@@ -31,8 +31,16 @@ Most setups that disappoint have the parts and lack the loops. The charts make a
 ## Reading a chart
 
 - Green helps the goal and red works against it. Which is which is worked out from the arrows and the entry's `keep`.
-- Blue is a feedback loop, amber with a dashed edge is a loop the system lacks, gray is a tool, and magenta is another system.
-- A gate stands on an arrow and can stop what passes. A check only looks.
+- Blue is a feedback loop, amber with a dashed edge is a loop the system lacks, and gray is a tool. A box with an arrow in its corner opens another system.
+- A pipe with two walls is a flow, which moves things. A thin line is feedback, which only says something.
+- The heavy box is the stock, drawn as a tank. Its fill is how much it holds.
+- A gate has pointed sides and stands on a flow. What it lets through goes on under Yes, and what it stops goes back under No. A check only looks.
+
+## Watching a chart run
+
+On the page a chart runs, and it follows the entry. A dot is one thing in the system: it starts where the flow starts, waits while a box acts, and raises the stock's level when it goes in. Feedback loops act at the same time, each when the box it reads does, and a small ring carries what they say. A gate shows a check mark or an x for each thing. A missing loop starts and never finishes.
+
+The entry holds no speeds or counts, so those are made up and the same on every chart. Pause stops it, the choice is kept, and a computer set to reduce motion starts paused.
 
 ## What stays yours
 

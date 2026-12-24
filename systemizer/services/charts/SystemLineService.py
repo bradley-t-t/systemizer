@@ -3,16 +3,18 @@ its step, each missing loop beside what it fails to reach, and back-arrows up th
 import collections
 import itertools
 
-from systemizer.services.charts.SystemArrowService import APART, BUS, HEAD, PORT, apart, clutter, polyline, sampled
+from systemizer.services.charts.SystemArrowService import APART, BUS, HEAD, PORT, apart, clutter, label_half, polyline, sampled
 from systemizer.services.charts.SystemLabelService import labels
 
 # Width of a lane, space between rows, distance between two loops on the left edge: no step is under APART.
-LANE_W, GAP_Y, LOOP_STEP = 320, 52, APART
+LANE_W, GAP_Y, LOOP_STEP = 340, 58, APART
+# The room kept between two lanes.
+LANE_ROOM = 88
 # How far a gate's No runs out before it turns back, so its label fits on it, and the room that adds beside the steps.
 NO_RUN, NO_ROOM = 112, 84
 STEPS, CHECKS, MISSING = 0, 1, 2
 # The width a chart is still read at with ease on a page.
-READS = 1150
+READS = 1240
 
 
 def steps_of(nodes, edges):
@@ -199,9 +201,12 @@ def arranged(nodes, edges, line, slot, box_size, top, pad, groups=None, snug=Fal
     # A lane is as wide as its widest box needs, so a box that holds its feedback loops keeps the gap beside it clear.
     lanes = max(lane for lane, _ in slot.values()) + 1
     # What stands beside a box widens its lane on that side, and the boxes of a lane keep their middles in line.
-    spare = (LANE_W - 216) / 2
+    spare = LANE_ROOM / 2
     halves = [[max([LANE_W / 2] + [size[n][0] / 2 + span[n][side] + spare for n, (lane_at, _) in slot.items() if lane_at == lane])
                for side in (0, 2)] for lane in range(lanes)]
+    if not back:
+        # With no arrow up the left edge, the steps stand right at it.
+        halves[0][0] = max(size[n][0] / 2 + span[n][0] for n, (lane, _) in slot.items() if lane == 0) + 4
     wide = [round(sum(half), 3) for half in halves]
     # Every No has a lane of its own beside the steps.
     noes = sum(bool(e.get("no")) for e in edges)
@@ -228,8 +233,8 @@ def arranged(nodes, edges, line, slot, box_size, top, pad, groups=None, snug=Fal
     labels(paths, edges, box, nodes)
     # The chart is as wide as its lanes, or as an arrow or label that runs out past them.
     reach = [x for path in paths for x, _ in path["points"]]
-    reach += [path["label"][0] + len(e["label"]) * 2.85 + 6 for e, path in zip(edges, paths) if e["label"]]
-    return {"width": int(max(right + spare + pad if snug else pad * 2 + gutter + sum(wide) + room, max(reach, default=0) + pad / 2)), "floor": int(y), "paths": paths,
+    reach += [path["label"][0] + label_half(e["label"]) for e, path in zip(edges, paths) if e["label"]]
+    return {"width": int(max(right + pad, max(reach, default=0) + pad / 2)), "floor": int(y), "paths": paths,
             "steps": numbered(nodes, line), "centers": centers, "sides": sides}
 
 
