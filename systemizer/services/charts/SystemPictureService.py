@@ -1,4 +1,5 @@
 """Turns a stored chart into a PNG with whichever Chrome, Chromium or Edge the machine has."""
+import datetime
 import hashlib
 import pathlib
 import re
@@ -33,10 +34,15 @@ def picture(svg, name, dark=True):
     ground = re.search(r"--label:\s*(#\w+)", colors.css(dark=dark)).group(1)
     page = (f'<!doctype html><meta charset="utf-8"><html data-mode="{"dark" if dark else "light"}"><style>html,body{{margin:0;background:{ground}}}'
             f"body{{padding:{MARGIN}px;width:{width}px}}svg{{display:block}}</style><body>{svg}</body></html>")
-    # Every register has an overview, and two may share a slug, so the name carries what the picture shows.
+    # Two registers may share a chart's name, so the file name carries what the picture shows.
     shown = hashlib.sha256(page.encode()).hexdigest()[:12]
-    target = pathlib.Path(tempfile.gettempdir()) / "system-charts" / f"{name}-{shown}.png"
-    target.parent.mkdir(exist_ok=True)
+    # A folder for each day, so old pictures go by the folder and none is deleted while another command writes it.
+    today, folder = datetime.date.today(), pathlib.Path(tempfile.gettempdir()) / "system-charts"
+    for day in folder.glob("????-??-??"):
+        if day.name < str(today - datetime.timedelta(days=1)):
+            shutil.rmtree(day, ignore_errors=True)
+    target = folder / str(today) / f"{name}-{shown}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
     work = tempfile.mkdtemp(prefix="system-chart-")
     try:
         source = pathlib.Path(work) / "chart.html"
