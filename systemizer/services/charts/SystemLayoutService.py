@@ -11,6 +11,10 @@ from systemizer.services.charts import SystemRingService as rings
 from systemizer.services.charts.SystemBoxService import KINDS, PAD, TITLE_H, box_kinds, box_size, center, fold, head_size, prune, ring_boxes, rows_of
 from systemizer.services.charts.SystemGridService import grid
 from systemizer.services.charts.SystemOverlapService import overlaps
+from systemizer.services.registers.SystemShapeService import WHOLE
+
+# What the row of an approval gate says: on one box, and on the whole system.
+ASKS = ("Ask Before Changing", "Ask Before Any Change")
 
 
 class Groups:
@@ -74,7 +78,7 @@ def lay_out(work):
 
 
 def chart_key(drawing):
-    return json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", [])])
+    return json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", []), *drawing.get("ask_first", [])])
 
 
 def placed(drawing, free, main, nodes):
@@ -98,6 +102,12 @@ def laid_out(drawing, hide, first=None):
     # A notification card is a row at the foot of its box, under any missing loops there.
     for page, box in drawing.get("cards", []):
         nodes[box].setdefault("loops", []).append({"id": f"card:{page}", "label": page.capitalize(), "kind": "card", "page": page, "links": [], "loops": []})
+    # An approval gate is a row too: on its box, or on the stock when it covers the whole system.
+    for box, _ in drawing.get("ask_first", []):
+        whole = box == WHOLE
+        held = next((node for node in nodes.values() if node["kind"] == "stock"), None) if whole else nodes.get(box)
+        if held:
+            held.setdefault("loops", []).append({"id": f"ask:{box}", "label": ASKS[whole], "kind": "card", "page": "ask", "links": [], "loops": []})
     edges = rings.attach(nodes, edges, colors.roles(nodes, edges)[0])
     # `hide` names kinds of box the page has switched off (KINDS): those boxes and their arrows are left out, with any
     # box they leave cut off from the stock, and the rest close up.

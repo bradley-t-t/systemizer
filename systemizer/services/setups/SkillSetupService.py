@@ -7,9 +7,11 @@ import shutil
 import sys
 
 import systemizer.services.registers.SystemRegistryService as register
+from systemizer.services.setups import HookSetupService as session_hook
 
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
-TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt"}
+TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt",
+         "streamline": CONSTANTS / "methods" / "streamline.prompt.txt"}
 EXAMPLES = CONSTANTS / "examples"
 # The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
 SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
@@ -46,10 +48,11 @@ def skills():
     return {file.parent.name: file for file in sorted(source.glob("*/SKILL.txt"))}
 
 
-def install(folder=SKILLS):
+def install(folder=None, hook=None):
     """Writes the skills that send an agent to the method. Nothing else in the folder is touched, and a skill of the user's own
-    with the same name stops it before anything is written."""
-    home = pathlib.Path(folder).expanduser()
+    with the same name stops it before anything is written. The session hook goes only where Claude Code reads it: `hook` is
+    True to turn it on, False to turn it off, and None to leave the owner's choice."""
+    home = pathlib.Path(folder or SKILLS).expanduser()
     targets = {home / name / "SKILL.md": file for name, file in skills().items()}
     taken = [str(target) for target in targets if target.exists() and OURS not in target.read_text(encoding="utf-8")]
     if taken:
@@ -59,6 +62,10 @@ def install(folder=SKILLS):
         shutil.copyfile(file, target)
         print(f"installed: {target}")
     retire(home / FORMER / "SKILL.md")
+    if hook is False:
+        session_hook.turn_off(home)
+    elif folder is None or hook:
+        session_hook.turn_on(home, asked=bool(hook))
 
 
 def retire(file):

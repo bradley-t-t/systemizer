@@ -8,6 +8,9 @@ import systemizer.services.registers.SystemLinkService as link_rules
 from systemizer.services.charts.SystemLayoutService import crossings, views
 from systemizer.services.charts.SystemOverlapService import pieces
 from systemizer.services.charts.SystemStoredChartService import out_of_date, place
+from systemizer.services.hints import ChangeService as changes
+from systemizer.services.hints import DoorService as door
+from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.pages.SystemPageService import page_hash, page_html, page_template, published
 from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
@@ -57,6 +60,10 @@ def crossed(system):
             for mix in views(now) for line in crossings(now, frozenset(filter(None, mix.split(","))))]
 
 
+def told(hint):
+    return f'{hint["id"]}: {hint["says"]}; read the files and answer it'
+
+
 def with_added(found, systems, at_door):
     """The counts with the ones the systems folder's own ExtensionService.py makes."""
     count = added("counts")
@@ -85,12 +92,16 @@ def counts(at_door=False):
         base, fault = base_register()
         found["selfchecked"] = [fault] if fault else self_checked(base)
         found["unrecorded"] = [] if fault else unrecorded(base)
+        unanswered, found["ungated"] = ([], []) if fault else door.judged(base)
+        found["unanswered"] = [told(hint) for hint in unanswered]
         return with_added(found, systems, at_door)
     today = datetime.date.today()
     found["unchecked"] = [s["slug"] for s in charts if read_date(s) and (today - read_date(s)).days > CHECK_DAYS]
     if published().exists():
         same = published().read_text(encoding="utf-8").strip() == page_hash(page_html())
         found["unpublished"] = [] if same else ["the page as it builds now is not the one last published"]
+    found["unanswered"] = [told(hint) for hint in answers.waiting()]
+    found["unproven"] = changes.overdue()
     found["stale"], found["untested"] = (added("stale") or stale_paths)(systems)
     return with_added(found, systems, at_door)
 

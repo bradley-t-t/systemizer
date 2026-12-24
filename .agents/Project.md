@@ -4,7 +4,7 @@
 
 Read these when the task needs them:
 
-- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `door`, `page`, `stamp` or `private`.
+- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `page`, `stamp` or `private`.
 - `Extend.md`: before adding to one setup's page, counts or labels, or changing what a setup may add.
 - `Connector.md`: before raising an alert or asking for an approval, or changing `services/notices/`, `connector` or `serve`.
 - `systemizer/constants/methods/method.txt`: before drawing, judging or changing a system or its chart. It holds the register's fields, what every color and shape means, and each count.
@@ -15,6 +15,7 @@ Read these when the task needs them:
 - `.skills/` holds the `/systems` and `/system` skills, the only copy there is, each as `SKILL.txt`. `setup.py` carries them into the package and `systemizer install` writes each out as `SKILL.md`. Keep the line that says so in each one: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
 - `systemizer/constants/examples/` is a whole systems folder. `systemizer init` copies it.
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
+- `services/hints/` finds the signs of overlap and waste, keeps the answers and changes in `streamline.json`, guards the approval gates and hands what waits to an agent. `streamline.prompt.txt` is that agent's prompt. `services/setups/` writes the skills and the session hook.
 - `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`.
 
 ## Commands
@@ -23,6 +24,7 @@ Read these when the task needs them:
 python3 -m systemizer build --at systemizer/constants/examples
 python3 -m systemizer door --at systemizer/constants/examples
 python3 -m systemizer page index.html --at systemizer/constants/examples
+python3 -m unittest discover systemizer/services/hints/__tests__
 python3 -m unittest discover systemizer/services/notices/__tests__
 python3 -m unittest discover systemizer/services/registers/__tests__
 python3 -m unittest discover systemizer/services/setups/__tests__
@@ -46,6 +48,8 @@ Raise `version` in `pyproject.toml` to release. `release.yml` publishes each ver
 - Leave `.github/workflows/ci.yml` as it is: the maintainer shares that check across repositories.
 - Put only made-up systems in the examples, and nothing about one user's setup in this repository. What one setup needs goes through its own `page/`, `ExtensionService.py`, `private` or `labels`.
 - Setups run off a fixed commit of this repository. Keep the commands, the register's fields, the names of the slots and parts, and the functions `ExtensionService.py` may define working, or say in the pull request what a setup has to change.
+- Keep a hint a fact that reads the same in every setup, and never let one change anything. Try a new kind, or a new limit, on a real register first: a hint that is usually wrong teaches agents to answer without reading.
+- Let the session hook run only for the folder its command names, and never let it fail or hold up a session.
 - Use in a page part only what every setup has. A script may use what an earlier part defines.
 - Change `Start.md`, `Extend.md` and `Connector.md` with any command they name.
 

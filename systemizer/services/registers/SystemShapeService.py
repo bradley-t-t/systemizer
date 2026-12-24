@@ -8,6 +8,8 @@ BOX_KINDS = ("part", "stock", "check", "gate", "miss")
 ARROW_KINDS = ("flow", "info", "miss")
 # The pages a notification card may lead to.
 CARD_PAGES = ("alerts", "approvals")
+# What an approval gate on all of a system stands on, where one on a part names its box.
+WHOLE = "system"
 # A slug names the system's drawing file and its place on the page, where two charts of all the systems have these.
 SLUG, TAKEN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*"), ("overview", "network")
 # The furthest column or row a box may stand in.
@@ -64,6 +66,17 @@ def card_faults(cards, nodes):
     return found + [f"has a card on {box}, a missing loop, which raises nothing" for _, box in cards if kinds.get(box) == "miss"]
 
 
+def gate_faults(gates, drawing):
+    """Why a system's approval gates are not [box id or `system`, the owner's words] pairs, one line each."""
+    if not pairs(gates, words):
+        return ["has an `ask_first` that is not a list of [box id or \"system\", the owner's words]"]
+    on = [gate[0] for gate in gates]
+    kinds = {} if drawing_faults(drawing) else {node[0]: node[4] if len(node) > 4 else "part" for node in drawing["nodes"]}
+    found = [f"has an approval gate on {box}, which is no box" for box in on if kinds and box != WHOLE and box not in kinds]
+    found += [f"has an approval gate on {box}, a missing loop, which has nothing to change yet" for box in on if kinds.get(box) == "miss"]
+    return found + [f"has two approval gates on {box}" for box in sorted(set(on)) if on.count(box) > 1]
+
+
 def drawing_faults(drawing):
     if not isinstance(drawing, dict) or not all(isinstance(drawing.get(part), list) for part in ("nodes", "edges")) or not drawing["nodes"]:
         return ["has no list of `nodes` and list of `edges`"]
@@ -107,6 +120,7 @@ def system_faults(system):
     found += ["has no list of `files`"] * (not texts(system.get("files")))
     found += ["has an `apart` that is not a list of [slug, why]"] * (not pairs(system.get("apart", []), words))
     found += [f"now {line}" for line in drawing_faults(system.get("now"))]
+    found += gate_faults(system.get("ask_first", []), system.get("now"))
     priors = system.get("prior", [])
     return found + ([line for prior in priors for line in prior_faults(prior)] if isinstance(priors, list) else ["has a `prior` that is not a list"])
 
@@ -120,6 +134,8 @@ def malformed(data):
     found += ["the register's `notices` is not the path of a folder"] * ("notices" in data and not words(data["notices"]))
     found += ["the register's `index` is not the https link of an artifact"] * (
         "index" in data and not (words(data["index"]) and data["index"].startswith("https://")))
+    found += [f'the register\'s `streamline` is "{data.get("streamline")}", not "on" or "off"'] * (data.get("streamline", "on") not in ("on", "off"))
+    found += ["the register's `kept` is not the path of a folder"] * ("kept" in data and not words(data["kept"]))
     labels = data.get("labels", {})
     found += ["the register's `labels` is not {heading: [the label into it, the label back]}"] * (
         not isinstance(labels, dict) or not all(texts(pair) and len(pair) == 2 for pair in labels.values()))

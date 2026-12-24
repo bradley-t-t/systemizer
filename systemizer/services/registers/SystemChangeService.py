@@ -20,11 +20,16 @@ def charts_and_dates(data):
     return found
 
 
+def base_commit():
+    """The commit this change starts from, or None."""
+    return os.environ.get("SYSTEMIZER_BASE") or next(
+        (found.strip() for found in (register.git_out("merge-base", "HEAD", trunk) for trunk in TRUNKS) if found), None)
+
+
 def base_register():
     """(the register this change starts from, None), or (None, why it could not be read). A base that holds no register
     yet, or one no chart can be drawn from, gives an empty one, so a first register and a repair both pass."""
-    base = os.environ.get("SYSTEMIZER_BASE") or next(
-        (found.strip() for found in (register.git_out("merge-base", "HEAD", trunk) for trunk in TRUNKS) if found), None)
+    base = base_commit()
     if not base or register.git_out("rev-parse", "--verify", f"{base}^{{commit}}") is None:
         return None, "no base to compare with was found; fetch the main branch, or name a commit in SYSTEMIZER_BASE"
     path = (register.home() / register.NAME).relative_to(register.repo()).as_posix()

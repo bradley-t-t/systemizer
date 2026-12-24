@@ -40,6 +40,7 @@ ICONS = {
              'l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'),
     "alerts": '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
     "approvals": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    "ask": '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     "link": '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
 }
 # What each box says it is, at its top beside its mark, so a color is never read from the legend alone.

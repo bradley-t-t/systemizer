@@ -1,0 +1,13 @@
+{
+  "answers": {
+    "goals": {
+      "seen": "29bf8ee4fd05",
+      "answer": "keep",
+      "why": "Each one keeps track of a different thing: files with no copy, jobs that failed, and lessons.",
+      "read": [
+        "systems.json"
+      ],
+      "on": "2026-12-24"
+    }
+  }
+}

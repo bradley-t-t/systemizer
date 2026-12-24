@@ -16,7 +16,7 @@ from systemizer.services.charts.SystemBoxService import KINDS, box_kinds
 from systemizer.services.charts.SystemChartService import draw, key_html
 from systemizer.services.charts.SystemLayoutService import views
 from systemizer.services.registers import SystemRegistryService as register
-from systemizer.services.registers.SystemEntryService import by_name, categories, day_of, load, mark, newest_prior, overview_drawing, projects
+from systemizer.services.registers.SystemEntryService import by_name, categories, day_of, drawings_of, load, mark, newest_prior, overview_drawing, projects
 
 PAGES = pathlib.Path(__file__).resolve().parents[2] / "constants" / "pages"
 # A line a part or a slot takes the place of, its line end included: /*PART x.css*/, <!--SLOT x.html-->.
@@ -67,6 +67,8 @@ def facts_html(system, drawing, joined=None):
         rows.insert(1, (' class="r-loop"', "Loops That Are Gates", gates))
     if joined is not None:
         rows.append(("", "Connected Systems", joined))
+        if system.get("ask_first"):
+            rows.append(("", "Approval Gates", len(system["ask_first"])))
     nums = "".join(f'<div{role}><dt>{label}</dt><dd>{n}</dd></div>' for role, label, n in rows)
     prior = newest_prior(system) if joined is not None else None
     change = (f'<div class="fact-b change"><h2>Last Changed</h2><b class="tag" hidden></b>{day_html(prior)}'
@@ -161,7 +163,7 @@ def view_html(system, category, systems, found):
     slug, name, project = system["slug"], html.escape(system["name"]), html.escape(system["project"])
     now, joined, prior = system["now"], len(found[slug]), newest_prior(system)
     loops = len(loops_of(now, "check")) + len(loops_of(now, "miss"))
-    chart = plate(dict(now, slug=slug, title=system["name"], keep=system.get("keep", "low")))
+    chart = plate(next(drawings_of(system))[1])
     panels = [("chart", "Chart", f'<div class="tools">{switches(now)}</div><div class="plate">{chart}</div>'),
               ("loops", f'Loops<span class="n">{loops}</span>', loops_html(now)),
               ("links", f'Connections<span class="n">{joined}</span>',
