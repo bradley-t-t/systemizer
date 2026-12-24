@@ -152,7 +152,7 @@ systemizer build
 systemizer check
 ```
 
-Every count but `untested` must be 0. Each fault prints on its own line with what is wrong. A register no chart can be drawn from stops every command first, with the entry and the fault named. In a pull request, `systemizer door` runs the counts a change can break. `systemizer page index.html` writes a page of every system, the private ones too. Where that page is published, publish it again after an edit and run `systemizer stamp`.
+Every count but `untested` must be 0. Each fault prints on its own line with what is wrong. A register no chart can be drawn from stops every command first, with the entry and the fault named. In a pull request, `systemizer door` runs the counts a change can break. `systemizer page index.html` writes a page of every system, the private ones too. Where that page is published, publish it again after an edit: write it to a path no other session writes, publish that file and run `systemizer stamp <that file>`. It records the page that went out even when the register has been edited since, but a file written over in between would be recorded in its place.
 
 - `undrawn`: a chart in `drawings/` is missing or is not what the register gives. Run `build`.
 - `undated`, `unchecked`: a chart with no `checked` date, or one no second reader has compared in 15 days.
@@ -164,7 +164,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `split`: boxes no arrow joins to the rest.
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone.
-- `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp`.
+- `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
 - `unrecorded`, at the door: a system that works differently with no new prior, or a box reworded in `now` and not in the newest prior.

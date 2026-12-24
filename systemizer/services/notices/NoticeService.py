@@ -1,5 +1,6 @@
 """What an agent may do with the owner's Alerts and Approvals pages: put a notification card on a system, raise an item through
 it, read the answer and say it was acted on. Nothing here answers an item. Only the owner does, on the page."""
+import contextlib
 import datetime
 import json
 import re
@@ -117,7 +118,30 @@ def unrepeated(pairs):
     return found
 
 
+def rewrite(path, old, new):
+    """Puts `new` in a register that still reads `old`. People edit it by hand and take no lock, so one that changed is refused."""
+    with open(path, "r+", encoding="utf-8") as file:
+        if file.read() != old:
+            raise Refused(f"{path} was edited at the same moment, so it was left as it is. Try again.")
+        file.seek(0)
+        file.write(new)
+        file.truncate()
+    register.held.cache_clear()
+
+
 def install_card(values):
+    folders = {f.resolve() for f in (register.home(), register.private_home()) if f and (f / register.NAME).is_file()}
+    # Two systems folders can share a private one, so every caller locks the registers in the same order.
+    paths = [folder / register.NAME for folder in sorted(folders)]
+    with contextlib.ExitStack() as locks:
+        for path in paths:
+            locks.enter_context(store.locked(path))
+        register.held.cache_clear()
+        return place_card(values, paths)
+
+
+def place_card(values, paths):
+    """Puts the card in the register that holds the system's chart. The caller holds the lock of every path."""
     slug, page, box = values.get("system"), values.get("page"), values.get("box")
     system = system_of(slug)
     if page not in store.PAGES:
@@ -127,8 +151,7 @@ def install_card(values):
         raise Refused(f"{slug} has no box {box} that can hold a card. Its boxes are {', '.join(boxes)}. A missing loop holds none.")
     if cards_of(system).get(page) == box:
         return {"installed": False, "why": "The card is already there."}
-    folders = [f for f in (register.home(), register.private_home()) if f and (f / register.NAME).is_file()]
-    for path in (f / register.NAME for f in folders):
+    for path in paths:
         text = path.read_text(encoding="utf-8")
         entry = next((s for s in json.loads(text).get("systems", []) if s.get("slug") == slug and box in [n[0] for n in s.get("now", {}).get("nodes", [])]), None)
         if not entry:
@@ -137,12 +160,12 @@ def install_card(values):
         fresh = carded(text, slug, cards)
         if fresh is None:
             raise Refused(f'{path} is laid out in a way this tool cannot edit safely. Add "cards": {json.dumps(cards)} to the `now` of {slug} by hand.')
-        path.write_text(fresh, encoding="utf-8")
-        register.held.cache_clear()
+        rewrite(path, text, fresh)
         faults = malformed(register.registry())
         if faults:
-            path.write_text(text, encoding="utf-8")
-            register.held.cache_clear()
+            # An edit made since is kept, and the card with it: every command names the fault until it is mended.
+            with contextlib.suppress(Refused):
+                rewrite(path, fresh, text)
             raise Refused("; ".join(faults))
         return {"installed": True, "on": boxes[box], "next": "Run `systemizer build` and `systemizer check`, and commit the register with its charts."}
     raise Refused(f"No register file here holds the chart of {slug}.")

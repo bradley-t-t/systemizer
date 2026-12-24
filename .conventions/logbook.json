@@ -1,0 +1,31 @@
+{
+  "runs": [
+    {
+      "ran": "2026-12-24",
+      "read": 61,
+      "skipped": 0,
+      "spotted": 0,
+      "left": 0
+    }
+  ],
+  "decisions": {
+    "README.md": "links Start.md alone, because the two guides it named are gone",
+    ".agents/Connector.md": "from old Connector.md: all but the tool table, which the connector prints itself; the run steps name all six tools. From Project.md: no tool answers an item, no item is read as markup, no field is renamed. From HowToUse.md: Let agents ask you things, which said the same",
+    ".agents/Project.md": "from old Project.md: all of it, less the connector's two rules. From HowItWorks.md: the reader's pause and reduced motion, no command sends a register anywhere, the look at the main branch for a newer chart, what each services folder does. It now has one line per other file and one for method.txt",
+    ".agents/Start.md": "keeps its name, since the README and people's own links hand it to an agent. From old Start.md: all nine steps. From HowToUse.md: Install, Start a register, the door's workflow, the second reader's command, the systems/ folder and --at, Keep some systems private, Publish the page, Update. From HowItWorks.md: What stays yours (private folder, who sees what, font and icons from the web)",
+    "systemizer/constants/pages/parts/ChartSwitches.js": "two tabs that keep different switches lose nothing a reader misses, since the last switches pressed are the ones shown again",
+    "systemizer/__main__.py stamp": "an optional file was chosen over a changed default, because a setup that runs `stamp` with no file must keep working. only the publisher knows what went out, so a file written over before stamp needs a hash handed over or a file of the run's own; the file was picked, because stamp already takes one and a hash would change what page prints and add a second form of stamp. It is a written rule, not a refusal: two sessions that share a path anyway still record the wrong page",
+    "systemizer/constants/pages/parts/FlowModel.js": "keeps its name beside ChartFlow.js; it works out what happens and ChartFlow.js draws it, Project.md says so, and a setup may replace a part by its name",
+    "systemizer/services/charts/": "the layout files stay services, though several only take values and return values; together they are the one job of laying out and drawing a chart",
+    "systemizer/constants/pages/parts/ReadMarks.js settle()": "only marks that are read now are sent, because an older one could cover what another device wrote; a device with no marks of its own may show New where Updated was meant for a system no write has carried",
+    "systemizer/constants/pages/parts/ReadMarks.js store": "update() with only the changed marks was chosen over read, lay over and set, because the store merges them itself; an undone New is kept as null since update() cannot remove a key, and the first write takes the document's lease since the store has no create-if-absent",
+    "systemizer/services/charts/SystemPictureService.py": "a name made from the picture's content was chosen over a lock, because the reader opens the file after the command has ended and no lock covers that. pictures go in a folder for each day and folders from before yesterday are deleted, because deleting single files by age could remove one that another command had just made again",
+    ".agents/Extend.md": "stays; its lines are instructions for extending a setup. from old Extend.md: all of it. HowItWorks.md's list of what a setup may add said the same and went",
+    "systemizer/services/setups/SkillSetupService.py": "stays one file; installing the skill, printing the method and starting a folder are the one job of setting up",
+    "systemizer/services/registers/SystemWordingService.py": "stays a service; it reads the register's fixed labels through SystemRegistryService.py, so it is not a pure helper",
+    "systemizer/constants/pages/parts/ReadMarks.js": "the page parts stay under constants because SystemPageService.py reads them as text and puts them in the page; nothing imports them",
+    "systemizer/constants/pages/parts/NetworkPicker.js": "stays; it is the pick on the network view",
+    "systemizer/constants/pages/parts/CanvasLayout.js": "stays, though ChartCanvas.js beside it is also about the canvas; it works out positions and ChartCanvas.js draws them, the name is one a setup may replace"
+  },
+  "misses": []
+}

@@ -2,6 +2,7 @@
 
 By default that is notices/ in the systems folder, which Git ignores: an item can say more than a repository should hold."""
 import contextlib
+import errno
 import json
 import os
 import pathlib
@@ -10,11 +11,20 @@ import time
 
 from systemizer.services.registers import SystemRegistryService as register
 
+try:
+    import fcntl
+except ImportError:
+    # Windows has no fcntl.
+    fcntl = None
+    import msvcrt
+
 PAGES = ("alerts", "approvals")
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 ID_LIMIT = 80
-# How long one writer waits for another, and the age past which a lock was left by one that died.
+# How long one writer waits for another, and the age past which an older copy's lock folder was left by one that died.
 LOCK_SECONDS, STALE_SECONDS = 5, 30
+# Windows lets nobody else read a locked byte, so the one locked there is far past the end of the file.
+LOCK_BYTE = 1 << 30
 # Answered items an agent has acted on stay on the page as a record, up to this many on each.
 KEPT = 50
 
@@ -41,6 +51,52 @@ def file_of(page, name):
     return folder() / page / f"{name}.json"
 
 
+def try_lock(file):
+    """Whether this open file is now this holder's alone. The system frees the lock when the file closes or its process dies."""
+    try:
+        if fcntl:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            file.seek(LOCK_BYTE)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as fault:
+        if fault.errno in (errno.EAGAIN, errno.EACCES):
+            return False
+        raise Refused(f"{file.name} cannot be locked, so nothing was written: {fault.strerror}. Keep its folder on a disk that has file locks.") from None
+    return True
+
+
+def wait_until(ended):
+    """Raises Refused once the time to wait for another writer is over."""
+    if time.monotonic() > ended:
+        raise Refused("Another agent is writing. Try again.")
+    time.sleep(0.05)
+
+
+@contextlib.contextmanager
+def locked(path):
+    """One holder at a time of a file that exists, across threads and processes."""
+    ended = time.monotonic() + LOCK_SECONDS
+    while True:
+        with open(path, "r+b", buffering=0) as file:
+            # An editor or Git may have put a new file at the path during the wait, and that one is not locked yet.
+            if try_lock(file) and os.path.samestat(os.fstat(file.fileno()), os.stat(path)):
+                yield
+                return
+        wait_until(ended)
+
+
+def clear_folder_lock(lock):
+    """Older copies of this tool lock with a folder of the same name. Waits for one in use and removes one left by a copy that died."""
+    ended = time.monotonic() + LOCK_SECONDS
+    while lock.is_dir():
+        with contextlib.suppress(OSError):
+            if time.time() - lock.stat().st_mtime > STALE_SECONDS:
+                lock.rmdir()
+                continue
+        wait_until(ended)
+
+
 @contextlib.contextmanager
 def held():
     """One writer at a time, across every agent and the page's own server, so an answer is never written over."""
@@ -48,24 +104,12 @@ def held():
     ignore = folder() / ".gitignore"
     if not ignore.exists():
         ignore.write_text("*\n", encoding="utf-8")
-    lock, until = folder() / ".lock", time.monotonic() + LOCK_SECONDS
-    while True:
-        try:
-            lock.mkdir()
-            break
-        except FileExistsError:
-            with contextlib.suppress(OSError):
-                if time.time() - lock.stat().st_mtime > STALE_SECONDS:
-                    lock.rmdir()
-                    continue
-            if time.monotonic() > until:
-                raise Refused("Another agent is writing. Try again.") from None
-            time.sleep(0.05)
-    try:
+    lock = folder() / ".lock"
+    clear_folder_lock(lock)
+    # The file stays for good: deleting it would let two writers lock two files of one name.
+    lock.touch()
+    with locked(lock):
         yield
-    finally:
-        with contextlib.suppress(OSError):
-            lock.rmdir()
 
 
 def read(page, name):

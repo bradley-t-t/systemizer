@@ -140,7 +140,7 @@ def lay(nodes, edges, box_size, top, pad, faults=lambda paths: [], groups=None, 
     Of each way place() knows, the one costing its reader least (`room_of`) with no arrow through a box and no label on another (`faults`).
     `first` is the way to take without weighing the others when it has no fault."""
     # A line only when the flow arrows make one through the stock (no box has two flow arrows in or two out); any other
-    # chart keeps the grid its entry gives.
+    # chart goes on a grid.
     line = steps_of(nodes, edges)
     if not line:
         return None

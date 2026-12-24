@@ -17,7 +17,8 @@
   systemizer stamp              record that the page as it builds now is the one published; from then on `check` counts a page that differs
 
 Every command reads the systems folder in this directory. Name another with --at <folder>. `png` and `svg` take a slug,
-`overview` or the file name of an earlier chart in drawings/prior.
+`overview` or the file name of an earlier chart in drawings/prior. `stamp <out.html>` records the page that file holds instead,
+so an edit made since it was written still counts.
 """
 import pathlib
 import sys
@@ -45,8 +46,12 @@ def write_page(target):
     print(f"page: {target}")
 
 
-def stamp():
-    published().write_text(page_hash() + "\n", encoding="utf-8")
+def stamp(page=None):
+    if page is not None and not pathlib.Path(page).is_file():
+        sys.exit(f'"{page}" is not a file.')
+    # The page that went out is the file's: the register may have been edited since it was written.
+    shown = pathlib.Path(page).read_text(encoding="utf-8") if page is not None else page_html()
+    published().write_text(page_hash(shown) + "\n", encoding="utf-8")
     print(f"stamped: {published()}")
 
 
@@ -99,6 +104,8 @@ def main(words=None):
             stamp()
         case "page", [target]:
             write_page(target)
+        case "stamp", [page]:
+            stamp(page)
         case _:
             sys.exit(__doc__)
 

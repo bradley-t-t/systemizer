@@ -21,11 +21,15 @@ def text(name):
 def start():
     """Copies the worked examples into a new systems folder, dated today. One that already holds a register is left alone."""
     home = register.home()
-    if (home / register.NAME).exists():
+    examples = (EXAMPLES / register.NAME).read_text(encoding="utf-8")
+    home.mkdir(parents=True, exist_ok=True)
+    try:
+        # Mode x refuses a file that exists, so of two starts at once only one goes on.
+        with open(home / register.NAME, "x", encoding="utf-8") as file:
+            file.write(re.sub(r'("checked": ")[^"]*', rf"\g<1>{datetime.date.today()}", examples))
+    except FileExistsError:
         sys.exit(f"{home} already holds a {register.NAME}. Nothing was changed.")
-    shutil.copytree(EXAMPLES, home, dirs_exist_ok=True)
-    path = home / register.NAME
-    path.write_text(re.sub(r'("checked": ")[^"]*', rf"\g<1>{datetime.date.today()}", path.read_text(encoding="utf-8")), encoding="utf-8")
+    shutil.copytree(EXAMPLES, home, dirs_exist_ok=True, ignore=shutil.ignore_patterns(register.NAME))
     print(f"started: {home}")
 
 

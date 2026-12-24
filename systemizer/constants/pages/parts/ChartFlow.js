@@ -118,25 +118,3 @@ function pause(to, chosen) {
   if (paused) { if (run) { cancelAnimationFrame(run.frame); run.last = 0; } } else if (run && run.svg === playing()) run.frame = requestAnimationFrame(tick); else cue();
 }
 calm.addEventListener('change', () => { let kept = null; try { kept = localStorage.getItem(FLOW); } catch (e) { /* Nothing kept. */ } if (!kept) pause(calm.matches); });
-
-function switched() {
-  all('.chip').forEach(c => c.setAttribute('aria-pressed', String(!off.has(c.dataset.kind))));
-  try { localStorage.setItem('systems-index-off', JSON.stringify([...off])); } catch (e) { /* The choice lasts this visit only. */ }
-  charts.forEach(c => lay(c, ready && !calm.matches && !!c.p.closest('.view.on')));
-  ready = true;
-}
-document.addEventListener('click', e => {
-  const chip = e.target.closest('.chip');
-  if (!chip) return;
-  const k = chip.dataset.kind;
-  if (off.has(k)) off.delete(k); else off.add(k);
-  switched();
-});
-// A copy has ids of its own: an arrowhead is not drawn from an original that is hidden.
-function copyOf(svg) {
-  const copy = svg.cloneNode(true), end = '-c' + (++copies);
-  all('.spot', copy).forEach(e => e.classList.remove('spot')); all('.flow', copy).forEach(e => e.remove());
-  all('[id]', copy).forEach(e => { e.id += end; });
-  all('*', copy).forEach(e => ['style', 'marker-end'].forEach(k => { const v = e.getAttribute(k); if (v && v.includes('url(')) e.setAttribute(k, v.replace(/url\((["']?)#([^)"']+)\1\)/g, `url(#$2${end})`)); }));
-  return copy;
-}
