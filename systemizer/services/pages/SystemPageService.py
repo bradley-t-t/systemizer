@@ -233,8 +233,8 @@ def page_html():
     return re.sub("|".join(map(re.escape, values)), lambda place: values[place[0]], page)
 
 
-def page_hash():
-    return hashlib.sha256(page_html().encode()).hexdigest()
+def page_hash(page):
+    return hashlib.sha256(page.encode()).hexdigest()
 
 
 def published():

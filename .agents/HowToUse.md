@@ -129,7 +129,7 @@ A `files` path in a private entry can point at a private file too. When the priv
 
 `index.html` is one file. Put it on any web host, or open it from disk. It holds every system your computer can see, the private ones too, so publish it only where the right people can read it.
 
-After publishing, run `systemizer stamp`. From then on `check` counts `unpublished` when the page has changed since. Run it on a computer that has your private folder, if you use one.
+After publishing, run `systemizer stamp index.html`. Name the file, so an edit made while you published still counts. From then on `check` counts `unpublished` when the page has changed since. Run it on a computer that has your private folder, if you use one.
 
 ## Make it yours
 

@@ -8,7 +8,7 @@ import systemizer.services.registers.SystemLinkService as link_rules
 from systemizer.services.charts.SystemLayoutService import crossings, views
 from systemizer.services.charts.SystemOverlapService import pieces
 from systemizer.services.charts.SystemStoredChartService import out_of_date, place
-from systemizer.services.pages.SystemPageService import page_hash, page_template, published
+from systemizer.services.pages.SystemPageService import page_hash, page_html, page_template, published
 from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
 from systemizer.services.registers.SystemExtensionService import added
@@ -89,7 +89,7 @@ def counts(at_door=False):
     today = datetime.date.today()
     found["unchecked"] = [s["slug"] for s in charts if read_date(s) and (today - read_date(s)).days > CHECK_DAYS]
     if published().exists():
-        same = published().read_text(encoding="utf-8").strip() == page_hash()
+        same = published().read_text(encoding="utf-8").strip() == page_hash(page_html())
         found["unpublished"] = [] if same else ["the page as it builds now is not the one last published"]
     found["stale"], found["untested"] = (added("stale") or stale_paths)(systems)
     return with_added(found, systems, at_door)
