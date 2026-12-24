@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "systemizer"
 version = "0.1.0"
-description = "Chart every system an AI setup runs, and count the feedback loops it lacks"
+description = "Designed for lasting and useful systems for agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
