@@ -124,7 +124,7 @@ def gridded(nodes, edges, held, snug, air=(0, 0), rough=0):
     said = {}
     for edge in edges:
         ends = frozenset((edge["from"], edge["to"]))
-        said[ends] = max(said.get(ends, 0), 2 * arrow_layout.label_half(edge["label"]) + 2 * arrow_layout.HEAD)
+        said[ends] = max(said.get(ends, 0), 2 * arrow_layout.label_half(edge["label"]) + (3.4 if edge["kind"] == "flow" else 2) * arrow_layout.HEAD)
 
     def axis(key, cell, box, start):
         whole = sorted({int(node[key]) for node in nodes.values() if node[key] == int(node[key])})
@@ -144,6 +144,11 @@ def gridded(nodes, edges, held, snug, air=(0, 0), rough=0):
                 mids[i] = max([mids[i - 1] + cell + air[0]] + [mids[int(o["c"])] + size[m][0] / 2 + reach[m][2] + max(2 * GAP[0], said.get(frozenset((m, n)), 0)) + air[0] + size[n][0] / 2 + reach[n][0]
                                                       for n, node in nodes.items() if node["c"] == i for m, o in nodes.items()
                                                       if o["c"] < i and o["c"] == int(o["c"]) and o["r"] == node["r"]])
+            elif box == 0:
+                # Two boxes side by side leave their arrow the room its label needs.
+                mids[i] = max([mids[i]] + [mids[int(o["c"])] + size[m][0] / 2 + reach[m][2] + said.get(frozenset((m, n)), 0) + size[n][0] / 2 + reach[n][0]
+                                          for n, node in nodes.items() if node["c"] == i for m, o in nodes.items()
+                                          if o["c"] < i and o["c"] == int(o["c"]) and o["r"] == node["r"]])
             if box == 0 and snug:
                 # What stands to the left of a box stays on the chart.
                 mids[i] = max([mids[i]] + [start + reach[n][0] + size[n][0] / 2 for n, node in nodes.items() if node[key] == i])

@@ -10,6 +10,9 @@ try { off = new Set(JSON.parse(localStorage.getItem('systems-index-off') || '[]'
 all('.plate').forEach(p => {
   const svg = p.querySelector(':scope > svg'); if (!svg) return;
   const c = say('div', 'canvas'); svg.before(c); c.append(svg); c.style.setProperty('--wide', svg.viewBox.baseVal.width * LEAST + 'px');
+  // A side with more of the chart past it fades out, so the reader sees that it goes on.
+  const fade = () => { const past = c.scrollWidth - c.clientWidth - c.scrollLeft; c.classList.toggle('more-l', c.scrollLeft > 8); c.classList.toggle('more-r', past > 8); };
+  c.addEventListener('scroll', fade, { passive: true }); const seen = new ResizeObserver(fade); seen.observe(c); seen.observe(svg);
 });
 all('.chip').forEach(c => { if (TIPS[c.dataset.kind]) c.title = TIPS[c.dataset.kind]; });
 function chartOf(p) {

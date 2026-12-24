@@ -102,7 +102,7 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
                     if last or abs(other - line) > 0.1 or min(abs(at - a), abs(at - b)) < half + least:
                         return False
                     continue
-                if abs(at - a) < half + 7 + 2 * path["wall"] or abs(at - b) < half + (HEAD - 10 if last else 10 + 2 * path["wall"]):
+                if abs(at - a) < half + 7 + 2 * path["wall"] or abs(at - b) < half + (HEAD - 10 if last else 10) + 2 * path["wall"]:
                     return False
             return True
 
@@ -114,8 +114,8 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
             return round(sum(cut(x, y, half_w, half_h, *other) for other in placed) * 10
                          + sum(cut(x, y, half_w, half_h, cx, cy, w / 2, h / 2) for (cx, cy), (w, h) in box.values()), 3)
         def near(x, y):
-            """Whether the label stands off its own arrow and close to another."""
-            return (not any(meets(run, x, y, 1, 1) for run in path["segments"])
+            """Whether the label stands off its own arrow and close to another, or right under or over another label."""
+            return any(abs(x - px) < half_w + pw and abs(y - py) < half_h + ph + 14 for px, py, pw, ph in placed) or (not any(meets(run, x, y, 1, 1) for run in path["segments"])
                     and any(x - half_w - 10 < right and x + half_w + 10 > left and y - half_h - 10 < low and y + half_h + 10 > high for left, right, high, low in others))
         # A label on another arrow reads as that arrow's, so a spot clear of the other arrows comes first.
         best = (next((spot for spot in spots if clear(*spot) and not on_arrow(*spot) and whole(*spot) and not near(*spot)), None)

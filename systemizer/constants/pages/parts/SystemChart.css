@@ -10,7 +10,10 @@
 .plate { overflow: hidden; border: 1px solid var(--line); border-radius: var(--card); background: var(--plate); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 14px 20px; border-top: 1px solid var(--line); }
 .key svg { display: block; }
-.canvas { padding: 8px; overflow-x: auto; }
+.canvas { padding: 8px; overflow-x: auto; --l: 0px; --r: 0px; }
+.canvas:is(.more-l, .more-r) { mask-image: linear-gradient(to right, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+.canvas.more-l { --l: 40px; }
+.canvas.more-r { --r: 40px; }
 .canvas > svg { display: block; min-width: var(--wide, 0px); margin: 0 auto; }  /* A chart wider than its frame scrolls there, so its words stay large enough to read. */
 .plate svg, .stage svg, #net { font-family: "Geist", system-ui, sans-serif; }
 .canvas svg [data-n], .canvas svg [data-l] { transition: transform 0.45s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.25s; }
