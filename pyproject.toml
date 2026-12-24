@@ -18,9 +18,6 @@ Repository = "https://github.com/bradley-t-t/systemizer"
 [project.scripts]
 systemizer = "systemizer.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["systemizer*"]
-exclude = ["*.__tests__"]
-
 [tool.setuptools.package-data]
 "systemizer.constants" = ["**/*"]
+"systemizer.constants.skills" = ["*/SKILL.md"]

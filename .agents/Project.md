@@ -11,7 +11,8 @@ Read these when the task needs them:
 
 ## Where things live
 
-- `systemizer/constants/methods/judge.prompt.txt` is the second reader's prompt, and `constants/skills/skill.txt` becomes `SKILL.md` on `systemizer install`. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
+- `systemizer/constants/methods/judge.prompt.txt` is the second reader's prompt, printed by `systemizer judge`.
+- `.skills/` holds the `/systems` and `/system` skills, the only copy there is. `setup.py` carries it into the package and `systemizer install` writes it out. Keep the line that says so in each `SKILL.md`: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
 - `systemizer/constants/examples/` is a whole systems folder. `systemizer init` copies it.
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
 - `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`.
@@ -24,6 +25,7 @@ python3 -m systemizer door --at systemizer/constants/examples
 python3 -m systemizer page index.html --at systemizer/constants/examples
 python3 -m unittest discover systemizer/services/notices/__tests__
 python3 -m unittest discover systemizer/services/registers/__tests__
+python3 -m unittest discover systemizer/services/setups/__tests__
 ```
 
 Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too, in light and dark, and watch it run on the page: the counts read the layout, not the picture.

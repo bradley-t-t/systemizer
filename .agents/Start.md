@@ -11,7 +11,7 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
    ```
 
    Without `uv`, give `pipx install` the same address.
-2. Give the agent the method. For Claude Code, run `systemizer install`, which writes `~/.claude/skills/systemizer/SKILL.md`. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
+2. Give the agent the method. For Claude Code, run `systemizer install`, which writes the `/systems` skill and its short name `/system` into `~/.claude/skills/`. What only this owner needs goes in a `SETUP.md` beside `systems/SKILL.md`, which the skill reads first and no install touches. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
 3. Run `systemizer init` from the top of the repository that holds the setup. It writes `systems/` with three worked examples.
 4. Look at an example before drawing anything: `systemizer build`, then `systemizer png nightly-backup`. The picture needs Chrome, Chromium or Edge; the `.svg` files in `systems/drawings/` do not.
 5. Run `systemizer method` and read all of it.
@@ -66,6 +66,7 @@ To show the page with live alerts and approvals, choose where they are kept in [
 
 ```bash
 uv tool upgrade systemizer
+systemizer install
 systemizer build
 ```
 
