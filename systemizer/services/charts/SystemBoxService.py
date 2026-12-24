@@ -18,6 +18,8 @@ KEEP_LINE = 24
 TANK, TANK_GAP = 52, 3
 # The space inside a missing loop's row, and between two rows.
 ROW_SIDE, ROW_GAP = 11, 8
+# The height of a notification card, a row with one line of words.
+CARD_H = 32
 # How wide each letter is as a share of the type's size, a little over what the fonts a chart is set in need.
 NARROW, BROAD, WIDEST = set("iljtfrI.,:;'|!()[]- "), set("mwMW@%"), set("ABCDEFGHKLNOPQRSTUVXYZ&0123456789")
 # The valve drawn on a flow where feedback loops open or hold it: (width, height) of the space it takes on the line.
@@ -65,6 +67,8 @@ def row_lines(loop, width):
 
 def row_height(loop, width):
     """The height of a missing loop drawn as a row inside the box it points at, with any row it holds in turn."""
+    if loop["kind"] == "card":
+        return CARD_H
     heading, words = row_lines(loop, width)
     return (10 + TAG_LINE + HEAD_LINE * len(heading) + WORD_LINE * len(words) + 10
             + sum(row_height(held, width - 16) + ROW_GAP for held in loop["loops"]))

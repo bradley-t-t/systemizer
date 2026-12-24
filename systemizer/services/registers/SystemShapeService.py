@@ -6,6 +6,8 @@ from systemizer.services.charts import SystemColorService as colors
 
 BOX_KINDS = ("part", "stock", "check", "gate", "miss")
 ARROW_KINDS = ("flow", "info", "miss")
+# The pages a notification card may lead to.
+CARD_PAGES = ("alerts", "approvals")
 # A slug names the system's drawing file and its place on the page, where two charts of all the systems have these.
 SLUG, TAKEN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*"), ("overview", "network")
 # The furthest column or row a box may stand in.
@@ -51,6 +53,17 @@ def arrow_faults(edge, ids, flows):
     return found
 
 
+def card_faults(cards, nodes):
+    """Why a chart's notification cards are not [page, box] pairs, one card at most for each page, one line each."""
+    if not pairs(cards, words):
+        return ["has `cards` that are not a list of [page, box]"]
+    kinds = {node[0]: node[4] if len(node) > 4 else "part" for node in nodes}
+    found = [f'has a card for "{page}", not one of {", ".join(CARD_PAGES)}' for page, _ in cards if page not in CARD_PAGES]
+    found += [f"has two {page} cards" for page in CARD_PAGES if [card[0] for card in cards].count(page) > 1]
+    found += [f"has a card on {box}, which is no box" for _, box in cards if box not in kinds]
+    return found + [f"has a card on {box}, a missing loop, which raises nothing" for _, box in cards if kinds.get(box) == "miss"]
+
+
 def drawing_faults(drawing):
     if not isinstance(drawing, dict) or not all(isinstance(drawing.get(part), list) for part in ("nodes", "edges")) or not drawing["nodes"]:
         return ["has no list of `nodes` and list of `edges`"]
@@ -60,6 +73,7 @@ def drawing_faults(drawing):
     ids = [node[0] for node in drawing["nodes"]]
     found = [f"has two boxes with the id {name}" for name in sorted({name for name in ids if ids.count(name) > 1})]
     flows = {f"{e[0]}>{e[1]}" for e in drawing["edges"] if texts(e) and len(e) > 1 and ">" not in e[1] and (len(e) in (2, 3) or len(e) == 4 and e[3] == "flow")}
+    found += card_faults(drawing.get("cards", []), drawing["nodes"])
     return found + [line for edge in drawing["edges"] for line in arrow_faults(edge, ids, flows)]
 
 
@@ -103,6 +117,9 @@ def malformed(data):
         return ["the register has no list of `systems`"]
     found = [] if pairs(data.get("categories"), texts) else ["the register's `categories` is not a list of [category, [projects]]"]
     found += ["the register's `private` is not the path of a folder"] * ("private" in data and not words(data["private"]))
+    found += ["the register's `notices` is not the path of a folder"] * ("notices" in data and not words(data["notices"]))
+    found += ["the register's `index` is not the https link of an artifact"] * (
+        "index" in data and not (words(data["index"]) and data["index"].startswith("https://")))
     labels = data.get("labels", {})
     found += ["the register's `labels` is not {heading: [the label into it, the label back]}"] * (
         not isinstance(labels, dict) or not all(texts(pair) and len(pair) == 2 for pair in labels.values()))
@@ -116,6 +133,7 @@ def malformed(data):
     found += [f"{slug} is the slug of two systems" for slug in sorted({slug for slug in slugs if words(slug) and slugs.count(slug) > 1})]
     overview = data.get("overview")
     if overview is not None:
+        found += ["overview has notification cards, and only a system can raise anything"] * (isinstance(overview, dict) and "cards" in overview)
         found += [f"overview {line}" for line in (chart_faults(overview, ("name", "stock")) + drawing_faults(overview)
                                                    if isinstance(overview, dict) else ["is not an object"])]
     return found

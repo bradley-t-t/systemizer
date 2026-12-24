@@ -69,10 +69,24 @@ def tank(cx, top, bottom, w, keep, hue):
             f'rx="{min(ROUND - INSET, tall / 2):.1f}" style="fill:{hue};fill-opacity:.3"/>')
 
 
+def card_marks(card, node, x, y, width, tall, inline):
+    """A notification card: a strip in its box that leads to the page it names, where the page counts what waits."""
+    held = (f' class="row card-row" data-n="{card["id"]}" data-in="{html.escape(node["id"])}" data-card="{card["page"]}" role="link" tabindex="0"'
+            f' aria-label="{card["label"]}"' if inline else "")
+    middle, look = y + tall / 2, "fill:var(--text);font-weight:600"
+    return [f'<g{held}><rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="{ROW_ROUND}" style="fill:var(--text);fill-opacity:.06"/>',
+            colors.icon(card["page"], x + ROW_SIDE + 8, middle, 14, "var(--text)", 2),
+            *words(x + ROW_SIDE + 23, middle + 4.2, [card["label"]], WORD_SIZE, 0, look),
+            f'<text class="card-n" x="{x + width - ROW_SIDE - 1:.1f}" y="{middle + 4.2:.1f}" text-anchor="end" style="font-size:{WORD_SIZE}px;{look}"></text></g>']
+
+
 def row_marks(node, drawing, keep, inline):
     """The missing loops drawn as rows inside a box."""
     marks = []
     for loop, x, y, width, tall in rows_of(node):
+        if loop["kind"] == "card":
+            marks += card_marks(loop, node, x, y, width, tall, inline)
+            continue
         meaning = colors.paint(loop["role"], keep)
         hue, missing = f"var(--{meaning})", loop["kind"] == "miss"
         if inline:
