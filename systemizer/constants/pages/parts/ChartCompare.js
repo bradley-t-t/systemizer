@@ -7,9 +7,9 @@ function badge(svg, id, word) {
   const g = document.createElementNS(SVGNS, 'g'), r = document.createElementNS(SVGNS, 'rect'), t = document.createElementNS(SVGNS, 'text');
   g.setAttribute('class', 'badge');
   Object.entries({ x: x - wide - 8, y: y - 10, width: wide, height: 20, rx: 10 }).forEach(([k, v]) => r.setAttribute(k, v));
-  r.setAttribute('style', 'fill:var(--accent-wash);stroke:var(--accent)');
+  r.setAttribute('style', 'fill:var(--accent)');
   Object.entries({ x: x - 8 - wide / 2, y: y + 3.8, 'text-anchor': 'middle' }).forEach(([k, v]) => t.setAttribute(k, v));
-  t.setAttribute('style', 'fill:var(--accent);font-size:10.5px;font-weight:600;letter-spacing:.02em');
+  t.setAttribute('style', 'fill:var(--on-fill);font-size:10.5px;font-weight:600;letter-spacing:.02em');
   t.textContent = word; g.append(r, t); box.append(g);
 }
 function compared(view) {
@@ -19,8 +19,9 @@ function compared(view) {
   const now = copyOf(c.svg), ids = k => (view.dataset[k] || '').split(' ').filter(Boolean);
   now.classList.add('now');
   lay(part(plate, now, c.mixes), false, new Set());
+  was.classList.add('before'); was.after(now);  // On the page first: a badge takes its place from the drawn box.
   ids('added').forEach(id => badge(now, id, 'Added')); ids('changed').forEach(id => badge(now, id, 'Changed')); ids('removed').forEach(id => badge(was, id, 'Removed'));
-  was.classList.add('before'); was.after(now); plate.append(c.p.querySelector('.key').cloneNode(true));
+  plate.append(c.p.querySelector('.key').cloneNode(true));
   const flip = view.querySelector('.flip'), row = say('div', 'flip-row'); flip.before(row); row.append(flip, grower(plate));
   turn(view, 'now'); icons();
 }
