@@ -2,25 +2,25 @@
   --ground: #ffffff; --surface: #ffffff; --raised: #fafafa; --hover: #f3f3f3; --wash: #ececec; --float: #ffffff;
   --line: #e0e0e0; --edge: #878787; --ink: #191919; --quiet: #666666;
   --fill: #191919; --fill-hover: #3c3c3c; --on-fill: #ffffff;
-  --accent: #b4502c; --accent-wash: #fcf4f0; --focus: #2370cd;
+  --accent: #0052c9; --accent-wash: #e8eff9; --focus: #2370cd;
   --bad: #b62e30; --bad-wash: #fbebeb; --warn: #794c02; --warn-wash: #fdf3dc; --good: #006c10; --good-wash: #e7f4e8;
   --lift: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.08); --veil: rgb(0 0 0 / 0.4);
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --card: 14px; --control: 8px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --ground: #191919; --surface: #1f1f1f; --raised: #262626; --hover: #2c2c2c; --wash: #383838; --float: #1f1f1f;
-  --line: #383838; --edge: #878787; --ink: #ededed; --quiet: #a4a4a4;
+  --ground: #1f1f1f; --surface: #252525; --raised: #2b2b2b; --hover: #313131; --wash: #3c3c3c; --float: #252525;
+  --line: #3d3d3d; --edge: #8c8c8c; --ink: #ededed; --quiet: #adadad;
   --fill: #efefef; --fill-hover: #d7d7d7; --on-fill: #191919;
-  --accent: #db7e5f; --accent-wash: #3a2620; --focus: #6aabf1;
+  --accent: #5c8cff; --accent-wash: #1b2640; --focus: #6aabf1;
   --bad: #f49090; --bad-wash: #3b2324; --warn: #fbb315; --warn-wash: #372c17; --good: #72d071; --good-wash: #1f3320;
   --lift: 0 8px 24px rgb(0 0 0 / 0.32), 0 2px 6px rgb(0 0 0 / 0.2); --veil: rgb(0 0 0 / 0.6); color-scheme: dark;
 } }
 :root[data-theme="dark"] {
-  --ground: #191919; --surface: #1f1f1f; --raised: #262626; --hover: #2c2c2c; --wash: #383838; --float: #1f1f1f;
-  --line: #383838; --edge: #878787; --ink: #ededed; --quiet: #a4a4a4;
+  --ground: #1f1f1f; --surface: #252525; --raised: #2b2b2b; --hover: #313131; --wash: #3c3c3c; --float: #252525;
+  --line: #3d3d3d; --edge: #8c8c8c; --ink: #ededed; --quiet: #adadad;
   --fill: #efefef; --fill-hover: #d7d7d7; --on-fill: #191919;
-  --accent: #db7e5f; --accent-wash: #3a2620; --focus: #6aabf1;
+  --accent: #5c8cff; --accent-wash: #1b2640; --focus: #6aabf1;
   --bad: #f49090; --bad-wash: #3b2324; --warn: #fbb315; --warn-wash: #372c17; --good: #72d071; --good-wash: #1f3320;
   --lift: 0 8px 24px rgb(0 0 0 / 0.32), 0 2px 6px rgb(0 0 0 / 0.2); --veil: rgb(0 0 0 / 0.6); color-scheme: dark;
 }
