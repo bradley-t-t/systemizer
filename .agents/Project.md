@@ -12,7 +12,7 @@ Read these when the task needs them:
 ## Where things live
 
 - `systemizer/constants/methods/judge.prompt.txt` is the second reader's prompt, printed by `systemizer judge`.
-- `.skills/` holds the `/systems` and `/system` skills, the only copy there is. `setup.py` carries it into the package and `systemizer install` writes it out. Keep the line that says so in each `SKILL.md`: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
+- `.skills/` holds the `/systems` and `/system` skills, the only copy there is, each as `SKILL.txt`. `setup.py` carries them into the package and `systemizer install` writes each out as `SKILL.md`. Keep the line that says so in each one: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
 - `systemizer/constants/examples/` is a whole systems folder. `systemizer init` copies it.
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
 - `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`.

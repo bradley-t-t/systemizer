@@ -41,9 +41,9 @@ def start():
 
 
 def skills():
-    """Each skill's name and its file."""
+    """Each skill's name and its file, which is plain text here and becomes SKILL.md where an agent reads it."""
     source = next(folder for folder in SOURCES if folder.is_dir())
-    return {file.parent.name: file for file in sorted(source.glob("*/SKILL.md"))}
+    return {file.parent.name: file for file in sorted(source.glob("*/SKILL.txt"))}
 
 
 def install(folder=SKILLS):

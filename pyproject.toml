@@ -20,4 +20,4 @@ systemizer = "systemizer.__main__:main"
 
 [tool.setuptools.package-data]
 "systemizer.constants" = ["**/*"]
-"systemizer.constants.skills" = ["*/SKILL.md"]
+"systemizer.constants.skills" = ["*/SKILL.txt"]
