@@ -1,8 +1,9 @@
 """Finds the spot on its arrow where each arrow's label sits."""
 from systemizer.services.charts.SystemArrowService import HEAD, label_half, meets
 
-# Where along a stretch a label may sit, as a share of its length: the middle first, then farther out.
+# How far above or below its arrow the label sits between a box and the loop beside it.
 RING_LABEL = 13
+# Where along a stretch a label may sit, as a share of its length: the middle first, then farther out.
 SPOTS = (0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85)
 
 
