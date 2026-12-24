@@ -22,6 +22,8 @@ def overlaps(nodes, edges, paths):
                 continue
             if name not in (edge["from"], edge["to"]) and any(arrow_layout.meets(run, cx, cy, w, h) for run in path["segments"]):
                 found.append(f'arrow {edge["from"]} to {edge["to"]} runs through {name}')
+            elif name in (edge["from"], edge["to"]) and any(arrow_layout.meets(run, cx, cy, w - 6, h - 6) for run in path["segments"]):
+                found.append(f'arrow {edge["from"]} to {edge["to"]} runs back through {name}')
             if edge["label"] and abs(lx - cx) < w + half and abs(ly - cy) < h + 8:
                 found.append(f'label "{edge["label"]}" sits on {name}')
     shown = [(edge["label"], path["label"], label_half(edge["label"])) for edge, path in zip(edges, paths) if edge["label"]]

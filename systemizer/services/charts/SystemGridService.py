@@ -12,7 +12,7 @@ from systemizer.services.charts.SystemOverlapService import overlaps
 # their labels always have space between them.
 GAP = (44, 30)
 # The clutter past which a grid is cramped, and the room (across, down) it then tries adding between its boxes.
-CRAMPED, AIR = 0.4, ((0, 30), (44, 0), (44, 30), (88, 60))
+CRAMPED, AIR = 0.4, ((0, 30), (44, 0), (88, 0), (44, 30), (88, 60))
 
 # How the boxes of a cramped grid move, one move or trade a round: at most this many rounds, the LIKELY best moves of each
 # drawn in full, only the KEPT best looked at again in the next, and an end once a round leaves over WORTH of the cost.

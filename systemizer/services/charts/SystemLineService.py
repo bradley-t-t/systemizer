@@ -365,6 +365,10 @@ def route(edges, slot, box, back, x0, heights, nodes, plans, span):
                 points = [start, (x, start[1]), (x, end[1]), end]
         elif kind == "turn":
             x = beside(i, b, into)
+            # When it has to turn on the far side of the box it leaves, it leaves by that side, not back through the box.
+            (ax, _), (aw, _) = box[a]
+            if abs(x - ax) > aw / 2 and (x > ax) != (out == "right"):
+                start = (edge(a, "right") + 3 if x > ax else edge(a, "left") - 3, start[1])
             points = [start, (x, start[1]), (x, end[1]), end]
         elif kind == "hop":
             x = beside(i, b, into)

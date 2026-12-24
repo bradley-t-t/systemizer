@@ -21,7 +21,7 @@ def spots_of(path, half_w, half_h):
     if len(path["segments"]) == 1 and abs(bx - ax) < 0.1:
         # A straight drop from one box to the next keeps its line in sight, so its label stands beside it.
         low, high = min(ay, by), max(ay, by)
-        upright = [(ax + side * (half_w + OFF), low + (high - low) * f) for f in (0.42, 0.5, 0.36, 0.6) for side in (1, -1)]
+        upright = [(ax + side * (half_w + OFF), low + (high - low) * f) for f in (0.42, 0.5, 0.36, 0.6, 0.28, 0.22) for side in (1, -1)]
     else:
         upright = []
     if len(path["segments"]) == 1 and long < 3 * HEAD:
@@ -88,20 +88,27 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
         def on_arrow(x, y):
             return any(abs(x - hx) < half_w + hw and abs(y - hy) < half_h + hh for hx, hy, hw, hh in heads) or any(x - half_w - 2 < right and x + half_w + 2 > left and y - half_h - 2 < low and y + half_h + 2 > high for left, right, high, low in others)
 
-        def whole(x, y):
-            """Whether the arrow still shows its head, its start and every turn with the label there."""
+        def whole(x, y, least=None):
+            """Whether the arrow still shows its head, its start and every turn with the label there, or at `least` that much of each."""
             for k, ((ax, ay), (bx, by)) in enumerate(path["segments"]):
                 if not meets(((ax, ay), (bx, by)), x, y, half_w, half_h):
                     continue
                 level, last = abs(ay - by) < 0.1, k == len(path["segments"]) - 1
                 at, half, a, b = (x, half_w, ax, bx) if level else (y, half_h, ay, by)
-                if abs(at - a) < half + 7 or abs(at - b) < half + (HEAD - 10 if last else 10):
+                # A pipe needs more of its start in sight than a line, or it looks cut there.
+                if least is not None:
+                    # Only on the line itself: beside it, the label would cut into a corner.
+                    other, line = (y, ay) if level else (x, ax)
+                    if last or abs(other - line) > 0.1 or min(abs(at - a), abs(at - b)) < half + least:
+                        return False
+                    continue
+                if abs(at - a) < half + 7 + 2 * path["wall"] or abs(at - b) < half + (HEAD - 10 if last else 10 + 2 * path["wall"]):
                     return False
             return True
 
         def clear(x, y):
             return not on_box(x, y, half_w, half_h) and all(
-                abs(x - px) > half_w + pw or abs(y - py) > half_h + ph for px, py, pw, ph in placed)
+                abs(x - px) > half_w + pw or abs(y - py) >= half_h + ph for px, py, pw, ph in placed)
         def overlap(x, y):
             # Covering another label hides words, so it costs far more than covering the edge of a box.
             return round(sum(cut(x, y, half_w, half_h, *other) for other in placed) * 10
@@ -113,6 +120,7 @@ def labels(paths, edges, box, nodes, spots_for=spots_of):
         # A label on another arrow reads as that arrow's, so a spot clear of the other arrows comes first.
         best = (next((spot for spot in spots if clear(*spot) and not on_arrow(*spot) and whole(*spot) and not near(*spot)), None)
                 or next((spot for spot in spots if clear(*spot) and not on_arrow(*spot) and whole(*spot)), None)
+                or next((spot for spot in spots if clear(*spot) and not on_arrow(*spot) and whole(*spot, 3)), None)
                 or next((spot for spot in spots if clear(*spot) and not on_arrow(*spot)), None)
                 or next((spot for spot in spots if clear(*spot)), None) or min(spots, key=lambda spot: overlap(*spot)))
         path["label"] = best
