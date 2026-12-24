@@ -43,6 +43,7 @@
   .pager { flex: 1 0 100%; }
   .pager .browse { margin-right: auto; }
   .pager .turn { width: 44px; }
+  .more .turn { width: 44px; height: 44px; }
   .rail .ftext { order: 0; flex: none; }
   .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .dir-h { margin-top: 40px; }

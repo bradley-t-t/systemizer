@@ -10,8 +10,16 @@ try { off = new Set(JSON.parse(localStorage.getItem('systems-index-off') || '[]'
 all('.plate').forEach(p => {
   const svg = p.querySelector(':scope > svg'); if (!svg) return;
   const c = say('div', 'canvas'); svg.before(c); c.append(svg); c.style.setProperty('--wide', svg.viewBox.baseVal.width * LEAST + 'px');
-  // A side with more of the chart past it fades out, so the reader sees that it goes on.
-  const fade = () => { const past = c.scrollWidth - c.clientWidth - c.scrollLeft; c.classList.toggle('more-l', c.scrollLeft > 8); c.classList.toggle('more-r', past > 8); };
+  // A side with more of the chart past it fades out and gets an arrow button, which stays in sight as the page scrolls.
+  const sides = [['Show More on the Left', 'chevron-left', -1], ['Show More on the Right', 'chevron-right', 1]].map(([name, mark, by]) => {
+    const b = button('btn turn', '', mark); b.setAttribute('aria-label', name); b.title = name;
+    b.addEventListener('click', () => c.scrollBy({ left: by * c.clientWidth * 0.7, behavior: calm.matches ? 'auto' : 'smooth' })); return b;
+  });
+  const row = say('div', 'more'); row.append(...sides); c.before(row);
+  const fade = () => {
+    const past = [c.scrollLeft > 8, c.scrollWidth - c.clientWidth - c.scrollLeft > 8];
+    ['more-l', 'more-r'].forEach((name, i) => { c.classList.toggle(name, past[i]); sides[i].classList.toggle('none', !past[i]); });
+  };
   c.addEventListener('scroll', fade, { passive: true }); const seen = new ResizeObserver(fade); seen.observe(c); seen.observe(svg);
 });
 all('.chip').forEach(c => { if (TIPS[c.dataset.kind]) c.title = TIPS[c.dataset.kind]; });

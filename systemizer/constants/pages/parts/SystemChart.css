@@ -7,11 +7,14 @@
 .grow, .play { flex: none; font-size: 13px; }
 .play { margin-left: auto; }
 .flow { pointer-events: none; }
-.plate { overflow: hidden; border: 1px solid var(--line); border-radius: var(--card); background: var(--plate); }
+.plate { overflow: clip; border: 1px solid var(--line); border-radius: var(--card); background: var(--plate); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 14px 20px; border-top: 1px solid var(--line); }
 .key svg { display: block; }
 .canvas { padding: 8px; overflow-x: auto; --l: 0px; --r: 0px; }
 .canvas:is(.more-l, .more-r) { mask-image: linear-gradient(to right, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+.more { position: sticky; z-index: 1; top: 50vh; display: flex; justify-content: space-between; height: 0; padding: 0 8px; pointer-events: none; }
+.more .turn { width: 36px; height: 36px; margin-top: 12px; padding: 0; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / 0.16); pointer-events: auto; transition: opacity 0.2s; }
+.more .none { visibility: hidden; opacity: 0; }
 .canvas.more-l { --l: 40px; }
 .canvas.more-r { --r: 40px; }
 .canvas > svg { display: block; min-width: var(--wide, 0px); margin: 0 auto; }  /* A chart wider than its frame scrolls there, so its words stay large enough to read. */
