@@ -23,6 +23,7 @@ python3 -m systemizer build --at systemizer/constants/examples
 python3 -m systemizer door --at systemizer/constants/examples
 python3 -m systemizer page index.html --at systemizer/constants/examples
 python3 -m unittest discover systemizer/services/notices/__tests__
+python3 -m unittest discover systemizer/services/registers/__tests__
 ```
 
 Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too, in light and dark, and watch it run on the page: the counts read the layout, not the picture.

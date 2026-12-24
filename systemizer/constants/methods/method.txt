@@ -135,7 +135,7 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 
 1. Show the chart as it is, and say in words what the change will do.
 2. Make the change everywhere the system lives.
-3. When what the system does changed, copy `now` to the front of `prior` with `until` and `why`, then edit `now`. Keep 3. Write `why` as "did this, because of this, so it means this", in at most two sentences and 200 characters, about the system and never about the chart. It holds the words "because" and "so", and names no file, ticket or commit. New wording or a moved box adds no prior; reword the same box in the newest prior too.
+3. When what the system does changed, copy `now` to the front of `prior` with `until` and `why`, then edit `now`. Keep 3. Write `why` as "did this, because of this, so it means this", in at most two sentences and 200 characters, about the system and never about the chart. It holds the words "because" and "so", and names no file, ticket or commit. New wording, a moved box or a feedback arrow corrected to a flow between the same two boxes adds no prior; reword the same box in the newest prior too.
 4. Bring `goal`, `stock`, `files` and the links up to date.
 5. Never set `checked` on an entry you edited. Go to After every edit.
 
