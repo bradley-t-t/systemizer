@@ -42,10 +42,10 @@ def write_page(target):
 
 
 def stamp(page=None):
-    if page and not pathlib.Path(page).is_file():
-        sys.exit(f"{page} is not a file.")
+    if page is not None and not pathlib.Path(page).is_file():
+        sys.exit(f'"{page}" is not a file.')
     # The page that went out is the file's: the register may have been edited since it was written.
-    shown = pathlib.Path(page).read_text(encoding="utf-8") if page else page_html()
+    shown = pathlib.Path(page).read_text(encoding="utf-8") if page is not None else page_html()
     published().write_text(page_hash(shown) + "\n", encoding="utf-8")
     print(f"stamped: {published()}")
 
