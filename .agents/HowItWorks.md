@@ -6,8 +6,6 @@ Systemizer keeps one true chart of everything you run more than once, and counts
 
 A system is anything built to run more than once: a scheduled job, an agent routine, a skill, a hook, a pipeline. Each one looks after a single thing, its stock. Something adds to the stock, something takes from it, and feedback loops notice when it goes wrong and push it back. A nightly backup looks after unsaved work: the day's edits add to it, the copy takes from it, and a restore check is the loop that notices a bad copy.
 
-Most setups that disappoint have the parts and lack the loops. The charts make a missing loop something you can see, and the counts make it something a script can refuse.
-
 ## The parts
 
 | Part | What it is |
