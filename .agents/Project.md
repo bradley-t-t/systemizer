@@ -19,13 +19,14 @@ python3 -m systemizer page index.html --at systemizer/constants/examples
 python3 -m unittest discover tests
 ```
 
-Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too: the counts read the layout, not the picture.
+Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too, in light and dark, and watch it run on the page: the counts read the layout, not the picture.
 
 ## Rules
 
 - Add no dependency, and use nothing newer than Python 3.11.
 - A rule in `method.txt` and the code that counts it change in the same commit.
 - A layout must come out the same on every machine and Python version, because stored charts are compared letter for letter. Round before comparing lengths, and never depend on the order of a set.
+- The animation works out what happens in `parts/FlowModel.js`, which draws nothing, and `parts/ChartFlow.js` draws it. What it shows comes from the entry alone. What it means is in `method.txt`, and the two change together.
 - A color comes from `SystemColorService.py`, worked out from the arrows and `keep`, never from an entry.
 - `SystemShapeService.py` refuses a register the other code cannot read. A new field, or a new kind of box or arrow, is added there too.
 - `.github/workflows/ci.yml` is the check the maintainer shares across repositories. Leave it as it is.

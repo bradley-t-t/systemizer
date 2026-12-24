@@ -1,76 +1,118 @@
 """The size of every box on a chart, what it holds, where its words and rows sit, and which of the page's switches hide it."""
+import functools
+
 from systemizer.services.charts import SystemColorService as colors
 from systemizer.services.charts import SystemRingService as rings
 
-CELL_W, CELL_H, BOX_H, BOX_MAX, PAD, TITLE_H = 300, 136, 54, 244, 24, 46
-# Height of the line at the top of a box that names what the box is.
-TAG_H = 15
+CELL_W, CELL_H, PAD, TITLE_H = 326, 176, 28, 46
+# Every box is one width, so boxes stand in columns and their words start on one line; only its height follows what it says.
+WIDE = 244
+# The space inside a box: beside its words, above its first line, and under its last.
+SIDE, TOP, FOOT = 16, 14, 14
+# The height of the line that names what a box is, of a line of its heading and of a line of the words under it.
+TAG_LINE, HEAD_LINE, WORD_LINE = 24, 18, 16.5
+# The type every chart is set in: the size of each.
+TAG_SIZE, HEAD_SIZE, WORD_SIZE, LABEL_SIZE = 11, 14, 12, 11.5
+KEEP_LINE = 24
+# The least height of a stock's tank, which stands under its words so its level never runs through them.
+TANK, TANK_GAP = 52, 3
+# The space inside a missing loop's row, and between two rows.
+ROW_SIDE, ROW_GAP = 11, 8
+# The height of a notification card, a row with one line of words.
+CARD_H = 32
+# How wide each letter is as a share of the type's size, a little over what the fonts a chart is set in need.
+NARROW, BROAD, WIDEST = set("iljtfrI.,:;'|!()[]- "), set("mwMW@%"), set("ABCDEFGHKLNOPQRSTUVXYZ&0123456789")
 # The valve drawn on a flow where feedback loops open or hold it: (width, height) of the space it takes on the line.
 VALVE = (34, 32)
 
 
-# The height of a notification card, a row with one line of words, and the least width it needs beside its count.
-CARD_H, CARD_W = 26, 128
+def text_width(words, size, bold=False):
+    """How wide these words are set at this size, near enough to break lines by, and the same on every computer."""
+    each = sum(0.33 if c in NARROW else 0.9 if c in BROAD else 0.68 if c in WIDEST else 0.565 for c in words)
+    return round(each * size * (1.05 if bold else 1), 2)
 
 
-def loop_size(loop):
-    """(width, height) of a feedback loop drawn as a row inside the box it points at, with any loop it holds in turn."""
+@functools.lru_cache(maxsize=None)
+def wrapped(words, room, size, bold=False):
+    """The words broken into lines that fit the room. Where the last line would hold one short word, the lines are evened out."""
+    def fill(most):
+        lines = [""]
+        for word in words.split():
+            longer = f"{lines[-1]} {word}".strip()
+            if lines[-1] and text_width(longer, size, bold) > most:
+                lines.append(word)
+            else:
+                lines[-1] = longer
+        return lines
+    lines = fill(room)
+    if len(lines) > 1 and text_width(lines[-1], size, bold) < room * 0.3:
+        for most in range(int(room) - 6, int(room * 0.6), -6):
+            tighter = fill(most)
+            if len(tighter) > len(lines):
+                break
+            if text_width(tighter[-1], size, bold) >= room * 0.3:
+                return tuple(tighter)
+    return tuple(lines)
+
+
+def said(node, room):
+    """(the lines of its heading, the lines of the words under it) in a room this wide."""
+    heading, _, words = node["label"].partition("\n")
+    return wrapped(heading, room, HEAD_SIZE, True), wrapped(words, room, WORD_SIZE) if words.strip() else ()
+
+
+def row_lines(loop, width):
+    return said(loop, width - 2 * ROW_SIDE)
+
+
+def row_height(loop, width):
+    """The height of a missing loop drawn as a row inside the box it points at, with any row it holds in turn."""
     if loop["kind"] == "card":
-        return CARD_W, CARD_H
-    lines = loop["label"].split("\n")
-    inner = [loop_size(held) for held in loop["loops"]]
-    width = max(len(lines[0]) * 7.0, *(len(line) * 5.7 for line in lines), len(loop["tag"]) * 5.5 + 28) + 24
-    width = max([width] + [w + 16 for w, _ in inner])
-    return width, 24 + 15 + 13.5 * (len(lines) - 1) + 8 + sum(h + ROW_GAP for _, h in inner)
+        return CARD_H
+    heading, words = row_lines(loop, width)
+    return (10 + TAG_LINE + HEAD_LINE * len(heading) + WORD_LINE * len(words) + 10
+            + sum(row_height(held, width - 16) + ROW_GAP for held in loop["loops"]))
+
+
+def lines_of(node):
+    return said(node, WIDE - 2 * SIDE)
 
 
 def head_size(node):
-    lines, tag = node["label"].split("\n"), node.get("tag", "")
-    if node.get("pill"):
-        # A tool is wide and low: its mark at one round end, its words beside it from the left.
-        words = max(len(lines[0]) * 7.2, len(tag) * 5.9, *(len(line) * 5.7 for line in lines))
-        return int(words) + rings.MARK_ROOM + rings.END_ROOM, 48 + 14 * (len(lines) - 1)
-    width = max(124, int(len(tag) * 6 + 46), min(BOX_MAX, int(max(len(lines[0]) * 7.7, *(len(line) * 6.1 for line in lines))) + 32))
-    height = BOX_H if len(lines) <= 2 else BOX_H + 15 * (len(lines) - 2)
-    return width, height + TAG_H * bool(tag)
+    """(width, height) of a box without the rows it holds."""
+    heading, words = lines_of(node)
+    height = TOP + TAG_LINE + HEAD_LINE * len(heading) + (3 + WORD_LINE * len(words) if words else 0) + FOOT
+    if node["kind"] == "stock":
+        # The last line of a stock says which way it should go, and its tank is under that.
+        height += KEEP_LINE + TANK - FOOT + 8
+    return WIDE + rings.TUCK * bool(node.get("docked")), height
+
+
+def tank_top(node):
+    """How far below a stock's top its tank starts."""
+    return head_size(node)[1] - TANK
 
 
 def row_block(node):
-    """(width, height, cells) of the rows in a box, one under another in run order, each as wide as the widest. Each cell is
-    (row, dx, dy, width, height) from the corner of the block."""
-    loops = node.get("loops", [])
-    if not loops:
-        return 0, 0, []
-    sizes = [loop_size(loop) for loop in loops]
-    wide = max(w for w, _ in sizes)
-    cells, y = [], 0
-    for loop, (_, tall) in zip(loops, sizes):
+    """(width, height, cells) of the rows in a box, one under another in run order. Each cell is (row, dx, dy, width, height)
+    from the corner of the block."""
+    wide, cells, y = WIDE - 20, [], 0
+    for loop in node.get("loops", []):
+        tall = row_height(loop, wide)
         cells.append((loop, 0, y, wide, tall))
         y += tall + ROW_GAP
-    return wide, y, cells
+    return (wide, y, cells) if cells else (0, 0, [])
 
 
 def box_size(node):
     if node["kind"] == "valve":
         return VALVE
     width, height = head_size(node)
-    block_w, block_h, _ = row_block(node)
-    if block_w:
-        # A tool's round ends take more room beside its rows and under them.
-        width, height = max(width, block_w + 20 + 40 * bool(node.get("pill"))), height + block_h + 4 + 10 * bool(node.get("pill"))
+    height += row_block(node)[1] + 2 * bool(node.get("loops")) + TANK_GAP * bool(node.get("loops") and node["kind"] == "stock")
     if node["kind"] in colors.GATE:
         # Its words sit between its long top and bottom, with a point out past them at each side.
         width, height = width + 2 * colors.SLANT, max(height, node.get("tall", 0))
-    return int(max(width, node.get("wide", 0))), int(max(height, node.get("stretch", 0)))
-
-
-def words_at(node):
-    """How far below a box's top the middle of its words is. A box taller than what it holds, for the loops beside it, keeps
-    its words and its rows together in its middle."""
-    height, head = box_size(node)[1], head_size(node)[1]
-    if not node.get("loops"):
-        return height / 2
-    return head / 2 + max(0, height - box_size(dict(node, stretch=0))[1]) / 2
+    return int(width), int(max(height, node.get("stretch", 0)))
 
 
 def loop_kinds(loop):
@@ -86,26 +128,22 @@ def prune(loops, hide):
 def rows_of(node):
     """Every row inside a box, nested ones too: (row, x, top, width, height), from the box's place and size."""
     found = []
-    (cx, cy), (w, h) = center(node), box_size(node)
-
-    def walk(loops, x, y, width):
-        for loop in loops:
-            height = loop_size(loop)[1]
-            found.append((loop, x, y, width, height))
-            inside(loop, x, y, width)
-            y += height + ROW_GAP
+    (cx, cy), h = center(node), box_size(node)[1]
 
     def inside(loop, x, y, width):
-        walk(loop["loops"], x + 8, y + 24 + 15 + 13.5 * (len(loop["label"].split("\n")) - 1) + ROW_GAP, width - 16)
+        heading, words = row_lines(loop, width)
+        y += 10 + TAG_LINE + HEAD_LINE * len(heading) + WORD_LINE * len(words) + ROW_GAP
+        for held in loop["loops"]:
+            tall = row_height(held, width - 16)
+            found.append((held, x + 8, y, width - 16, tall))
+            inside(held, x + 8, y, width - 16)
+            y += tall + ROW_GAP
     block_w, _, cells = row_block(node)
-    left, top = cx - block_w / 2, cy - h / 2 + words_at(node) + head_size(node)[1] / 2
     for loop, dx, dy, width, height in cells:
-        found.append((loop, left + dx, top + dy, width, height))
-        inside(loop, left + dx, top + dy, width)
+        x, y = cx - block_w / 2 + dx, cy - h / 2 + head_size(node)[1] + dy + TANK_GAP * (node["kind"] == "stock")
+        found.append((loop, x, y, width, height))
+        inside(loop, x, y, width)
     return found
-
-
-ROW_GAP = 6
 
 
 def fold(nodes, edges, roles):
@@ -129,7 +167,11 @@ def fold(nodes, edges, roles):
         held.sort(key=lambda loop: order[loop["id"]])
     def number(loops):
         for i, loop in enumerate(loops, 1):
-            loop["tag"] = f"{i} · {colors.BOX.get(loop['role'], 'A Feedback Loop')} · {loop['verb']}"
+            loop["tag"] = f"{colors.BOX.get(loop['role'], 'A Feedback Loop')} · {loop['verb']}"
+            if text_width(loop["tag"], TAG_SIZE, True) > WIDE - 20 - 2 * ROW_SIDE - 23 - 22 * bool(loop["links"]):
+                # A verb too long to stand beside the tag is the first thing the row says instead.
+                heading, _, words = loop["label"].partition("\n")
+                loop["tag"], loop["label"] = colors.BOX.get(loop["role"], "A Feedback Loop"), f"{heading}\n{loop['verb']}. {words}".rstrip()
             number(loop["loops"])
     for node in nodes.values():
         number(node.get("loops", []))

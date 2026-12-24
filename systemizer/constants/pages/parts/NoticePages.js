@@ -72,7 +72,7 @@ function counted(page, n) {
   all(`[data-card="${page}"]`).forEach(g => { const v = g.closest('[data-view], [data-cell]'), n = (v && mine.get(v.dataset.view || v.dataset.cell)) || 0, name = page === 'alerts' ? 'Alerts' : 'Approvals'; g.querySelector('.card-n').textContent = n || ''; g.setAttribute('aria-label', name + (n ? `, ${n} waiting` : ', none waiting')); g.classList.toggle('live', !!n); });
   cards.forEach(c => { const n = both.reduce((s, m) => s + (m.get(c.dataset.open) || 0), 0), row = c.querySelector('.card-f'), old = row.querySelector('.f-wait'); if (old) old.remove(); if (n) { const f = say('span', 'fact f-wait', n + ' Waiting'); f.prepend(icon('bell')); row.append(f); } });
 }
-function openNotices(page, slug) { only[page] = slug; if (notices[page]) drawNotices(page); go(page); }
+function openNotices(page, slug, to = go) { only[page] = slug; if (notices[page]) drawNotices(page); to(page); }
 function pressCard(e) {
   const g = e.target.closest && e.target.closest('[data-card]'); if (!g || g.closest('.stage') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault(); openNotices(g.dataset.card, g.closest('.view').dataset.view);

@@ -1,283 +1,245 @@
-"""Draws one laid-out chart as an SVG, for a stored file or for the page, and the key above it."""
+"""Draws one laid-out chart as an SVG, for a stored file or for the page, and the key to it."""
 import html
 
 from systemizer.services.charts import SystemColorService as colors
 from systemizer.services.charts import SystemNetworkService as network
 from systemizer.services.charts import SystemRingService as rings
-from systemizer.services.charts.SystemBoxService import PAD, TAG_H, TITLE_H, box_kinds, box_size, center, head_size, rows_of, words_at
+from systemizer.services.charts.SystemArrowService import TIP
+from systemizer.services.charts.SystemBoxService import (HEAD_LINE, HEAD_SIZE, KEEP_LINE, LABEL_SIZE, PAD, ROW_SIDE, SIDE, TAG_LINE, TAG_SIZE, TITLE_H, TOP,
+                                                         WORD_LINE, WORD_SIZE, box_kinds, box_size, center, head_size, lines_of, row_lines, rows_of, tank_top)
 from systemizer.services.charts.SystemLayoutService import geometry
 
-# The most a tool's ends are rounded: on a tall one a full half circle would cut off its first and last words.
-ROUND = 56
 # What the page cuts off the top of a chart: it heads each chart with the system's name, so the chart does not repeat it.
 HEAD = 30
+# How round a box's corners are, a row's, and how far the level of a stock stands in from its walls.
+ROUND, ROW_ROUND, INSET = 14, 10, 5
+# How thick the wall-to-wall of a flow's pipe is and its inside, and a line of feedback.
+PIPE, BORE, LINE = 10, 7, 1.6
 
 
 def theme(uid):
-    """A stored chart's own colors, the page's on white or on black by the viewer's theme, so it reads the same in a chat as on the page."""
+    """A stored chart's own colors, on white or on black by the viewer's theme."""
     light, dark, own = colors.css(), colors.css(dark=True), f".chart-{uid}"
     return (f"<style>{own} {{ {light} }} @media (prefers-color-scheme: dark) {{ {own} {{ {dark} }} }} "
             f"[data-mode=light] {own}, [data-theme=light] {own} {{ {light} }} "
             f"[data-mode=dark] {own}, [data-theme=dark] {own} {{ {dark} }}</style>")
 
 
-def keyed(nodes, boxes):
-    """What a chart's key names: the stock, the five meanings, the valve when the chart has one, another system, and
-    another system that adds to the stock or takes from it when the chart has one."""
-    moving = [f"link-{role}" for role in ("in", "out") if any(node["links"] and boxes[name] == role for name, node in nodes.items())]
-    return ["stock", *colors.ROLES, *[kind for kind in (*colors.GATE, "valve") if any(node["kind"] == kind for node in nodes.values())], "link", *moving]
+def keyed(drawing):
+    """What a chart's key names, and nothing the chart does not have: the stock, each color's meaning, each shape that needs a name."""
+    nodes, edges = network.parts(drawing)
+    boxes, arrows = colors.roles(nodes, edges)
+    worn = {colors.paint(role, drawing.get("keep", "low")) for role in [*(role for name, role in boxes.items() if nodes[name]["kind"] != "stock"), *arrows]}
+    some = [kind for kind in (*colors.GATE, "valve") if any(node["kind"] == kind for node in nodes.values())]
+    return ["stock", *(role for role in colors.ROLES if role in worn), *some, *(["link"] if any(node["links"] for node in nodes.values()) else [])]
 
 
 def key_html(drawing):
-    """The key above a chart on the page: each item a small drawing of its own, so the row wraps to the page's width."""
-    nodes, edges = network.parts(drawing)
-    hues = {role: f"var(--{role})" for role in colors.ROLES}
-    items = colors.legend(10 ** 6, 0, hues.get, "var(--soft)", keyed(nodes, colors.roles(nodes, edges)[0]), network.stock_name(drawing),
-                          drawing.get("keep", "low"), items=True)
+    """The key to a chart on the page: each item a small drawing of its own, so the row wraps to the page's width. It names
+    what moves on the page too, which a still chart does not have."""
+    moves = ["thing", "word"] if "loop" in keyed(drawing) else ["thing"]
+    items = colors.legend(0, 0, [*keyed(drawing), *moves], network.stock_name(drawing), drawing.get("keep", "low"), items=True)
     return '<div class="key">' + "".join(
-        f'<svg viewBox="{x} {y - 14} {wide - 10:.0f} 20" width="{(wide - 10) * 1.15:.0f}" height="23">{markup}</svg>'
-        for markup, x, y, wide in items) + "</div>"
+        f'<svg viewBox="-1 -12 {wide + 4} 24" width="{wide + 4}" height="24">{markup}</svg>' for markup, wide in items) + "</div>"
 
 
-def ring_mark(node, x, y):
-    """A feedback loop's number between its two arrows, so the ring they make is named in its middle."""
-    wide = len(node["turn"]) * 5.9 + 32
-    return (f'<g><rect x="{x - wide / 2:.1f}" y="{y - 10:.1f}" width="{wide:.1f}" height="20" rx="10" '
-            f'style="fill:var(--label);stroke:var(--loop);stroke-width:1.2"/>' + colors.mark("loop", x - wide / 2 + 12, y, "var(--loop)", r=7)
-            + f'<text x="{x - wide / 2 + 23:.1f}" y="{y + 3.6:.1f}" style="fill:var(--text);font-size:10px;font-weight:600">{node["turn"]}</text></g>')
+def words(x, y, lines, size, step, look):
+    """Lines of text from x, the first one's baseline at y."""
+    return [f'<text x="{x:.1f}" y="{y + i * step:.1f}" style="font-size:{size}px;{look}">{html.escape(line)}</text>' for i, line in enumerate(lines)]
 
 
-def pill_words(node, cx, cy, w, hue, other, first, second):
-    """A tool's mark at its round end and its words beside it. A docked one wears its mark where it meets its box."""
-    out, icon, lines = [], "link" if other else "help", node["label"].split("\n")
-    left, text = cx - w / 2, cx - w / 2 + rings.MARK_ROOM
-    if node.get("docked"):
-        right = node["side"] == "right"
-        joint = left + rings.TUCK if right else left + w - rings.TUCK
-        text = left + rings.MARK_ROOM if right else left + rings.END_ROOM
-        node["joint"] = (joint, cy, icon, hue)
-    else:
-        out.append(colors.mark(icon, left + 26, cy, hue, r=13))
-    top = cy - (len(lines) * 14 + 13) / 2 + 9
-    out.append(f'<text x="{text:.1f}" y="{top:.1f}" style="fill:{second};font-size:10.5px;font-weight:600;letter-spacing:.02em">{html.escape(node["tag"])}</text>')
-    for i, line in enumerate(lines):
-        style = f"fill:{first};font-size:12px;font-weight:600" if i == 0 else f"fill:{second};font-size:11px"
-        out.append(f'<text x="{text:.1f}" y="{top + 14.5 + i * 14:.1f}" style="{style}">{html.escape(line)}</text>')
+def arrowheads(uid):
+    """One head for each color, in the size of a flow and in that of feedback. Each starts where its line stops."""
+    made = []
+    for role in colors.ROLES:
+        for way, long in TIP.items():
+            high = long * (0.8 if way == "flow" else 0.55)
+            made.append(f'<marker id="{uid}-{way}-{role}" viewBox="0 {-high:.1f} {long} {2 * high:.1f}" refX="0.6" refY="0" markerWidth="{long}" '
+                        f'markerHeight="{2 * high:.1f}" markerUnits="userSpaceOnUse" orient="auto-start-reverse">'
+                        f'<path d="M0 {-high:.1f}L{long} 0L0 {high:.1f}z" style="fill:var(--{role})"/></marker>')
+    return "".join(made)
+
+
+def tank(cx, top, bottom, w, keep, hue):
+    """The tank of a stock and its level, filled as far as LEVEL says. The page's animation raises and lowers it."""
+    x, wide, floor, share = cx - w / 2 + INSET, w - 2 * INSET, bottom - INSET, colors.LEVEL[keep]
+    tall = (floor - top) * share
+    return (f'<rect class="tank" x="{x:.1f}" y="{top:.1f}" width="{wide:.1f}" height="{floor - top:.1f}" rx="{ROUND - INSET}" style="fill:{hue};fill-opacity:.07"/>'
+            f'<rect class="level" data-share="{share}" data-low="{floor:.1f}" x="{x:.1f}" y="{floor - tall:.1f}" width="{wide:.1f}" height="{tall:.1f}" '
+            f'rx="{min(ROUND - INSET, tall / 2):.1f}" style="fill:{hue};fill-opacity:.3"/>')
+
+
+def card_marks(card, node, x, y, width, tall, inline):
+    """A notification card: a strip in its box that leads to the page it names, where the page counts what waits."""
+    held = (f' class="row card-row" data-n="{card["id"]}" data-in="{html.escape(node["id"])}" data-card="{card["page"]}" role="link" tabindex="0"'
+            f' aria-label="{card["label"]}"' if inline else "")
+    middle, look = y + tall / 2, "fill:var(--text);font-weight:600"
+    return [f'<g{held}><rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="{ROW_ROUND}" style="fill:var(--text);fill-opacity:.06"/>',
+            colors.icon(card["page"], x + ROW_SIDE + 8, middle, 14, "var(--text)", 2),
+            *words(x + ROW_SIDE + 23, middle + 4.2, [card["label"]], WORD_SIZE, 0, look),
+            f'<text class="card-n" x="{x + width - ROW_SIDE - 1:.1f}" y="{middle + 4.2:.1f}" text-anchor="end" style="font-size:{WORD_SIZE}px;{look}"></text></g>']
+
+
+def row_marks(node, drawing, keep, inline):
+    """The missing loops drawn as rows inside a box."""
+    marks = []
+    for loop, x, y, width, tall in rows_of(node):
+        if loop["kind"] == "card":
+            marks += card_marks(loop, node, x, y, width, tall, inline)
+            continue
+        meaning = colors.paint(loop["role"], keep)
+        hue, missing = f"var(--{meaning})", loop["kind"] == "miss"
+        if inline:
+            to = loop["links"]
+            opens = f' data-{"open" if len(to) == 1 else "pick"}="{to[0] if len(to) == 1 else drawing["slug"]}" role="link" tabindex="0"' if to else ""
+            marks.append(f'<g class="row" data-n="{html.escape(loop["id"])}" data-in="{html.escape(node["id"])}" data-kind="{loop["kind"]}"{opens}>')
+        look = f"fill:var(--label);stroke:{hue};stroke-width:1.4;stroke-dasharray:5 4" if missing else f"fill:{hue};fill-opacity:.09"
+        marks.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="{ROW_ROUND}" style="{look}"/>')
+        marks.append(colors.mark("miss" if missing else "loop", x + ROW_SIDE + 8, y + 18, hue, r=8, hollow=missing))
+        marks += words(x + ROW_SIDE + 23, y + 21.8, [loop["tag"]], TAG_SIZE, 0, f"fill:{hue};font-weight:600")
+        if loop["links"]:
+            marks.append(colors.corner(x + width - 17, y + 18))
+        heading, said = row_lines(loop, width)
+        top = y + 10 + TAG_LINE + 10
+        marks += words(x + ROW_SIDE, top, heading, HEAD_SIZE - 1, HEAD_LINE, "fill:var(--text);font-weight:600")
+        marks += words(x + ROW_SIDE, top + HEAD_LINE * len(heading), said, WORD_SIZE, WORD_LINE, "fill:var(--soft)")
+        if inline:
+            marks.append("</g>")
+    return marks
+
+
+def look_of(node, role, hue):
+    """How the card of a box is drawn. Its shape and its surface say what kind of thing it is: a tank for the stock, a tinted
+    card for a feedback loop, a dashed outline for what is missing, a flat gray card for a tool, a plain card for the rest."""
+    kind = node["kind"]
+    if kind in ("miss", "nogate"):
+        return f"fill:var(--label);stroke:{hue};stroke-width:1.6;stroke-dasharray:6 4"
+    if kind == "gate":
+        return f"fill:var(--tint);stroke:{hue};stroke-width:1.8"
+    if kind == "stock":
+        return f"fill:var(--box);stroke:{hue};stroke-width:2.4"
+    if role == "loop":
+        return f"fill:var(--tint);stroke:{hue};stroke-opacity:.45;stroke-width:1.2"
+    return f'fill:var(--{"film" if role == "help" else "box"});stroke:var(--rim);stroke-width:1.2'
+
+
+def box_marks(node, role, keep, inline):
+    """One box: its card, what it is beside its mark, its heading and what it does."""
+    (cx, cy), (w, h), kind = center(node), box_size(node), node["kind"]
+    meaning = colors.paint(role, keep)
+    hue, x, y = f"var(--{meaning})", cx - w / 2, cy - h / 2
+    look = look_of(node, role, hue)
+    out = [colors.gate(cx, cy, w, h, look) if kind in colors.GATE else
+           f'<rect x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h}" rx="{ROUND}" style="{look}"/>']
+    if kind == "stock":
+        out.append(tank(cx, y + tank_top(node), y + (head_size(node)[1] if node.get("loops") else h), w, keep, hue))
+    left = x + SIDE + (colors.SLANT if kind in colors.GATE else 0)
+    right = cx + w / 2 - SIDE - (colors.SLANT if kind in colors.GATE else 0)
+    if node.get("docked") and node["side"] == "right":
+        left += rings.TUCK
+    elif node.get("docked"):
+        right -= rings.TUCK
+    icon = ("gate" if kind in colors.GATE else "stock" if kind == "stock" else meaning if meaning in ("good", "bad")
+            else "miss" if kind == "miss" else "help" if role == "help" else "loop")
+    middle = y + TOP + 7
+    out.append(colors.mark(icon, left + 9, middle, hue, hollow=kind in ("miss", "nogate")))
+    tag = html.escape(node["tag"])
+    if inline:
+        # The step number sits apart, so the page can renumber the steps when a hidden box leaves the line.
+        step, _, rest = node["tag"].rpartition(" · ") if node["tag"].startswith("Step ") else ("", "", node["tag"])
+        tag = f'<tspan class="st">{html.escape(step + " · " if step else "")}</tspan>{html.escape(rest)}'
+    out.append(f'<text x="{left + 25:.1f}" y="{middle + 3.9:.1f}" style="font-size:{TAG_SIZE}px;fill:{hue};font-weight:600">{tag}</text>')
+    if node["links"]:
+        out.append(colors.corner(right - 8, middle))
+    heading, said = lines_of(node)
+    top = y + TOP + TAG_LINE + 13
+    out += words(left, top, heading, HEAD_SIZE, HEAD_LINE, "fill:var(--text);font-weight:600")
+    out += words(left, top + 2 + HEAD_LINE * len(heading), said, WORD_SIZE, WORD_LINE, "fill:var(--soft)")
+    if kind == "stock":
+        foot = y + tank_top(node) - KEEP_LINE / 2 - 3
+        out.append(colors.icon(keep, left + 6, foot, 13, hue, 2.8))
+        out += words(left + 17, foot + 4, [node["keep"]], WORD_SIZE, 0, "fill:var(--text);font-weight:600")
     return out
 
 
 def draw(drawing, inline=False):
-    """One SVG for one drawing: black and white, with a hue only where SystemColorService.py gives it a meaning.
-    It is colored from CSS variables: a stored chart carries its own, and inline=True takes the page's and leaves its title to the page."""
+    """One SVG for one drawing, with a hue only where SystemColorService.py gives it a meaning. It is colored from CSS
+    variables: a stored chart carries its own, and inline=True takes the page's and leaves its title and its key to the page."""
     uid = drawing["slug"].replace("/", "-")
-    nodes, edges, width, floor, paths, steps = geometry(drawing)
+    nodes, edges, width, floor, paths, _ = geometry(drawing)
     boxes, arrows = colors.roles(nodes, edges)
-    kinds = box_kinds(nodes, boxes)
-    keep = drawing.get("keep", "low")
+    kinds, keep = box_kinds(nodes, boxes), drawing.get("keep", "low")
 
     def marked(names, *more):
         """The class that lets the page fade a box or an arrow of a kind the reader switched off."""
         found = list(more) + [f"t-{k}" for k in dict.fromkeys(k for name in names for k in kinds.get(name, []))]
         return f' class="{" ".join(found)}"' if inline and found else ""
-    text, soft, label = (f"var(--{k})" for k in ("text", "soft", "label"))
-    hues = {role: f"var(--{role})" for role in colors.ROLES}
-    key, key_h = colors.legend(width, PAD, hues.get, soft, keyed(nodes, boxes), network.stock_name(drawing), keep)
-    # The key is read first, under the title, and the chart starts below it. On the page the key sits above the chart in a
-    # row of its own (key_html), so it keeps the page's width when the chart closes up.
-    drop = 0 if inline else key_h + 6
-    height = floor + drop + 14
+    key, key_h = colors.legend(width, PAD, keyed(drawing), network.stock_name(drawing), keep)
+    drop = 0 if inline else 8
+    height = floor + drop + 14 + (0 if inline else key_h + 14)
     # On the page a chart is set in the page's own type; a stored chart names its own, since a chat gives it none.
-    font = "" if inline else "font-family:'SF Pro Text',system-ui,-apple-system,'Segoe UI',sans-serif;"
+    font = "" if inline else "font-family:Geist,Inter,'SF Pro Text',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
     own = "" if inline else f' class="chart-{uid}"'
     out = [f'<svg xmlns="http://www.w3.org/2000/svg"{own} viewBox="0 {HEAD * inline} {width} {height - HEAD * inline}" role="img" '
            f'aria-label="{html.escape(drawing["title"])}" style="{font}max-width:{width}px;width:100%;height:auto">']
     if not inline:
         out.append(theme(uid))
-    out.append("<defs>" + "".join(
-        f'<marker id="{uid}-{name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-        f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:{fill}"/></marker>'
-        for name, fill in hues.items())
-        # Every box is a card raised on a soft shadow; the shadow takes its strength from the theme.
-        + f'<filter id="{uid}-lift" x="-20%" y="-25%" width="140%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="5" '
-          f'style="flood-color:var(--shade)"/></filter>' + "</defs>")
-    if not inline:
-        out.append(f'<rect width="{width}" height="{height}" style="fill:{label}"/>')
-    if not inline:
-        out.append(f'<text x="{PAD}" y="27" style="fill:{text};font-size:15px;font-weight:700;letter-spacing:-.01em">'
-                   f'{html.escape(drawing["title"])}</text>')
+    out.append(f"<defs>{arrowheads(uid)}</defs>")
     if inline:
-        out.append(f'<g data-head="{HEAD}">')
+        out.append(f'<g data-head="{HEAD}" data-keep="{keep}">')
     else:
-        out.append(f'<g transform="translate(0 {TITLE_H + 6})">{key}</g><g transform="translate(0 {drop})">')
+        out.append(f'<rect width="{width}" height="{height}" style="fill:var(--label)"/>')
+        out += words(PAD, 34, [drawing["title"]], 19, 0, "fill:var(--text);font-weight:650;letter-spacing:-.01em")
+        base = floor + drop + 14
+        out.append(f'<path d="M{PAD} {base}L{width - PAD} {base}" style="stroke:var(--rim);stroke-width:1"/>'
+                   f'<g transform="translate(0 {base + 24})">{key}</g><g transform="translate(0 {drop})">')
 
-    def line_style(kind, hue):
-        if kind == "miss":
-            return f"fill:none;stroke:{hue};stroke-width:1.3;stroke-dasharray:4 4"
-        return f"fill:none;stroke:{hue};stroke-width:{2.4 if kind == 'flow' else 1.6}"
-
-    def corner(x, y, stroke):
-        return (f'<path d="M{x:.1f} {y + 7:.1f}L{x + 7:.1f} {y:.1f}M{x + 1.6:.1f} {y:.1f}L{x + 7:.1f} {y:.1f}L{x + 7:.1f} {y + 5.4:.1f}" '
-                f'style="fill:none;stroke:{stroke};stroke-width:1.2"/>')
-
-    def card_mark(card, x, y, width, tall):
-        """A notification card: a strip that leads to the page it names, where the page counts what waits."""
-        held = (f' class="row card-row" data-n="{card["id"]}" data-in="{html.escape(box_of[card["id"]])}" data-card="{card["page"]}" role="link" tabindex="0"'
-                f' aria-label="{card["label"]}"' if inline else "")
-        return [f'<g{held}><rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="8" style="fill:{text};fill-opacity:.07"/>',
-                colors.icon(card["page"], x + 15, y + tall / 2, 13, text, 2),
-                f'<text x="{x + 27:.1f}" y="{y + tall / 2 + 4:.1f}" style="fill:{text};font-size:11.5px;font-weight:600">{card["label"]}</text>',
-                f'<text class="card-n" x="{x + width - 10:.1f}" y="{y + tall / 2 + 4:.1f}" text-anchor="end" style="fill:{text};font-size:11.5px;font-weight:700"></text></g>']
-
-    def row_marks(node):
-        """The missing loops drawn as rows inside a box."""
-        marks = []
-        for loop, x, y, width, rh in rows_of(node):
-            if loop["kind"] == "card":
-                marks += card_mark(loop, x, y, width, rh)
-                continue
-            meaning = colors.paint(loop["role"], keep)
-            hue = hues[meaning]
-            held = f' data-n="{html.escape(loop["id"])}" data-in="{html.escape(node["id"])}"'
-            # A row sits flat inside its card, tinted with its color; a missing one is a dashed outline.
-            if loop["kind"] == "miss":
-                look = f"fill:none;stroke:{hue};stroke-width:1.2;stroke-dasharray:4 4"
-            elif loop["links"]:
-                look, hue = "fill:var(--system);fill-opacity:.09", "var(--system)"
-            else:
-                look = f"fill:{hue};fill-opacity:.09"
-            if inline and loop["links"]:
-                go = loop["links"][0] if len(loop["links"]) == 1 else drawing["slug"]
-                marks.append(f'<g class="row"{held} data-{"open" if len(loop["links"]) == 1 else "pick"}="{go}" role="link" tabindex="0">')
-            elif inline:
-                marks.append(f'<g class="row"{held}>')
-            marks.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{rh:.1f}" rx="11" style="{look}"/>')
-            sign = meaning if meaning in ("good", "bad") else "miss" if loop["kind"] == "miss" else "link" if loop["links"] else "loop"
-            marks.append(colors.mark(sign, x + 13, y + 12.5, hue, r=7.5, hollow=loop["kind"] == "miss"))
-            marks.append(f'<text x="{x + 25:.1f}" y="{y + 16:.1f}" style="fill:{soft};font-size:9.5px;font-weight:600;'
-                       f'letter-spacing:.02em">{html.escape(loop["tag"])}</text>')
-            if loop["links"] and sign != "link":
-                marks.append(corner(x + width - 15, y + 6, "var(--system)"))
-            for i, line in enumerate(loop["label"].split("\n")):
-                style = f"fill:{text};font-size:11.5px;font-weight:600" if i == 0 else f"fill:{soft};font-size:10.5px"
-                marks.append(f'<text x="{x + width / 2:.1f}" y="{y + 34 + i * 13.5:.1f}" text-anchor="middle" style="{style}">'
-                           f'{html.escape(line)}</text>')
-            if inline:
-                marks.append("</g>")
-        return marks
-
-    box_of = {f"card:{page}": box for page, box in drawing.get("cards", [])}
-    labels = []
+    labels, lines, pipes = [], [], []
     for at, (edge, role, path) in enumerate(zip(edges, arrows, paths)):
-        meaning = colors.paint(role, keep)
+        meaning, flow, ends = colors.paint(role, keep), edge["kind"] == "flow", (edge["from"], edge["to"])
+        hue = f"var(--{meaning})"
         # The half of a flow that runs into its valve is pipe, with no head; the half that leaves it carries the arrow.
-        head = "" if edge.get("pipe") else f' marker-end="url(#{uid}-{meaning})"'
-        ends = (edge["from"], edge["to"])
-        # The page's flow animation reads which boxes an arrow joins and whether it is a flow, feedback or a missing loop's.
+        head = "" if edge.get("pipe") else f' marker-end="url(#{uid}-{"flow" if flow else "info"}-{meaning})"'
+        # The page's animation reads which boxes an arrow joins and what goes along it.
         which = (f' data-e="{at}" data-from="{html.escape(ends[0])}" data-to="{html.escape(ends[1])}" data-way="{edge["kind"]}"'
-                 if inline else "")
-        out.append(f'<path{marked(ends)}{which} d="{path["d"]}" style="{line_style(edge["kind"], hues[meaning])}"{head}/>')
+                 + (f' data-no="{html.escape(edge["label"].removeprefix("No, "))}"' if edge.get("no") else "") if inline else "")
+        dash = ";stroke-dasharray:5 4" if edge["kind"] == "miss" else ""
+        wide = PIPE if flow else LINE
+        (pipes if flow else lines).append(f'<path{marked(ends)}{which} d="{path["d"]}" style="fill:none;stroke:{hue};stroke-width:{wide}{dash}"{head}/>')
+        if flow:
+            # A flow is a pipe that things move through, so it is two lines: its walls, and the space between them.
+            bore = f' class="bore" data-e="{at}"' if inline else ""
+            pipes.append(f'<path{bore} d="{path["d"]}" style="fill:none;stroke:var(--label);stroke-width:{BORE}"/>')
         if edge["label"]:
-            labels.append((*path["label"], edge["label"], text, ends, at))
+            labels.append((*path["label"], edge["label"], ends, at))
+    out += lines + pipes
 
     # A docked tool reaches in behind its box, so it is drawn first.
-    for node in sorted(nodes.values(), key=lambda n: not n.get("docked")):
-        cx, cy = center(node)
-        w, h = box_size(node)
-        kind = node["kind"]
-        meaning = colors.paint(boxes[node["id"]], keep)
-        which = f' data-n="{html.escape(node["id"])}"' if inline else ""
-        if kind == "valve":
-            out.append((f"<g{which}>" if inline else "") + colors.valve(cx, cy, hues[meaning], text) + ("</g>" if inline else ""))
-            continue
-        hue, first, second = hues[meaning], text, soft
-        # A box that is another system wears that color; its mark keeps the meaning of what it does here. One that adds to
-        # the stock or takes from it keeps the green or red of that, with the other system's color on a heavier edge.
-        other = bool(node["links"]) and kind not in ("stock", "miss")
-        moves = other and boxes[node["id"]] in ("in", "out")
-        # Every box is a plain card on a soft shadow; its color is in its mark. The stock is ringed in the color of what
-        # fills it, a missing loop is edged with a dashed line, and another system that moves the stock is ringed in that
-        # system's color.
-        look = f"fill:var(--box);filter:url(#{uid}-lift)"
-        if kind in colors.GATE:
-            look += f";stroke:{hue};stroke-width:2" + ";stroke-dasharray:5 4" * (kind == "nogate")
-        elif kind == "stock":
-            look += f";stroke:{hue};stroke-width:2.6"
-        elif kind == "miss":
-            look += f";stroke:{hue};stroke-width:1.4;stroke-dasharray:4 4"
-        elif moves:
-            look += ";stroke:var(--system);stroke-width:2.4"
-        elif node.get("pill"):
-            look += ";stroke:var(--help);stroke-width:1.4"
-        if other and not moves:
-            hue = "var(--system)"
+    for name, node in sorted(nodes.items(), key=lambda item: not item[1].get("docked")):
+        which = f' data-n="{html.escape(name)}" data-kind="{node["kind"]}"' if inline else ""
+        if node.get("docked"):
+            which += f' data-host="{html.escape(node["host"])}"' if inline else ""
+        if node["kind"] == "valve":
+            drawn = [colors.valve(*center(node), f"var(--{colors.paint(boxes[name], keep)})", "var(--text)")]
+        else:
+            drawn = box_marks(node, boxes[name], keep, inline)
         if node["links"] and inline:
             # A box for one system opens it; a box for several shows this system's own connections.
-            go = node["links"][0] if len(node["links"]) == 1 else drawing["slug"]
-            out.append(f'<g{marked([node["id"]], "go")}{which} data-{"open" if len(node["links"]) == 1 else "pick"}="{go}" role="link" tabindex="0">')
+            one = len(node["links"]) == 1
+            out.append(f'<g{marked([name], "go")}{which} data-{"open" if one else "pick"}="{node["links"][0] if one else drawing["slug"]}" role="link" tabindex="0">')
         elif inline:
-            out.append(f'<g{marked([node["id"]], "box")}{which}>')
-        out.append(colors.gate(cx, cy, w, h, look) if kind in colors.GATE else
-                   f'<rect x="{cx - w / 2:.1f}" y="{cy - h / 2:.1f}" width="{w}" height="{h}" rx="{min(h / 2, head_size(node)[1] / 2 + 6, ROUND):.1f}" style="{look}"/>' if node.get("pill") else
-                   f'<rect x="{cx - w / 2:.1f}" y="{cy - h / 2:.1f}" width="{w}" height="{h}" rx="14" style="{look}"/>')
-        if kind in colors.GATE:
-            # The words keep to the width of its long sides.
-            w -= 2 * colors.SLANT
-        if node.get("pill"):
-            words = pill_words(node, cx, cy - h / 2 + words_at(node), w, hue, other, first, second)
-            out += ['<g class="mid">', *words, "</g>"] if inline else words
-            if inline:
-                out.append("</g>")
-            out += row_marks(node)
-            continue
-        # The box names what it is beside its mark: a check when it helps the goal, an x when it works against it, else
-        # the icon of its kind, as on the key. Another system that does neither carries the arrow of a link.
-        mx, my = cx - w / 2 + 18, cy - h / 2 + 15
-        flows = kind != "stock" and meaning in ("good", "bad")
-        icon = ("gate" if kind in colors.GATE else meaning if flows else "stock" if kind == "stock" else "link" if other
-                else "miss" if kind == "miss" else "help" if boxes[node["id"]] == "help" else "loop")
-        out.append(colors.mark(icon, mx, my, hue, hollow=kind in ("miss", "nogate")))
-        tag = html.escape(node["tag"])
-        if inline:
-            # The step number sits apart, so the page can renumber the steps when a hidden box leaves the line.
-            step, _, rest = node["tag"].rpartition(" · ") if node["tag"].startswith("Step ") else ("", "", node["tag"])
-            tag = f'<tspan class="st">{html.escape(step + " · " if step else "")}</tspan>{html.escape(rest)}'
-        out.append(f'<text x="{cx - w / 2 + 32:.1f}" y="{cy - h / 2 + 18.6:.1f}" style="fill:{second};font-size:10.5px;font-weight:600;'
-                   f'letter-spacing:.02em">{tag}</text>')
-        if node["links"] and icon != "link":
-            out.append(corner(cx + w / 2 - 16, cy - h / 2 + 7, "var(--system)" if other else first))
-        lines = node["label"].split("\n")
-        hy = cy - h / 2 + words_at(node)
-        # Words in the middle of a box that opens for the loops beside it move with its middle on the page.
-        if inline:
-            out.append('<g class="mid">')
-        top = hy - (len(lines) - 1) * 7.5 + 4 + TAG_H / 2
-        for i, line in enumerate(lines):
-            style = f"fill:{first};font-size:12px;font-weight:600" if i == 0 else f"fill:{second};font-size:11px"
-            out.append(f'<text x="{cx:.1f}" y="{top + i * 15:.1f}" text-anchor="middle" style="{style}">{html.escape(line)}</text>')
+            out.append(f'<g{marked([name], "box")}{which}>')
+        out += drawn
         if inline:
             out.append("</g>")
-        if node.get("host"):
-            out.append(ring_mark(node, cx - w / 2 - nodes[node["host"]]["gap"] / 2, cy - h / 2 + head_size(node)[1] / 2))
-        if inline:
-            out.append("</g>")
-        out += row_marks(node)
+        out += row_marks(node, drawing, keep, inline)
 
-    for node in nodes.values():
-        # The mark where a docked tool meets its box lies over both.
-        if node.get("joint"):
-            x, y, icon, hue = node["joint"]
-            if inline:
-                out.append(f'<g{marked([node["id"]])} data-n="{html.escape(node["id"])}">')
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="12" style="fill:var(--label);stroke:var(--help);stroke-width:1.4"/>' + colors.mark(icon, x, y, hue, r=11))
-            if inline:
-                out.append("</g>")
-
-    for lx, ly, words, fill, ends, at in labels:
-        w = len(words) * 5.7 + 12
+    for x, y, said, ends, at in labels:
+        w = len(said) * 6.1 + 10
         if inline:
             out.append(f'<g{marked(ends, "lbl")} data-l="{at}">')
-        out.append(f'<rect x="{lx - w / 2:.1f}" y="{ly - 9:.1f}" width="{w:.1f}" height="17" rx="8.5" style="fill:{label}"/>')
-        out.append(f'<text x="{lx:.1f}" y="{ly + 3.5:.1f}" text-anchor="middle" style="fill:{fill};font-size:10.5px">{html.escape(words)}</text>')
+        out.append(f'<rect x="{x - w / 2:.1f}" y="{y - 9:.1f}" width="{w:.1f}" height="18" rx="6" style="fill:var(--label)"/>'
+                   f'<text x="{x:.1f}" y="{y + 4:.1f}" text-anchor="middle" style="font-size:{LABEL_SIZE}px;fill:var(--text);font-weight:500">{html.escape(said)}</text>')
         if inline:
             out.append("</g>")
 

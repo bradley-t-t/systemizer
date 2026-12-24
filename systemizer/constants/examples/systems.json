@@ -124,7 +124,7 @@
           ["gone", "Retired Lessons\nThe weakest line goes when\na better one arrives.", 2, 0],
           ["proof", "Evidence Rule\nA line with no evidence\nfrom a real run is refused.", 0, 1, "gate"],
           ["read", "Read First\nEvery run reads the whole\nfile before it starts.", 1, 1, "check"],
-          ["script", "Turned Into a Check\nA lesson seen twice becomes a script,\nso it no longer relies on memory.", 2, 1, "check"],
+          ["script", "Turned Into a Check\nA lesson seen twice becomes a script,\nso it no longer relies on memory.", 2, 1],
           ["stale", "Old Lessons\nNo one rereads old lines, so a run\nfollows advice that is no longer true.", 3, 0, "miss"]
         ],
         "edges": [
@@ -133,10 +133,34 @@
           ["proof", "run>list", "Refuses", "info"],
           ["read", "run", "Is read first", "info"],
           ["list", "read", "Is loaded", "info"],
-          ["script", "list", "Replaces", "info"],
+          ["list", "script", "Is scripted"],
           ["stale", "list", "Not reviewed", "miss"]
         ]
-      }
+      },
+      "prior": [
+        {
+          "until": "2026-12-24",
+          "why": "A lesson now leaves the list once a script checks it, because the list kept both, so a run no longer spends room on what a script already stops.",
+          "nodes": [
+            ["run", "An Agent Run\nIt ends by saying what\nthe next run should know.", 0, 0],
+            ["list", "Lessons\nThe file holds at\nmost 20 lines.", 1, 0, "stock"],
+            ["gone", "Retired Lessons\nThe weakest line goes when\na better one arrives.", 2, 0],
+            ["proof", "Evidence Rule\nA line with no evidence\nfrom a real run is refused.", 0, 1, "gate"],
+            ["read", "Read First\nEvery run reads the whole\nfile before it starts.", 1, 1, "check"],
+            ["script", "Turned Into a Check\nA lesson seen twice becomes a script,\nso it no longer relies on memory.", 2, 1, "check"],
+            ["stale", "Old Lessons\nNo one rereads old lines, so a run\nfollows advice that is no longer true.", 3, 0, "miss"]
+          ],
+          "edges": [
+            ["run", "list", "Adds a line"],
+            ["list", "gone", "Is replaced"],
+            ["proof", "run>list", "Refuses", "info"],
+            ["read", "run", "Is read first", "info"],
+            ["list", "read", "Is loaded", "info"],
+            ["script", "list", "Replaces", "info"],
+            ["stale", "list", "Not reviewed", "miss"]
+          ]
+        }
+      ]
     }
   ]
 }

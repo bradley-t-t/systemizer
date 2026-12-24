@@ -6,8 +6,9 @@ from systemizer.services.charts import SystemArrowService as arrow_layout
 from systemizer.services.charts import SystemColorService as colors
 from systemizer.services.charts import SystemLineService as line_layout
 from systemizer.services.charts import SystemNetworkService as network
+from systemizer.services.charts import SystemPlaceService as place_layout
 from systemizer.services.charts import SystemRingService as rings
-from systemizer.services.charts.SystemBoxService import KINDS, PAD, TITLE_H, box_kinds, box_size, center, fold, head_size, prune, ring_boxes, rows_of, words_at
+from systemizer.services.charts.SystemBoxService import KINDS, PAD, TITLE_H, box_kinds, box_size, center, fold, head_size, prune, ring_boxes, rows_of
 from systemizer.services.charts.SystemGridService import grid
 from systemizer.services.charts.SystemOverlapService import overlaps
 
@@ -41,16 +42,21 @@ def apart_from_groups(nodes, edges):
 LAID = {}
 # How each whole chart came to be laid out, so a mix of switches keeps that way and its boxes move least.
 WAYS = {}
+# The column and row of each box, for a chart that is not one line (SystemPlaceService.py).
+PLACED = {}
 
 
 def geometry(drawing, hide=frozenset()):
     """The chart laid out (`laid_out`), once for each chart and mix of hidden kinds however often it is asked for."""
-    chart = json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", [])])
+    chart = chart_key(drawing)
     key = chart, frozenset(hide)
     if hide and chart not in WAYS:
         geometry(drawing)
     if key not in LAID:
         *LAID[key], way = laid_out(drawing, hide, WAYS.get(chart))
+        _, edges, _, _, paths, _ = LAID[key]
+        for edge, path in zip(edges, paths):
+            path["d"] = arrow_layout.headed(edge, path)
         WAYS.setdefault(chart, way)
     return LAID[key]
 
@@ -67,13 +73,27 @@ def lay_out(work):
     return LAID, WAYS
 
 
+def chart_key(drawing):
+    return json.dumps([drawing["nodes"], drawing["edges"], drawing.get("keep", "low"), drawing.get("cards", [])])
+
+
+def placed(drawing, free, main, nodes):
+    """The column and row of each box of a chart that is no single line, found once for the whole chart, so its boxes keep
+    their places as the reader's switches hide some."""
+    key = chart_key(drawing)
+    if key not in PLACED:
+        docked = {node["host"] for node in nodes.values() if node.get("docked")}
+        beside = {name: [node for node in nodes.values() if node.get("host") == name and not node.get("docked")] for name in free}
+        wide = {name: tuple(int(bool(side)) for side in reversed(rings.parted(free[name], beside[name], name in docked))) for name in free}
+        PLACED[key] = place_layout.spots(free, main, wide)
+    return PLACED[key]
+
+
 def laid_out(drawing, hide, first=None):
     """(boxes, arrows, width, floor, paths, steps, way): the chart laid out as a line when its flows make one (SystemLineService.py),
-    otherwise on the grid its entry gives. Each path is its SVG `d`, its label point and points along it.
+    otherwise on a grid (SystemPlaceService.py). Each path is its SVG `d`, its label point and points along it.
     `first` is the way to try before the others, and `way` the one taken."""
     nodes, edges = network.parts(drawing)
-    for node in nodes.values():
-        node["label"] = rings.folded(node["label"])
     nodes, edges = fold(nodes, rings.close(nodes, edges), colors.roles(nodes, edges)[0])
     # A notification card is a row at the foot of its box, under any missing loops there.
     for page, box in drawing.get("cards", []):
@@ -84,8 +104,6 @@ def laid_out(drawing, hide, first=None):
     if hide:
         for node in nodes.values():
             if node.get("loops"):
-                # It keeps its width, so the rows left keep theirs; only its height closes up.
-                node["wide"] = box_size(node)[0]
                 if node["kind"] in colors.GATE:
                     node["tall"] = box_size(node)[1]
                 node["loops"] = prune(node["loops"], hide)
@@ -100,13 +118,18 @@ def laid_out(drawing, hide, first=None):
         if node["kind"] in colors.GATE:
             node["tag"] = "A Gate" if node["kind"] == "gate" else "A Missing Gate"
             continue
+        if boxes[name] == "stock":
+            node["keep"] = kept
         node["tag"] = ((f"Step {steps[name]} · " if name in steps else "") + colors.BOX[boxes[name]]
-                       + (f": {kept}" if boxes[name] == "stock" else "") + (f' · {node["says"]}' if node.get("docked") else ""))
+                       + (f' · {node["says"]}' if node.get("docked") else ""))
         if boxes[name] == "loop":
-            # A loop beside its box wears its number inside the ring its arrows make; any other says it in its heading.
-            node["turn"] = f"Loop {next(turn)}"
-            if not node.get("host"):
-                node["tag"] = node["tag"].replace(colors.BOX["loop"], f'{node["turn"]} · {colors.BOX["loop"]}')
+            node["tag"] = node["tag"].replace(colors.BOX["loop"], f'Loop {next(turn)} · {colors.BOX["loop"]}')
+    if not steps:
+        # A chart with a valve keeps the grid its entry gives, since a valve stands between two places on it.
+        valves = any(node["kind"] == "valve" for node in nodes.values())
+        tries = [{name: (node["c"], node["r"]) for name, node in free.items()}] if valves else placed(drawing, free, main, nodes)
+        for name, node in free.items():
+            node["spots"] = [found[name] for found in tries]
     # Every box keeps its words; the page slides a box whose rows a switch hides, and its rows, to their new places.
     if hide:
         gone = {name for name, held in box_kinds(nodes, boxes).items() if hide & set(held)}
@@ -134,15 +157,8 @@ def laid_out(drawing, hide, first=None):
         return (nodes, edges, *laid, {}, way)
     # On the grid, the columns and rows left with no box close up, unless that sends an arrow through a box or a label
     # onto one: then only the rows close, or only the columns, or neither.
-    where = {name: (node["c"], node["r"]) for name, node in free.items()}
-    for axes in (("c", "r"), ("r",), ("c",), ()):
-        for name, node in free.items():
-            node["c"], node["r"] = where[name]
-        for axis in axes:
-            at = {v: i for i, v in enumerate(sorted({node[axis] for node in free.values()}))}
-            for node in free.values():
-                node[axis] = at[node[axis]]
-        width, floor, paths, way = grid(free, main, held, first)
+    for close in ("cr", "r", "c", ""):
+        width, floor, paths, way = grid(free, main, held, first, close)
         if not overlaps(nodes, edges, paths):
             break
     return nodes, edges, width, floor, paths, {}, way
@@ -170,7 +186,6 @@ def views(drawing):
     place = {edge_key(e): i for i, e in enumerate(geometry(drawing)[1])}
     whole = {name: box_size(node)[1] for name, node in geometry(drawing)[0].items()}
     whole.update({loop["id"]: height for node in geometry(drawing)[0].values() for loop, _, _, _, height in rows_of(node)})
-    middle = {name: words_at(node) for name, node in geometry(drawing)[0].items()}
     found = {}
     for size in range(len(have) + 1):
         for hide in itertools.combinations(have, size):
@@ -185,7 +200,6 @@ def views(drawing):
                          for name, node in laid.items()},
                       **{loop["id"]: [round(x, 1), round(y, 1)] for loop, x, y, _, _ in rows}},
                 "h": {name: round(h, 1) for name, h in tall.items() if abs(h - whole[name]) > 0.5},
-                "m": {name: round(words_at(node) - middle[name], 1) for name, node in laid.items() if abs(words_at(node) - middle[name]) > 0.5},
                 "e": {place[edge_key(e)]: [path["d"], round(path["label"][0], 1), round(path["label"][1], 1)]
                       for e, path in zip(ways, paths)},
                 "s": steps}
