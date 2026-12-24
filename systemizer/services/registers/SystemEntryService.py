@@ -54,7 +54,7 @@ def mark(system):
 
 def drawings_of(system):
     """(file path relative to drawings/, drawing) for the current drawing and each prior one."""
-    now = dict(system["now"], slug=system["slug"], title=system["name"], keep=system.get("keep", "low"))
+    now = dict(system["now"], slug=system["slug"], title=system["name"], keep=system.get("keep", "low"), **({"ask_first": system["ask_first"]} if system.get("ask_first") else {}))
     yield f'{system["slug"]}.svg', now
     seen = {}
     for prior in system.get("prior", []):
@@ -82,8 +82,5 @@ def stored():
 
 def public_charts():
     """The charts the repository's own register gives, by file path."""
-    was, register.AT["private"] = register.AT["private"], False
-    try:
+    with register.public_only():
         return dict(stored())
-    finally:
-        register.AT["private"] = was

@@ -24,6 +24,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install .
       - run: systemizer door --at systemizer/constants/examples
+      - run: python -m unittest discover systemizer/services/hints/__tests__
       - run: python -m unittest discover systemizer/services/notices/__tests__
       - run: python -m unittest discover systemizer/services/registers/__tests__
       - run: python -m unittest discover systemizer/services/setups/__tests__

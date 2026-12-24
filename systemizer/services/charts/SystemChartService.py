@@ -70,9 +70,10 @@ def tank(cx, top, bottom, w, keep, hue):
 
 
 def card_marks(card, node, x, y, width, tall, inline):
-    """A notification card: a strip in its box that leads to the page it names, where the page counts what waits."""
-    held = (f' class="row card-row" data-n="{card["id"]}" data-in="{html.escape(node["id"])}" data-card="{card["page"]}" role="link" tabindex="0"'
-            f' aria-label="{card["label"]}"' if inline else "")
+    """A notification card: a strip in its box that leads to the page it names, where the page counts what waits. An approval
+    gate is the same strip with a lock, and leads nowhere."""
+    leads = f' data-card="{card["page"]}" role="link" tabindex="0" aria-label="{card["label"]}"' if card["page"] != "ask" else " data-ask"
+    held = (f' class="row{" card-row" if card["page"] != "ask" else ""}" data-n="{html.escape(card["id"])}" data-in="{html.escape(node["id"])}"{leads}' if inline else "")
     middle, look = y + tall / 2, "fill:var(--text);font-weight:600"
     return [f'<g{held}><rect x="{x:.1f}" y="{y:.1f}" width="{width:.1f}" height="{tall:.1f}" rx="{ROW_ROUND}" style="fill:var(--text);fill-opacity:.06"/>',
             colors.icon(card["page"], x + ROW_SIDE + 8, middle, 14, "var(--text)", 2),

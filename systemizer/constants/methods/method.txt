@@ -48,7 +48,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 
 ## The register
 
-`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `notices` may name the folder that alerts and approvals are kept in, and `index` the Claude artifact the index is published as. Each system has:
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. Each system has:
 
 - `slug`, `name`, `project` (one of those in `categories`) and `goal`.
 - `stock`: one to three sentences that define the stock box.
@@ -56,6 +56,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 - `files`: where the system lives. A path starts at the top of the repository, or at `~/` or `/`. A folder ends in `/`. A path that a run writes ends in ` (made by a run)`. Something no path can name starts with `other:`.
 - `checked`: the day a reader who did not make the last edit compared the chart with the files. A new entry carries the day it was drawn.
 - `now`: the chart. `prior`: up to 3 earlier charts, newest first, each with `until` (a date, or a date and time where two share a day) and `why`.
+- `ask_first`: the approval gates the owner put on it (see Approval gates), a list of `[box, words]`. The box is a box's id, or `system` for all of it, and the words are the owner's own.
 - `apart`: at most 2 pairs of `[slug, why]`, for systems whose files name each other without working together.
 
 Each system manages one stock that no other entry manages. A system with a stock already held is folded into that entry.
@@ -115,6 +116,54 @@ A system that needs an answer from the owner has a notification card on its char
 
 `systemizer connector` holds the tools for all of this.
 
+## Approval gates
+
+The owner can have a gate put on a system, or on one box of it, so that nobody changes it without asking. It is not the `gate` box on a chart, which is part of how a system works. An approval gate is about changing the system itself. The chart shows it as a row with a lock: "Ask Before Any Change" on the stock for a whole system, "Ask Before Changing" on one box.
+
+- **Look before you change anything.** Read the system's `ask_first`, with `read_system` or in its entry. No gate means no question: go ahead by the rules below. A gate means ask, for a change of any size and whoever thought of it.
+- **What counts as a change:** its files, its schedule, its boxes and arrows, joining it to another system, and removing it. A gate on one box covers what that box does. Words made clearer, and a chart brought in line with what the system already does, need no yes.
+- **Put one on** with `add_gate` when the owner says something like "ask me before you change my backup". Give their words exactly. With no part named, it covers the whole system. Never put one on because you think it wise.
+- **Ask** in the session when the owner is there. When not, call `ask_approval` with the system's slug: a gate lets a system ask with no notification card. Do nothing behind the gate until the answer is yes, then give that approval's id, or the owner's words, to `start_change`. A no is final until the owner brings it up again.
+- **Take one off** with `remove_gate` only when the owner asks for that, in their words. A yes to one change is not a yes to the next, and never takes the gate off. Do it in a pull request of its own. An agent never removes a gate, moves what it covers elsewhere or renames its box to get a change through. A run with no owner in it cannot remove one at all.
+
+`ungated`, at the door, refuses a pull request that changes what is behind a gate with no yes on record, or takes one off without the owner's word or together with another change. It sees the register and the files in the repository. For anything else, such as a schedule on a computer, the rule above is all there is.
+
+## Streamline
+
+Systems gather overlap and dead parts, and nobody notices, because each one still works. This finds both and settles them with no work for the owner. It asks only at an approval gate.
+
+**A script finds hints.** `systemizer hints` lists them and changes nothing. A hint is a fact that means the same in any setup. It says where to look and never what to do:
+
+- `goal`: two systems describe much the same goal and stock.
+- `step`: two boxes read as one step, in two systems or in one.
+- `files`: two systems run on mostly the same files. A file three systems name is one they all stand on, and does not count.
+- `copy`: two files hold the same run of 12 lines or more.
+- `idle`: a feedback loop whose entry never says what it corrects.
+- `size`: a chart far bigger than the rest.
+- `goals`: a system was added or removed, so every goal has to be read side by side. Only a reader can tell that "unpaid invoices" and "late client payments" are one job.
+
+**An agent answers each one** with `answer_hint`, after reading the real files behind it:
+
+- `keep`: leave it as it is, with the reason and the files read. This is the answer when nothing is wrong and when you are not sure.
+- `fix`: a change is being made for it. It counts only while that change is being proved.
+- `ask`: an approval gate stands in the way and the owner has been asked.
+
+An answer holds until the facts under the hint change. Then the hint comes back.
+
+**A change can always be put back.** This holds for every change that joins, cuts or simplifies systems, large or small:
+
+1. Look for approval gates, and for anything else that is changing or watching the system now. One change at a time for each system: with two at once, nobody can tell which one broke it.
+2. Write down every result the systems give today, each as something you can look at. Fewer parts are fine. Fewer results are not.
+3. Call `start_change`. It copies the files you name and the systems' entries to a folder outside the repository before you touch them. Anything that is not a file, such as a schedule, you put back by your own words in `undo`. What cannot be put back is not changed.
+4. Make the change, bring the entry and chart in line as Change says, and call `seal_change`.
+5. **Joining two systems:** give one of them all that both did, then switch the other off and leave it whole and ready. Its files and its entry go only once the change has held.
+6. Look at every result after the system has run. When one is gone or worse, call `undo_change` at once. It puts the files back, never over somebody's later work, and records why, so the same thing is not tried again.
+7. Once its days are over, 7 unless you say otherwise, and every result was seen, call `hold_change`. Then remove what was replaced, as Delete says. The copies stay.
+
+**What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. A schedule can run the same prompt with nobody there. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered.
+
+**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, and the gates taken off. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+
 ## Understand
 
 Read the entry and its files, and show its chart. Say the stock, the goal, the systems it connects to, the loops it has and the loops it lacks. Change nothing. When the files disagree with the chart, say so.
@@ -125,15 +174,15 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 
 ## Create
 
-1. Look for a system with the same stock. If one has it, this is a Change to that system.
+1. Run `systemizer list` and read every goal, not only the names: look for a system with the same stock, or one that does this job in other words. If one has it, this is a Change to that system.
 2. Design against the ten tests before writing code: the stock, the goal, the count, each loop, the door, the cap, the judge and the watcher. Say the design in words. When the design asked for fails a test, say which, give the better one and what it costs.
 3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact. Without the owner there to ask, ask through an `approvals` card.
 4. Build it, then prove its count on a real run, and look at the result from outside the system: what a person would see when it worked.
-5. Add its entry, dated today, and go to After every edit.
+5. Add its entry, dated today. Answer the `goals` hint a new system opens, and any other it brings in. Go to After every edit.
 
 ## Change
 
-1. Show the chart as it is, and say in words what the change will do.
+1. Show the chart as it is, and say in words what the change will do. Look for approval gates and do what Approval gates says. When the change joins, cuts or simplifies, or the system has a gate, call `start_change` first and follow Streamline.
 2. Make the change everywhere the system lives.
 3. When what the system does changed, copy `now` to the front of `prior` with `until` and `why`, then edit `now`. Keep 3. Write `why` as "did this, because of this, so it means this", in at most two sentences and 200 characters, about the system and never about the chart. It holds the words "because" and "so", and names no file, ticket or commit. New wording, a moved box or a feedback arrow corrected to a flow between the same two boxes adds no prior; reword the same box in the newest prior too.
 4. Bring `goal`, `stock`, `files` and the links up to date.
@@ -141,7 +190,7 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 
 ## Delete
 
-1. Find everything that runs the system or reads from it: schedules, hooks, skills, and any chart with a box for it.
+1. Look for approval gates, as for a Change. Find everything that runs the system or reads from it: schedules, hooks, skills, and any chart with a box for it. Call `start_change` before removing anything.
 2. Remove it on every machine, its source and setup files included, and remove or repoint what depended on it.
 3. Remove its entry, and take its box out of every other chart as a Change to that system. Go to After every edit.
 
@@ -165,8 +214,11 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone.
 - `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
+- `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits. A new `checked` date alone is not an edit.
+- `unproven`: a change whose days are over and that nobody has held or undone.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
+- `ungated`, at the door: something behind an approval gate changed with no yes on record, or a gate taken off without the owner's word.
 - `unrecorded`, at the door: a system that works differently with no new prior, or a box reworded in `now` and not in the newest prior.
 
 A setup may add counts of its own in `ExtensionService.py` in the systems folder.

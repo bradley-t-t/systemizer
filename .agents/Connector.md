@@ -1,6 +1,6 @@
 # Connector
 
-Read the register and check its charts with `systemizer connector`, put an alert or an approval request in front of the owner, and act on the answer. Raise an **alert** for a problem only the owner can settle, and an **approval** for something to do only after a yes. `systemizer method` says when each is right.
+Read the register and check its charts with `systemizer connector`, put an alert or an approval request in front of the owner, act on the answer, and change systems in a way that can be put back. Raise an **alert** for a problem only the owner can settle, and an **approval** for something to do only after a yes. `systemizer method` says when each is right.
 
 ## Connect an agent
 
@@ -47,6 +47,41 @@ Call `list_systems` for the names and goals, `read_system` before changing anyth
 
 3. At the start of the next run, call `read_answers` and do what each one says. Then call `finish` with its `page`, `id`, `asked` and `answer`. To withdraw an item that no longer matters, call `finish` without `answer`.
 
+## Change a system safely
+
+The method's Streamline and Approval gates sections say when to use each of these. `systemizer connector` with a tool's name and no arguments says what it needs.
+
+| Tool | What it does |
+| --- | --- |
+| `list_hints` | Gives the hints with no answer, the questions waiting on the owner and the changes being proved |
+| `answer_hint` | Records `keep`, `fix` or `ask` for one hint, with the reason and the files read |
+| `start_change` | Copies the files a change will touch and records the results it has to keep |
+| `seal_change` | Marks the change as made, so later edits by others can be told apart |
+| `hold_change` | Ends the proof, once its days are over, with what was seen for each result |
+| `undo_change` | Puts the files back, and gives the old entries and the words for the rest |
+| `add_gate`, `remove_gate` | Puts an approval gate on a system or one box, or takes it off, in the owner's words |
+
+A change from start to end:
+
+```bash
+systemizer connector start_change '{
+  "id": "one-nightly-copy",
+  "systems": ["nightly-backup", "photo-backup"],
+  "does": "The nightly copy also takes the photos, and the photo copy is switched off.",
+  "results": ["Every changed file has a copy by morning", "Every new photo has a copy by morning"],
+  "files": ["jobs/nightly-copy.sh", "jobs/photo-copy.sh"],
+  "undo": "Put back the line for photo-copy.sh in the crontab: 0 3 * * * jobs/photo-copy.sh"
+}'
+# make the change, then:
+systemizer connector seal_change '{"id": "one-nightly-copy"}'
+# after 7 days, with both results seen:
+systemizer connector hold_change '{"id": "one-nightly-copy", "saw": ["412 of 412 files copied on the 9th", "38 new photos copied on the 9th"]}'
+# or, the moment one is gone:
+systemizer connector undo_change '{"id": "one-nightly-copy", "why": "Photos taken after midnight were missed."}'
+```
+
+A system with an approval gate can call `ask_approval` with no card. After the yes, give its id to `start_change` as `approval`. When the index is an artifact, the connector cannot read the answer itself, so read it there first.
+
 ## Choose where items are kept
 
 - **On one computer.** Run `systemizer serve`. It shows the index at `http://127.0.0.1:8787` to that computer only, and new items appear within a few seconds. Name another port with `systemizer serve <port>`. Items are files in `systems/notices/`, which Git ignores. To keep them elsewhere, name a folder in `systems.json`: `"notices": "~/.config/notices"`. The disk must have file locks: on one that reports it has none, every write is refused, and a network disk that locks for each computer alone protects only the agents on one computer.
@@ -68,6 +103,7 @@ Use these fields in a job that writes an artifact's store itself. The id is the 
 
 ## Change the connector
 
+- Never offer a tool that takes an approval gate off without the owner's words, or one that deletes a kept copy.
 - Never offer a tool that answers an item, and never let the page read an item as markup.
 - Add to the fields above and never rename one: jobs outside this repository read them.
 - Change an item only inside `held()`, and `systems.json` only inside `locked()` on it, with every read the change rests on inside too. Both locks are the system's own, so one ends when its holder dies.

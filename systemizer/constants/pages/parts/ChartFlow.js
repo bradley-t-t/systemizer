@@ -15,7 +15,7 @@ const drawn = (tag, attrs) => { const e = document.createElementNS(SVG, tag); Ob
 function systemOf(svg) {
   const old = lived.get(svg); if (old) return old;
   // A notification card does nothing of its own in the system, so it is left out and stays still.
-  const groups = all('[data-n]:not([data-card])', svg), paths = new Map(all('[data-from]', svg).map(p => [p.dataset.e, p]));
+  const groups = all('[data-n]:not([data-card], [data-ask])', svg), paths = new Map(all('[data-from]', svg).map(p => [p.dataset.e, p]));
   const arrows = [...paths].map(([e, { dataset: d }]) => ({ e, from: d.from, to: d.to, way: d.way, no: d.no }));
   const boxes = groups.map(({ dataset: d }) => ({ id: d.n, kind: d.kind, host: d.host, within: d.in }));
   const model = flowModel({ boxes, arrows, keep: svg.querySelector('[data-keep]').dataset.keep });

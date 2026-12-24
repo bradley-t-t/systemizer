@@ -2,6 +2,7 @@
 
 Paths in the register start at the repository that holds the folder. A register that others can read names a private folder in
 `private`, and the entries, links and charts kept there never reach the repository."""
+import contextlib
 import copy
 import functools
 import json
@@ -22,6 +23,17 @@ GIT_SECONDS, FETCH_SECONDS = 20, 10
 def use(folder, private=True):
     AT.update(home=pathlib.Path(folder).expanduser().resolve(), private=private)
     held.cache_clear()
+    top_of.cache_clear()
+
+
+@contextlib.contextmanager
+def public_only():
+    """Reads the repository's own part alone while it lasts, as a pull request does."""
+    was, AT["private"] = AT["private"], False
+    try:
+        yield
+    finally:
+        AT["private"] = was
 
 
 def home():
@@ -39,8 +51,13 @@ def git_out(*args, at=None, timeout=GIT_SECONDS):
 
 def repo():
     """The top of the repository that holds the systems folder, or the folder's parent when it is in none."""
-    top = git_out("rev-parse", "--show-toplevel")
-    return pathlib.Path(top.strip()).resolve() if top else home().parent
+    return top_of(home())
+
+
+@functools.lru_cache(maxsize=None)
+def top_of(folder):
+    top = git_out("rev-parse", "--show-toplevel", at=folder)
+    return pathlib.Path(top.strip()).resolve() if top else folder.parent
 
 
 def identity(item, field):

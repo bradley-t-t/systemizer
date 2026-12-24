@@ -61,8 +61,9 @@ def cards_of(system):
 
 
 def with_card(slug, page):
-    """The slug, once its system has a card that leads to this page."""
-    if page not in cards_of(system_of(slug)):
+    """The slug, once its system has a card that leads to this page. An approval gate leads to Approvals as a card does."""
+    system = system_of(slug)
+    if page not in cards_of(system) and not (page == "approvals" and system.get("ask_first")):
         raise Refused(f"{slug} has no {page} card on its chart. Put one on the box that raises the item with install_card, then try again.")
     return slug
 

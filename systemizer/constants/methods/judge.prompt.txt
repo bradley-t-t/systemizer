@@ -16,7 +16,8 @@ Run `systemizer method` and follow its chart and wording rules. Read `lessons.tx
 6. Where a system keeps records about the world, read a few beside their source. A record the world has moved past, with nothing to correct it, is a missing loop.
 7. Fix each wrong chart as the method's Change section says. Set `checked` to today on each entry you compared and found right. Never date an entry you edited: the next pass reads it and dates it. An entry whose files you could not read keeps its date.
 8. Look for systems nobody has drawn: scheduled jobs, timers, hooks, skills and workflows. One with a stock of its own gets an entry, dated today. One whose stock is already held is folded into that entry.
-9. Remove the entry of a system that no longer exists. Delete a lesson that no longer holds.
-10. Run `systemizer build`, then `systemizer check`.
+9. Leave streamlining to the run that does it: join no systems here, and answer no hint but one `systemizer door` refuses your own edit for, from what you have just read. For a change marked `proving` in `streamline.json`, look at its results as you read its systems and report one that is gone. Never take off an approval gate or touch `ask_first`.
+10. Remove the entry of a system that no longer exists. Delete a lesson that no longer holds.
+11. Run `systemizer build`, then `systemizer check`.
 
 End with a report: the first and last `check` lines, what you corrected and why, what you could not read, and each fault you found outside the register.
