@@ -4,10 +4,13 @@ import os
 
 import systemizer.services.registers.SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import mark, newest_prior
+from systemizer.services.registers.SystemExtensionService import added
 from systemizer.services.registers.SystemShapeService import malformed
 
 # What a chart says. A change to any of these needs a second reader before its `checked` date moves.
 CHART_FIELDS = ("now", "goal", "stock", "keep")
+# What a review of the charts may change in the systems folder, and where the rest of what judges it is kept.
+REVIEWED, WORKFLOWS = (register.NAME, "streamline.json", "lessons.txt", "drawings/"), ".github/workflows"
 # Where a branch is taken to have started, when SYSTEMIZER_BASE names no commit.
 TRUNKS = ("origin/HEAD", "origin/main", "origin/master")
 
@@ -47,6 +50,24 @@ def self_checked(base):
     return [f"{slug} is edited and dated {date} in one change; leave the date for a reader that did not make the edit"
             for slug, (chart, date) in after.items()
             if chart and before.get(slug, ({}, None))[0] and chart != before[slug][0] and date != before[slug][1]]
+
+
+def overreach(base):
+    """What a review changed of what it is judged by. A change that dates a chart that was there before is a review, and whoever
+    reads the charts for faults must not also loosen what counts as one."""
+    before, after = charts_and_dates(base), charts_and_dates(register.registry())
+    read = [slug for slug, (chart, date) in after.items() if before.get(slug, ({}, None))[0] and chart and date != before[slug][1]]
+    if not read:
+        return []
+    folder = register.home().relative_to(register.repo()).as_posix()
+    # A systems folder that is the whole repository holds the owner's own work too, which judges nothing.
+    judges = [*([folder] if folder != "." else []), WORKFLOWS, *(added("judged_by") or list)()]
+    touched = register.git_out("diff", "--name-only", "--no-renames", base_commit(), "--", *judges, at=register.repo()) or ""
+    own = tuple(f"{folder}/{name}" for name in REVIEWED)
+    pairs = lambda data: {(system["slug"], other) for system in data["systems"] for other, _ in system.get("apart", [])}
+    why = f"and this change dates {read[0]} as read"
+    return [f"{path} is part of what charts are judged by, {why}; change it in a pull request of its own" for path in touched.splitlines() if not path.startswith(own)] + [
+        f"{one} and {other} are newly set apart, {why}; set them apart in a pull request of its own" for one, other in sorted(pairs(register.registry()) - pairs(base))]
 
 
 def workings(system):

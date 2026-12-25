@@ -34,9 +34,32 @@ def counts(systems, at_door):
 
 The count joins the first line of `check`, and of `door` when `at_door` is true. Take the other functions it may define, which change how `files` paths are tested and which links count as missing, from the top of `systemizer/services/registers/SystemExtensionService.py`. Read an `ExtensionService.py` before copying it: it runs as code on every `check` and `door`.
 
+## Judge a result with a command
+
+Give an entry a `look` in its `result` when a script can tell whether what the system left behind is right:
+
+```json
+"result": {
+  "shows": "A backup from last night that opens and holds every table.",
+  "read": "~/backups/, the newest file",
+  "look": "test -n \"$(find ~/backups -name '*.gz' -mtime -2 -size +1k)\" || { echo 'No backup from the last two days holds anything.'; exit 1; }"
+}
+```
+
+It runs every hour from the top of the repository on the computer that runs the upkeep. It ends with 0 for a right result, and with 1 and a line on standard output for a wrong one. Two wrong ones in a row open a problem. Any other end means that it could not tell, and after a day `check` says so. It may only read, and it has a minute. Read the `look` lines of a register before you use it as your own, because they run as code.
+
+## Guard what judges the charts
+
+A pull request that dates a chart as read may not also change the systems folder's own rules or a workflow, and `door` counts it as `overreach`. When other files say how charts are judged, name them in `ExtensionService.py`:
+
+```python
+def judged_by():
+    return ["docs/chart-rules.md"]
+```
+
 ## Add to a prompt
 
-Put `judge.txt`, `streamline.txt`, `use.txt`, `loops.txt` or `prove.txt` in the systems folder. `systemizer judge`, `systemizer streamline`, `systemizer use`, `systemizer loops` and `systemizer prove` print it after their own steps, under "What this setup adds". Say there where the logs and tickets are, how a fault is reported, how the work lands and which jobs may never be touched. Leave out what the prompt already says: a copied rule stays behind when the engine's own improves.
+Put `judge.txt`, `streamline.txt`, `use.txt`, `loops.txt`, `prove.txt`, `results.txt` or `result-repairs.txt` in the systems folder. The last two reach the agents that read and repair results. `systemizer judge`, `systemizer streamline`, `systemizer use`, `systemizer loops` and `systemizer prove` print it after their own steps, under "What this setup adds". Say there where the logs and tickets are, how a fault is reported, how the work lands and which jobs may never be touched. Leave out what the prompt already says: a copied rule stays behind when the engine's own improves.
 
 ## Cover several repositories
 

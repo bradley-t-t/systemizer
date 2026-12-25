@@ -12,11 +12,12 @@ from systemizer.services.hints import DoorService as door
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.loops import LoopService as loops
 from systemizer.services.pages.SystemPageService import page_hash, page_html, page_template, published
-from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
+from systemizer.services.registers.SystemChangeService import base_register, overreach, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
 from systemizer.services.registers.SystemExtensionService import added
 from systemizer.services.registers.SystemPlaceService import stale_paths
 from systemizer.services.registers.SystemWordingService import undefined, wording_faults
+from systemizer.services.upkeep import ReleaseService as release
 from systemizer.services.upkeep import UpkeepService as upkeep
 
 # Days a chart may go without a second reader comparing it with its files.
@@ -78,6 +79,7 @@ def counts(at_door=False):
         page_template()
         base, fault = base_register()
         found["selfchecked"] = [fault] if fault else self_checked(base)
+        found["overreach"] = [] if fault else overreach(base)
         found["unrecorded"] = [] if fault else unrecorded(base)
         unanswered, found["ungated"] = ([], []) if fault else door.judged(base)
         found["unruled"] = [] if fault else door.unruled(base)
@@ -88,6 +90,7 @@ def counts(at_door=False):
     failing = upkeep.faults()
     if failing is not None:
         found["upkeep"] = failing
+    found["behind"] = release.behind()
     # A computer that publishes the page itself knows when that fails, which `upkeep` counts.
     if published().exists() and not upkeep.syncs_here():
         same = published().read_text(encoding="utf-8").strip() == page_hash(page_html())

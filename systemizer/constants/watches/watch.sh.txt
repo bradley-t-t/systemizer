@@ -1,0 +1,66 @@
+#!/bin/sh
+# Starts Systemizer's timer again when it has gone silent, and tells the owner when that does not help. `systemizer install` writes this.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
+tick={{TICK}} kept={{KEPT}} trouble={{TROUBLE}} copy={{TIMER}} name={{NAME}} own={{OWN}} plist={{PLIST}} own_plist={{OWN_PLIST}} register={{REGISTER}}
+
+now=$(date +%s)
+last=0
+[ -f "$tick" ] && read -r last < "$tick"
+looked=0 silent=0 told=0
+[ -f "$kept" ] && read -r looked silent told < "$kept"
+# After a sleep the upkeep has had no chance to run, so its silence starts over.
+[ $((now - looked)) -gt {{SILENT}} ] && silent=0
+if [ $((now - last)) -gt {{SILENT}} ]; then silent=$((silent + 1)); else silent=0; fi
+
+mac() { [ "$(uname)" = Darwin ]; }
+
+start() {
+    if mac; then
+        [ -s "$copy" ] && cp "$copy" "$plist"
+        launchctl enable "gui/$(id -u)/$name"
+        launchctl bootout "gui/$(id -u)/$name"
+        launchctl bootstrap "gui/$(id -u)" "$plist"
+    else
+        lines=$(crontab -l) && [ -n "$lines" ] || return
+        printf '%s\n' "$lines" | grep -q "# $name\$" || { printf '%s\n' "$lines"; cat "$copy"; } | crontab -
+    fi
+}
+
+tell() {
+    if mac; then
+        osascript -e 'on run words' -e 'display notification (item 1 of words) with title "Systemizer"' -e 'end run' "$1"
+    else
+        [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+        export DBUS_SESSION_BUS_ADDRESS
+        command -v notify-send > /dev/null && notify-send Systemizer "$1"
+    fi
+} > /dev/null 2>&1
+
+# The systems folder was removed with nobody switching the upkeep off, so both timers go with it.
+if [ ! -f "$register" ] && [ "$silent" -ge {{GONE_AFTER}} ]; then
+    rm -f "$tick" "$kept" "$trouble" "$copy" "$0"
+    if mac; then
+        rm -f "$plist" "$own_plist"
+        launchctl bootout "gui/$(id -u)/$name" 2> /dev/null
+        launchctl bootout "gui/$(id -u)/$own" 2> /dev/null
+    else
+        lines=$(crontab -l) && printf '%s\n' "$lines" | grep -v -e "# $name\$" -e "# $own\$" | crontab -
+    fi
+    exit 0
+fi
+
+[ "$silent" -ge {{START_AFTER}} ] && start > /dev/null 2>&1
+
+words=
+if [ "$silent" -ge {{TELL_AFTER}} ]; then
+    words={{STOPPED}}
+elif [ -s "$trouble" ]; then
+    words=$(cat "$trouble")
+fi
+if [ -n "$words" ] && [ $((now - told)) -gt 86400 ]; then
+    tell "$words"
+    echo "$words"
+    told=$now
+fi
+echo "$now $silent $told" > "$kept"
+exit 0

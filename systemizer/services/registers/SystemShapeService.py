@@ -12,6 +12,8 @@ CARD_PAGES = ("alerts", "approvals")
 WHOLE = "system"
 # A slug names the system's drawing file and its place on the page, where two charts of all the systems have these.
 SLUG, TAKEN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*"), ("overview", "network")
+# What an entry may say about its system's result.
+RESULT = ("shows", "read", "look")
 # The furthest column or row a box may stand in.
 FURTHEST = 50
 
@@ -112,6 +114,13 @@ def chart_faults(entry, fields):
     return found + [f'has a `keep` of "{keep}", not one of {", ".join(colors.KEEP)}' if keep else "has no `keep`"] * (keep not in tuple(colors.KEEP))
 
 
+def result_faults(result):
+    """Why a system's `result` does not say what its right result is, one line each."""
+    if not isinstance(result, dict) or set(result) - set(RESULT):
+        return ['has a `result` that is not {"shows": what a person sees when it is right, "read": where to look, "look": a command that judges it}']
+    return [f"has a `result` whose `{name}` is not words" for name, value in result.items() if not words(value)]
+
+
 def system_faults(system):
     found = chart_faults(system, ("slug", "name", "project", "goal", "stock"))
     slug = system.get("slug")
@@ -121,6 +130,7 @@ def system_faults(system):
     found += ["has an `apart` that is not a list of [slug, why]"] * (not pairs(system.get("apart", []), words))
     found += [f"now {line}" for line in drawing_faults(system.get("now"))]
     found += gate_faults(system.get("ask_first", []), system.get("now"))
+    found += result_faults(system.get("result", {}))
     priors = system.get("prior", [])
     return found + ([line for prior in priors for line in prior_faults(prior)] if isinstance(priors, list) else ["has a `prior` that is not a list"])
 

@@ -8,25 +8,16 @@ import time
 from systemizer.services.charts.SystemStoredChartService import draw_new
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemShapeService import malformed
-from systemizer.services.setups import HookSetupService as session_hook
 from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import DefaultSystemService as defaults
 from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepStateService as state
+from systemizer.services.upkeep import WatchService as watch
 
 # What reads the owner's own conversations, which they have to hear of.
 READ_CHATS = ("owner-corrections", "skill-lessons")
-NEED_AGENT = ("chart-review", "streamlining", "use-check", "routine-failure-door", "loop-builder", *READ_CHATS)
-
-
-def words(command):
-    """What the timer runs, as a list of words, or None when this computer has no command that starts Systemizer."""
-    if command:
-        start = shlex.split(command, posix=os.name != "nt")
-    else:
-        start = session_hook.starts()
-    return [*start, "upkeep", "--at", str(register.home())] if start else None
+NEED_AGENT = ("chart-review", "streamlining", "use-check", "routine-failure-door", "loop-builder", "result-check", *READ_CHATS)
 
 
 def install(given, here=False):
@@ -75,11 +66,13 @@ def run_them():
     mine, held = defaults.running(), register.registry().get(defaults.FIELD, {})
     on = [slug for slug in defaults.slugs() if held.get(slug) == "on"]
     if not mine:
+        # The watch goes first, or it would set the timer again.
+        watch.place(None)
         timer.place(None)
         why = "none is switched on" if not on else "another computer runs them. `systemizer install --here` moves them to this one"
         print(f"timer: not set, because {why}")
         return
-    run = words((state.here() or {}).get("command"))
+    run = timer.words((state.here() or {}).get("command"))
     if not run:
         print("timer: not set, because the systemizer command is not installed on this computer. Install it, then run this again")
         return
@@ -88,6 +81,10 @@ def run_them():
         print(f"timer: could not be set: {fault}. Have this run every {timer.MINUTES} minutes yourself: {shlex.join(run)}")
     else:
         print(f"timer: every {timer.MINUTES} minutes, for {', '.join(mine)}. `systemizer install --without <names>` switches any of them off")
+    unwatched = watch.place(run)
+    state.change(watched=time.time(), unwatched=unwatched)
+    print(f"watch: could not be set: {unwatched}. Nothing on this computer would notice the timer stopping" if unwatched else
+          "watch: every hour, on a timer of its own. It starts the upkeep again when it has stopped, and tells you when it cannot")
     if index_sync.SLUG in mine:
         target = index_sync.chosen()
         print(f"index-sync: publishes to {target}" if target else

@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import secrets
+import time
 
 from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.registers import SystemRegistryService as register
@@ -65,6 +66,16 @@ def change(**values):
         held.update(values)
         for name in [name for name, value in held.items() if value is None]:
             del held[name]
+
+
+def beat():
+    """Says that the upkeep is alive: for `check`, and in a file of its own for the watch, which reads nothing but numbers."""
+    change(tick=time.time())
+    beat_file().write_text(f"{int(time.time())}\n", encoding="utf-8")
+
+
+def beat_file():
+    return folder() / f"{key()}-tick"
 
 
 def job(slug):

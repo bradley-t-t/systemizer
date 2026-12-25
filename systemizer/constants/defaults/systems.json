@@ -19,7 +19,8 @@
       ["door", "Routine Failure Door\nIt finds a job that failed, never\nstarted or went quiet.", 0, 2, "check", "routine-failure-door"],
       ["owner", "Owner Corrections\nIt finds what the owner had to\ncriticize in any chat.", 1, 2, "check", "owner-corrections"],
       ["skill", "Skill Lessons\nIt finds what became of the\nwork a skill did.", 3, 2, "check", "skill-lessons"],
-      ["loops", "Loop Builder\nIt builds the loops the\ncharts say are missing.", 2, 2, "check", "loop-builder"]
+      ["loops", "Loop Builder\nIt builds the loops the\ncharts say are missing.", 2, 2, "check", "loop-builder"],
+      ["result", "Result Check\nIt finds a system that ran and\nleft the wrong thing behind.", 1, 3, "check", "result-check"]
     ],
     "edges": [
       ["run", "open", "Goes wrong"],
@@ -33,7 +34,8 @@
       ["door", "open", "Finds failures", "info"],
       ["owner", "open", "Finds mistakes", "info"],
       ["skill", "lessons", "Adds lessons", "info"],
-      ["loops", "open", "Closes gaps", "info"]
+      ["loops", "open", "Closes gaps", "info"],
+      ["result", "open", "Finds bad results", "info"]
     ]
   },
   "systems": [
@@ -167,7 +169,8 @@
           ["look", "Schedule Check\nEvery ten minutes it compares each job\nwith the computer's own schedule.", 0, 1, "check"],
           ["repair", "Repair\nAn agent finds the cause and fixes it,\nthree times at most.", 1, 1, "check"],
           ["proof", "Clean Run Gate\nAn agent's word closes nothing. Only the\nschedule's record of a clean run does.", 2, 1, "gate"],
-          ["tell", "Alert\nThe owner is told what only they\ncan settle, and picks an answer.", 1, 2]
+          ["tell", "Alert\nThe owner is told what only they\ncan settle, and picks an answer.", 1, 2],
+          ["watch", "Hourly Watch\nA script on its own timer starts\nSystemizer again when it stops.", 0, 2, "check"]
         ],
         "edges": [
           ["job", "open", "Goes wrong"],
@@ -175,6 +178,63 @@
           ["look", "open", "Counts", "info"],
           ["repair", "open", "Repairs", "info"],
           ["proof", "open>well", "Holds", "info"],
+          ["repair", "tell", "Raises", "info"],
+          ["tell", "repair", "Answers", "info"],
+          ["watch", "look", "Restarts", "info"]
+        ]
+      },
+      "prior": [
+        {
+          "until": "2026-12-25",
+          "why": "A script on a timer of its own now starts Systemizer again, because a stopped timer could not notice that it had stopped, so failed jobs are still found.",
+          "cards": [["alerts", "tell"]],
+          "nodes": [
+            ["job", "A Job Goes Wrong\nA scheduled job fails, never starts\nor says nothing of how it ended.", 0, 0],
+            ["open", "Open Failures\nThey are jobs that have not run\nwell since something went wrong.", 1, 0, "stock"],
+            ["well", "Works Again\nThe job has run well since,\nso its failure is closed.", 2, 0],
+            ["look", "Schedule Check\nEvery ten minutes it compares each job\nwith the computer's own schedule.", 0, 1, "check"],
+            ["repair", "Repair\nAn agent finds the cause and fixes it,\nthree times at most.", 1, 1, "check"],
+            ["proof", "Clean Run Gate\nAn agent's word closes nothing. Only the\nschedule's record of a clean run does.", 2, 1, "gate"],
+            ["tell", "Alert\nThe owner is told what only they\ncan settle, and picks an answer.", 1, 2]
+          ],
+          "edges": [
+            ["job", "open", "Goes wrong"],
+            ["open", "well", "Runs well"],
+            ["look", "open", "Counts", "info"],
+            ["repair", "open", "Repairs", "info"],
+            ["proof", "open>well", "Holds", "info"],
+            ["repair", "tell", "Raises", "info"],
+            ["tell", "repair", "Answers", "info"]
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "result-check",
+      "name": "Result Check",
+      "project": "Upkeep",
+      "goal": "Make sure what each system leaves behind is right, and not only that the system ran. A wrong result is repaired, or the owner is told.",
+      "stock": "A wrong result is something a system left behind that is missing, old, empty or untrue, and that no later look has found right. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep result-check`, and what the owner's systems leave behind"],
+      "checked": "2026-12-25",
+      "now": {
+        "cards": [["alerts", "tell"]],
+        "nodes": [
+          ["run", "A System Runs\nIt ends well, and what it leaves\nbehind may still be wrong.", 0, 0],
+          ["wrong", "Wrong Results\nThey are missing, old, empty or\nuntrue, and not yet put right.", 1, 0, "stock"],
+          ["right", "Right Again\nThe system has left\na right result since.", 2, 0],
+          ["read", "Result Reading\nEach day an agent looks at what the\nsystems left, the longest unread first.", 0, 1, "check"],
+          ["repair", "Repair\nAnother agent fixes the cause,\nthree times at most.", 1, 1, "check"],
+          ["proof", "Next Result Gate\nThe agent that repaired it cannot close\nit. Only a later look at a result can.", 2, 1, "gate"],
+          ["tell", "Alert\nThe owner is told what no repair\nput right, and picks an answer.", 1, 2]
+        ],
+        "edges": [
+          ["run", "wrong", "Goes wrong"],
+          ["wrong", "right", "Is put right"],
+          ["read", "wrong", "Finds", "info"],
+          ["repair", "wrong", "Repairs", "info"],
+          ["proof", "wrong>right", "Holds", "info"],
           ["repair", "tell", "Raises", "info"],
           ["tell", "repair", "Answers", "info"]
         ]

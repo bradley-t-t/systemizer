@@ -1,0 +1,48 @@
+# Starts Systemizer's timer again when it has gone silent, and tells the owner when that does not help. `systemizer install` writes this.
+$ErrorActionPreference = 'SilentlyContinue'
+$tick = {{TICK}}; $kept = {{KEPT}}; $trouble = {{TROUBLE}}; $copy = {{TIMER}}; $name = {{NAME}}; $own = {{OWN}}; $register = {{REGISTER}}
+
+$now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+$last = 0
+if (Test-Path -LiteralPath $tick) { $last = [long](Get-Content -LiteralPath $tick -TotalCount 1) }
+$looked, $silent, $told = 0, 0, 0
+if (Test-Path -LiteralPath $kept) { $looked, $silent, $told = (Get-Content -LiteralPath $kept -TotalCount 1).Split(' ') | ForEach-Object { [long]$_ } }
+# After a sleep the upkeep has had no chance to run, so its silence starts over.
+if ($now - $looked -gt {{SILENT}}) { $silent = 0 }
+if ($now - $last -gt {{SILENT}}) { $silent++ } else { $silent = 0 }
+
+function Tell($words) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $icon = New-Object System.Windows.Forms.NotifyIcon
+    $icon.Icon = [System.Drawing.SystemIcons]::Warning
+    $icon.Visible = $true
+    $icon.ShowBalloonTip(10000, 'Systemizer', $words, 'Warning')
+    Start-Sleep -Seconds 10
+    $icon.Dispose()
+}
+
+# The systems folder was removed with nobody switching the upkeep off, so both tasks go with it.
+if (-not (Test-Path -LiteralPath $register) -and $silent -ge {{GONE_AFTER}}) {
+    Remove-Item -LiteralPath $tick, $kept, $trouble, $copy, $PSCommandPath -Force
+    schtasks /Delete /TN $name /F *> $null
+    schtasks /Delete /TN $own /F *> $null
+    exit 0
+}
+
+if ($silent -ge {{START_AFTER}}) {
+    schtasks /Query /TN $name *> $null
+    if ($LASTEXITCODE -ne 0 -and (Test-Path -LiteralPath $copy)) { schtasks /Create /TN $name /XML $copy /F *> $null }
+    schtasks /End /TN $name *> $null
+    schtasks /Change /TN $name /ENABLE *> $null
+    schtasks /Run /TN $name *> $null
+}
+
+$words = ''
+if ($silent -ge {{TELL_AFTER}}) { $words = {{STOPPED}} }
+elseif (Test-Path -LiteralPath $trouble) { $words = "$(Get-Content -LiteralPath $trouble -TotalCount 1 -Encoding UTF8)" }
+if ($words -and $now - $told -gt 86400) {
+    Tell $words
+    $told = $now
+}
+Set-Content -LiteralPath $kept -Value "$now $silent $told" -Encoding ASCII
+exit 0
