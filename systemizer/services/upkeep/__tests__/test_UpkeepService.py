@@ -202,7 +202,8 @@ class UpkeepTest(unittest.TestCase):
             self.assertEqual(upkeep.TRIES, command.call_count)
         self.assertEqual(1, len(upkeep.faults()))
         self.install(publish=f"cp {{page}} '{self.out}'")
-        self.assertEqual(0, self.upkeep("index-sync"))
+        self.assertEqual(0, self.upkeep())
+        self.assertTrue(self.out.is_file())
         self.assertEqual([], upkeep.faults())
 
     def test_a_timer_that_stopped_is_counted(self):

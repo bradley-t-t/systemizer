@@ -49,6 +49,9 @@ def keep(given):
     known = state.here() or {}
     asked = {name: given[name] for name in ("agent", "publish", "command") if name in given}
     state.change(path=os.environ.get("PATH", ""), set=time.time(), **{name: None if value == "off" else value for name, value in asked.items()})
+    # Whoever installs again may have fixed what made a job rest.
+    for slug in (state.here() or {}).get("jobs", {}):
+        state.note(slug, fails=None)
     # Naming an artifact as the index and running this is the owner's choice of where the page goes.
     index_sync.adopt()
     stamped = index_sync.published_before()

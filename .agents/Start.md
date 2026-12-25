@@ -57,7 +57,7 @@ systemizer install --with chart-review
 
 **One computer runs them.** The first one to install does, and `defaults` in `systems.json` records it by a made-up id. `systemizer install --here` moves them to the computer it is run on, once that change has landed.
 
-**The agent** is Claude Code in auto mode when it is on this computer. For any other, name a command that reads a prompt on standard input: `systemizer install --agent '<command>'`. An agent never starts while the repository has uncommitted work or is on another branch than main. Its last report is in `~/.local/share/systemizer/`.
+**The agent** is Claude Code in auto mode when it is on this computer. For any other, name a command that reads a prompt on standard input: `systemizer install --agent '<command>'`. Claude Code has to be signed in, and the owner has to have opened it once in the repository and trusted it. An agent never starts while the repository has uncommitted work or is on another branch than main. Its last report is in `~/.local/share/systemizer/`.
 
 **When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
 
