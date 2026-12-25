@@ -45,7 +45,22 @@ Call `list_systems` for the names and goals, `read_system` before changing anyth
 
    When one system watches others, give the system the item is about as `system` and the one that raises it as `by`. The one that raises it has the card and acts on the answer, and the cards of both count the item.
 
+   Follow [Write for the owner](#write-for-the-owner) in every field.
+
 3. At the start of the next run, call `read_answers` and do what each one says. Then call `finish` with its `page`, `id`, `asked` and `answer`. To withdraw an item that no longer matters, call `finish` without `answer`.
+
+## Write for the owner
+
+The owner reads an item on a phone, with nothing else in front of them. A closed item shows only its `problem` or `title`, and the `harm` or `does` under it.
+
+- Say what is wrong and what it does to somebody, in everyday words. "The backup has had no clean run since 2026-12-18" says neither. "Your files have not been backed up since December 18" says both.
+- Put the fact first, in short sentences. Say who does what.
+- Name things as the owner does. Leave out code, paths, file names, ticket numbers and the names of an agent's own steps.
+- Write a date as "December 18" and a time in the owner's time zone.
+- Keep every number, name and date true to its source. Never add a reason you have not checked.
+- Put the finished words through the humanizer skill when you have it, then read them once more for facts that moved.
+
+The connector refuses a text that is too long, or that holds code, a path, a file name, a link, a ticket number, a date such as 2026-12-18, a dash between clauses or a sentence of over 30 words. A job that writes a store itself has to check this too.
 
 ## Change a system safely
 

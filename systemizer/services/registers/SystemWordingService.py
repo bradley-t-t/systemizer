@@ -152,3 +152,24 @@ def undefined(system):
         if not any(e["kind"] == "flow" and e[end] in stocks for e in edges):
             found.append(f'{system["slug"]} has nothing that {words} its stock')
     return found
+
+
+# What an owner cannot read at a glance on the Alerts and Approvals pages: (what finds it, what to write instead).
+UNPLAIN = (
+    (re.compile(r"https?://"), "holds a link. Put it in `url`"),
+    (re.compile(r"`|~/|(?<!\w)/\w+/\w|\w/\w+/\w|\b\w+\.(?:py|sh|js|ts|json|md|txt|log|ya?ml|toml|html|css)\b|[a-z]_[a-z]|\w\(\)"), "holds code, a path or a file name. Say what it is in plain words"),
+    (re.compile(r"\b\d{4}-\d\d-\d\d|\bUTC\b"), "holds a computer's date or time. Write it as a person would, such as December 18"),
+    (re.compile(r"(?<!\w)#\d"), "holds a ticket number. Say what the ticket is about"),
+    (re.compile(r"[\u2013\u2014]|\s--\s"), "joins its parts with a dash. Write two sentences"),
+)
+SENTENCE_WORDS = 30
+
+
+def unplain(text):
+    """Why the owner could not read this at a glance, or None."""
+    for found, fault in UNPLAIN:
+        if found.search(text):
+            return fault
+    if any(len(sentence.split()) > SENTENCE_WORDS for sentence in re.split(r"(?<=[.?!])\s", text)):
+        return f"has a sentence of over {SENTENCE_WORDS} words. Write shorter ones"
+    return None

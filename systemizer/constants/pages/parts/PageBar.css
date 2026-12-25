@@ -2,7 +2,7 @@
 .top { position: sticky; top: 0; z-index: 10; background: var(--ground); border-bottom: 1px solid var(--line); }
 .top-in { display: flex; align-items: center; gap: 28px; max-width: calc(var(--page) + 2 * var(--gap)); height: var(--bar); margin: 0 auto; padding: 0 var(--gap); }
 .brand { flex: none; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
-.brand img { flex: none; width: 30px; height: 30px; margin: 0 -3px 0 -4px; object-fit: contain; }  /* The logo has a clear edge of its own. */
+.brand img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .tabs { display: flex; align-items: center; gap: 2px; margin-right: auto; }
 .tabs a { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: var(--control); color: var(--quiet); font-size: 14px; font-weight: 500; text-decoration: none; }
 .tabs a svg.lucide { display: none; }

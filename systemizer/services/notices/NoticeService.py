@@ -10,6 +10,7 @@ from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.registers.SystemWordingService import unplain
 
 # The answers the page always offers beside an alert's own choices, and what it saves for an answer typed in.
 NOTHING, OWN_WORDS = "Do Nothing", "In My Own Words"
@@ -31,6 +32,9 @@ def said(values, name, limit, needed=True):
     text = " ".join(text.split())
     if len(text) > limit:
         raise Refused(f"{name} has {len(text)} characters, over {limit}.")
+    fault = unplain(text)
+    if fault:
+        raise Refused(f"{name} {fault}.")
     return text
 
 
@@ -309,12 +313,13 @@ TOOLS = {
     "install_card": (install_card, "Put a notification card on a box of a system's chart, so the system can raise alerts or ask for approvals. Choose the box that "
                      "raises the item. Edits systems.json.", shape(("system", "page", "box"), system=SYSTEM, page=PAGE, box={"type": "string", "description": "The box's id on the chart."}), False),
     "raise_alert": (raise_alert, "Tell the owner about a problem only they can settle, on the Alerts page. Try every other way first. Not for progress, success or "
-                    "anything that needs no answer.",
+                    "anything that needs no answer. Write every field for somebody who has never seen the code, and put it through the humanizer skill first when you have one.",
                     shape(("system", "id", "problem", "harm", "needs"), system=SYSTEM, by=BY, id=NAME, problem=limited(60, "What is wrong, as a headline."),
                           harm=limited(140, "What goes wrong in the real world, and for whom."), needs=limited(260, "The one thing you need from the owner."),
                           choices=table(CHOICE_LIMITS, CHOICES, f'Answers to pick from, the one you recommend first. The page adds "{NOTHING}" and a box for the owner\'s own words.'),
-                          tried=table(TRIED_LIMITS, TRIED, "What was tried, and what came of it."), url=URL), False),
-    "ask_approval": (ask_approval, "Ask the owner to approve something before you do it, on the Approvals page. Do not do it until read_answers says approved.",
+                          tried=table(TRIED_LIMITS, TRIED, "What was tried, and what came of it, each in one plain sentence. `route` is a short name for it, in Title Case."), url=URL), False),
+    "ask_approval": (ask_approval, "Ask the owner to approve something before you do it, on the Approvals page. Do not do it until read_answers says approved. Write every field "
+                     "for somebody who has never seen the code, and put it through the humanizer skill first when you have one.",
                      shape(("system", "id", "title", "does", "why"), system=SYSTEM, by=BY, id=NAME, title=limited(80, "What you want to do."),
                            does=limited(260, "Exactly what happens on a yes."), why=limited(260, "Why it is worth doing."),
                            contacts=limited(140, "Who it would contact, and how, when it contacts anyone."), url=URL), False),

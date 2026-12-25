@@ -6,8 +6,6 @@
   .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .proj { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .proj-n { padding-top: 0; }
-  .nt { grid-template-columns: minmax(0, 1fr); }
-  .nt-r { padding-top: 20px; border-top: 1px solid var(--line); border-left: 0; }
   .net { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; max-height: none; }
   .net:has(.picked) .side { order: -1; }
@@ -41,14 +39,23 @@
   .tabs a:focus-visible { outline-offset: -2px; }
   .tabs .n { display: none; }
   .tabs .tag { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; min-height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
-  .nt-q, .nt-r { padding: 16px; }
-  .nt textarea { font-size: 16px; }
-  .nt-w { flex-basis: 100%; }
-  .nt-w:empty { position: absolute; }  /* Still in the page, so a screen reader hears it fill. */
-  .nt-a .btn { flex: 1; }
-  .nt-s a, .nt-t summary { min-height: 44px; margin-block: -12px; }
+  .nt-h { grid-template-columns: auto minmax(0, 1fr); padding: 12px 14px; }
+  .nt-o { grid-column: 2; white-space: normal; }
+  .nt-b { padding: 0 14px 14px; }
+  .nt-p { grid-template-columns: minmax(0, 1fr); }
+  .nt-c { min-height: 44px; }
+  .nt textarea { min-height: 44px; padding-block: 11px; font-size: 16px; }
+  .nt-a .btn { min-height: 44px; }
+  #view-approvals .nt-a { flex-wrap: wrap; }
+  #view-approvals .nt textarea { flex: 1 0 100%; }
+  #view-approvals .nt-a .btn { flex: 1; }
+  .nt-f { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .nt-f dd + dt { margin-top: 6px; }
+  .nt-t li { grid-template-columns: minmax(0, 1fr); }
+  .nt-l li { grid-template-columns: minmax(0, 1fr); }
+  .nt-l .nt-d { text-align: left; }
+  .nt-s a, .nt-t summary { min-height: 44px; margin-block: -10px; }
   .nt-s a, .conns button { position: relative; z-index: 1; }  /* The words beside them take no part of the tap. */
-  .nt-l li { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
   .btn, .map, .grow, .play, .open, .chip, .fpill, .flip button, .change .see, .to-box, .nchip, .x, .nlist button { min-height: 44px; }
   #pal-x { width: 44px; height: 44px; }
   .pal-h input { height: 44px; }
