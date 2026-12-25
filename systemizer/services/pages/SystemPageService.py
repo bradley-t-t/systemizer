@@ -2,6 +2,7 @@
 
 The page is constants/pages/index.html with the files in constants/pages/parts put where it names them. A file of the same name
 in the systems folder's own page/ takes the place of a part, and a slot (`SLOT <name>`) is filled by page/<name>, or left empty."""
+import base64
 import datetime
 import hashlib
 import html
@@ -24,6 +25,8 @@ PAGES = pathlib.Path(__file__).resolve().parents[2] / "constants" / "pages"
 NAMED = re.compile(r"^(?:/\*|<!--)(PART|SLOT) (\w+\.(?:css|js|html))(?:\*/|-->)\n", re.M)
 # Where the page's own server puts the key that lets the page reach its store. A page written to a file holds none.
 STORE_KEY = '<script type="text/plain" id="store-key"></script>'
+# The picture of the page's tab and of its installed app, by the ending of the file, with the most a file may hold.
+ICONS, ICON_BYTES = {".svg": "image/svg+xml", ".png": "image/png"}, 256_000
 # What the page shows only when the register has an overview chart.
 OVERVIEW = re.compile(r"^<!--OVERVIEW ONLY-->\n(.*?)^<!--END OVERVIEW ONLY-->\n", re.M | re.S)
 
@@ -202,6 +205,18 @@ def own_parts():
     return {file.name: file for file in folder.iterdir() if file.suffix in (".css", ".js", ".html") and not file.name.startswith(".")} if folder.is_dir() else {}
 
 
+def icon_url():
+    """The page's icon as a data link: `icon.svg` or `icon.png` in the systems folder's own page/, or Systemizer's logo."""
+    own = [file for file in (register.home() / "page" / f"icon{ending}" for ending in ICONS) if file.is_file()]
+    if len(own) > 1:
+        sys.exit(f"{own[0].parent} holds two icons. Keep one of them.")
+    file = own[0] if own else PAGES / "icon.svg"
+    words = file.read_bytes()
+    if len(words) > ICON_BYTES:
+        sys.exit(f"{file} is larger than {ICON_BYTES // 1000} KB. Save it smaller: 512 pixels a side is enough.")
+    return f"data:{ICONS[file.suffix]};base64,{base64.b64encode(words).decode()}"
+
+
 def page_template():
     """The page before its values go in, with every part and slot in its place. A part no line names, or named and not there, stops it."""
     own, used = own_parts(), set()
@@ -235,7 +250,8 @@ def page_html():
     values = {"<!--LIST-->": list_html(systems, found), "<!--VIEWS-->": "\n".join(shown), "<!--COUNT-->": str(len(systems)),
               "<!--NETWORK-->": network.network(systems, projects()), "<!--NETSIDE-->": network.summary_html(systems, projects()),
               "/*LIGHT*/": colors.css(), "/*DARK*/": colors.css(dark=True), "/*ROLES*/": colors.css_classes(),
-              "<!--LINKS-->": str(len(network.pairs(systems))), "<!--BOXLINKS-->": box_links(systems)}
+              "<!--LINKS-->": str(len(network.pairs(systems))), "<!--BOXLINKS-->": box_links(systems),
+              "/*ICON*/": json.dumps(icon_url())}
     if overview:
         values.update({"<!--STATS-->": facts_html(overview, overview), "<!--SWITCHES-->": switches(overview), "<!--OVERVIEW-->": plate(overview),
                        "<!--OVERVIEW NAME-->": html.escape(overview["name"])})
