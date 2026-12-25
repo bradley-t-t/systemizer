@@ -91,15 +91,21 @@
   .net .canvas { padding: 8px 12px 12px; }
   #palette { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
   .pal-o { min-height: 44px; }
-  .zoom-h { padding-left: 16px; }
-  .zoom-h h2 { flex: 1 0 100%; white-space: normal; }
   .pal-o span { overflow: visible; white-space: normal; }
   .play:has(.lucide) { min-width: 44px; padding: 0; }
   .play .lucide ~ span { display: none; }
+  /* The name and Close take the first row, and the controls keep their places in the second. */
+  .zoom-h { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 8px; padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 8px; }
+  .zoom-h h2:not(.sr), .pick { grid-area: 1 / 1 / auto / 4; }
+  .zoom-h h2:not(.sr) { align-self: center; margin: 0; white-space: normal; }
+  .pick { justify-self: start; max-width: 100%; }
+  #zoom-go { height: 44px; }
+  #zoom-close { grid-area: 1 / 4; width: 44px; height: 44px; margin-right: -13px; }
   .zoom-h .by { display: none; }
-  .zoom-h { flex-wrap: wrap; padding-block: calc(env(safe-area-inset-top, 0px) + 8px) 8px; }
-  .zoom-h .btn { flex: 1 1 auto; }
-  #zoom-go { flex: 1 0 100%; height: 44px; font-size: 16px; }
+  .zoom-h .zoom-c { grid-area: 2 / 3 / auto / 5; margin: 0; }
+  .zoom-h .zoom-c .by + button { height: 42px; padding: 0 14px; border: 0; }
+  .zoom-h .play { grid-area: 2 / 2; margin: 0; }
+  .hop { grid-area: 2 / 1; justify-self: start; height: 44px; margin-left: -10px; }
 }
 @media (max-width: 560px) {
   .needs { grid-template-columns: minmax(0, 1fr); }

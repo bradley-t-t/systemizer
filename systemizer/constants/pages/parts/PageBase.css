@@ -19,11 +19,13 @@ h1:focus-visible { outline: none; }
 svg.lucide { flex: none; width: 16px; height: 16px; }
 i[data-lucide]:empty { display: none; }
 /* The buttons that are an icon alone keep a mark when the icons do not load. */
-:is(.find, #pal-x, .turn, .by) i[data-lucide] { display: block; width: 18px; font-size: 24px; font-style: normal; line-height: 16px; text-align: center; }
+:is(.find, #pal-x, .turn, .zoom-h) i[data-lucide] { display: block; width: 18px; font-size: 24px; font-style: normal; line-height: 16px; text-align: center; }
 i[data-lucide="search"]::before { content: "\2315"; }
 i[data-lucide="x"]::before { content: "\00d7"; }
 i[data-lucide="plus"]::before { content: "+"; }
 i[data-lucide="minus"]::before { content: "\2212"; }
+i[data-lucide="chevron-down"]::before { content: "\2304"; }
+i[data-lucide="arrow-right"]::before { content: "\2192"; }
 i[data-lucide="chevron-left"]::before { content: "\2039"; }
 i[data-lucide="chevron-right"]::before { content: "\203a"; }
 :is(.find, #pal-x, .pal-h, .pal-o) svg.lucide { width: 18px; height: 18px; }
