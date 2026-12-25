@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Systemizer</title>
+  <path d="M52 64H30A16 16 0 0 1 14 48V30A16 16 0 0 1 30 14H51A13 13 0 0 1 64 27V30" stroke="#14a06f" stroke-width="13"/>
+  <path d="M51 27H77L64 39Z" fill="#14a06f" stroke="#14a06f" stroke-width="6"/>
+  <g transform="rotate(180 64 64)">
+    <path d="M52 64H30A16 16 0 0 1 14 48V30A16 16 0 0 1 30 14H51A13 13 0 0 1 64 27V30" stroke="#e8622c" stroke-width="13"/>
+    <path d="M51 27H77L64 39Z" fill="#e8622c" stroke="#e8622c" stroke-width="6"/>
+  </g>
+  <rect x="46" y="46" width="36" height="36" rx="10" fill="#5b6cf0"/>
+</svg>
