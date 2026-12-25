@@ -33,6 +33,8 @@ SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
 # rules let it write nothing but the receipt.
 OWN_SETTINGS = json.dumps({"env": {"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}, "worktree": {"bgIsolation": "none"}})
 LOG_LENGTH = 20000
+# Tells whatever is started that nobody is there, and that the upkeep carries alerts and approvals to the index.
+ALONE = {"SYSTEMIZER_ALONE": "1", "SYSTEMIZER_CARRIES": "1"}
 WORK, UNTRACKED, RECEIPT = ".systemizer-", "*\n", "receipt.json"
 COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
@@ -44,7 +46,7 @@ class Failed(Exception):
 def environment(**more):
     """The owner's own PATH as `install` saw it, since a timer starts with almost none."""
     path = (state.here() or {}).get("path")
-    return {**os.environ, **({"PATH": path} if path else {}), "SYSTEMIZER_ALONE": "1", **more}
+    return {**os.environ, **({"PATH": path} if path else {}), **ALONE, **more}
 
 
 def itself(*words, at=None):
@@ -117,8 +119,8 @@ def claude(*words):
                           stdin=subprocess.DEVNULL, timeout=120)
 
 
-def to_artifact(prompt, folder, values):
-    """Has Claude Code publish files of a folder as the next version of one artifact and returns the receipt it wrote. `claude -p` has no
+def to_artifact(prompt, folder, values, name="systemizer-index-sync", done="version", limits=None):
+    """Has Claude Code change one artifact as a prompt says and returns the receipt it wrote, which holds `done` when it worked. `claude -p` has no
     artifact tools, so this is a background session, and the receipt file is how it says that it is done."""
     if claude("auth", "status").returncode:
         # A session would start all the same and wait at its sign-in message until the time ran out.
@@ -126,9 +128,9 @@ def to_artifact(prompt, folder, values):
     end_session()
     result = folder / RECEIPT
     result.unlink(missing_ok=True)
-    for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
-        prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
-    begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", OWN_SETTINGS, "--permission-mode", "dontAsk",
+    for slot, value in {**values, "FOLDER": folder, "RESULT": result}.items():
+        prompt = prompt.replace(f"{{{{{slot}}}}}", str(value))
+    begun = claude("--bg", "--name", name, "--model", PUBLISH_MODEL, "--settings", OWN_SETTINGS, *(limits or ("--permission-mode", "dontAsk")),
                    "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
     started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
     if begun.returncode or not started:
@@ -139,7 +141,7 @@ def to_artifact(prompt, folder, values):
         said = receipt(result)
         return said
     finally:
-        if not said or "version" not in said:
+        if not said or done not in said:
             # Nothing is left of the session after this, so what it did is kept for whoever looks into the failure.
             keep_log(started[1])
         end_session()
@@ -188,4 +190,4 @@ def receipt(path):
             held = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(held, dict):
                 return held
-    raise Failed(f"Claude Code did not say within {PUBLISH_SECONDS // 60} minutes that it had published the page")
+    raise Failed(f"Claude Code did not say within {PUBLISH_SECONDS // 60} minutes that it had changed the artifact")

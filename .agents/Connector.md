@@ -49,6 +49,8 @@ Call `list_systems` for the names and goals, `read_system` before changing anyth
 
 3. At the start of the next run, call `read_answers` and do what each one says. Then call `finish` with its `page`, `id`, `asked` and `answer`. To withdraw an item that no longer matters, call `finish` without `answer`.
 
+An agent the default systems' timer starts has no tools for a Claude artifact. When the index is one, what such an agent raises is kept on its computer, and the timer has it carried to the index within ten minutes and asks for answers every three hours while something waits.
+
 ## Write for the owner
 
 The owner reads an item on a phone, with nothing else in front of them. A closed item shows only its `problem` or `title`, and the `harm` or `does` under it.
@@ -74,6 +76,9 @@ The method's Streamline and Approval gates sections say when to use each of thes
 | `seal_change` | Marks the change as made, so later edits by others can be told apart |
 | `hold_change` | Ends the proof, once its days are over, with what was seen for each result |
 | `undo_change` | Puts the files back, and gives the old entries and the words for the rest |
+| `rule_corrections` | Records what an agent ruled on each message the owner typed. `owner-corrections` hands them out |
+| `read_skill_runs`, `keep_lesson` | Records what came of a skill's run, or writes the lesson it taught beside the skill |
+| `make_rule`, `drop_lesson` | Turns a lesson seen on two days into a rule in the skill, or takes a lesson out |
 | `record_use` | Records whether a system is used, bypassed, unused or unknown, with what was seen |
 | `add_gate`, `remove_gate` | Puts an approval gate on a system or one box, or takes it off, in the owner's words |
 

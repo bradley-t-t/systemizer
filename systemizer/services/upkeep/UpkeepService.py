@@ -2,14 +2,22 @@
 when nothing is due, and no agent starts for nothing."""
 import contextlib
 import datetime
+import os
 import sys
 import time
 
+from systemizer.services.chats import ChatRecordService as record
+from systemizer.services.chats import CorrectionService as corrections
+from systemizer.services.chats import SkillLessonService as skill_lessons
+from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import slugs
 from systemizer.services.registers.SystemEntryService import load
+from systemizer.services.routines import RoutineFailureService as failures
+from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import IndexSyncService as index
+from systemizer.services.upkeep import NoticeCarryService as notices
 from systemizer.services.upkeep import UpkeepStateService as state
 from systemizer.services.upkeep.AgentRunService import Failed
 from systemizer.services.upkeep.DefaultSystemService import hours, running
@@ -60,6 +68,8 @@ def meanwhile():
         register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
         if index.SLUG in running():
             carry_out(index.SLUG, False)
+        if failures.SLUG in running():
+            failures.look(running())
 
 
 def due(slug, usual):
@@ -101,7 +111,59 @@ def daily(slug, command, again):
     return with_agent(slug, done.stdout)
 
 
-JOBS = {index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
+def waiting_prompt(name, lines):
+    return "\n".join([setup.prompt(name), "", "# What waits", "", f"The systems folder is {register.home()}.", *lines])
+
+
+def repair(again):
+    """Looks at every routine each time the timer runs, and starts an agent only for a fault that stayed."""
+    failures.hear()
+    kept, stuck, done = failures.look(running()), None, None
+    waits = failures.to_repair(kept)
+    if waits and not agents.agent():
+        stuck = "No agent is on this computer to repair it."
+    elif waits:
+        try:
+            done = with_agent(failures.SLUG, waiting_prompt("failures", failures.facts(waits)))
+            failures.tried(waits, state.folder().joinpath(f"{state.key()}-{failures.SLUG}.txt").read_text(encoding="utf-8"))
+        except Waits:
+            failures.tell(kept)
+            raise
+        except Failed as why:
+            # Counted as a try and no failure of this job, or it would rest and stop looking at every other routine.
+            failures.tried(waits, str(why), cut=True)
+    failures.tell(failures.held(), stuck)
+    return done
+
+
+def once_a_day(slug, name, facts, left, again):
+    """Hands an agent what `facts` finds, once a day at most, and fails when the agent left some of it."""
+    if not again and not due(slug, DAY):
+        return None
+    lines = facts()
+    if not lines:
+        state.note(slug, ran=time.time())
+        return None
+    try:
+        done = with_agent(slug, waiting_prompt(name, lines))
+    finally:
+        # It holds the owner's own words, so it is here only as long as an agent reads it.
+        record.given(slug).unlink(missing_ok=True)
+    missed = left()
+    if missed:
+        raise Failed(f"the agent ended early: {missed}")
+    return done
+
+
+def correct(again):
+    return once_a_day(corrections.SLUG, "corrections", lambda: corrections.facts("streamlining" not in running()), corrections.left, again)
+
+
+def learn(again):
+    return once_a_day(skill_lessons.SLUG, "skills", lambda: skill_lessons.facts(corrections.SLUG in running()), skill_lessons.left, again)
+
+
+JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
         "use-check": lambda again: daily("use-check", "use", again)}
 
 
@@ -122,7 +184,7 @@ def carry_out(slug, again):
             state.note(slug, waits=str(why), since=job.get("since", now))
             print(f"{slug}: waits, because {why}")
             return True
-        except (Failed, OSError, SystemExit, ValueError, agents.subprocess.SubprocessError) as why:
+        except (Failed, Refused, OSError, SystemExit, ValueError, agents.subprocess.SubprocessError) as why:
             state.note(slug, ok=False, said=str(why), tried=now, fails=job.get("fails", 0) + 1)
             print(f"{slug}: failed. {why}", file=sys.stderr)
             return False
@@ -147,7 +209,23 @@ def upkeep(only=None):
     mine = running()
     if only and only not in mine:
         sys.exit(f"{only} does not run on this computer. `systemizer install --with {only}` switches it on, and `--here` moves the upkeep here.")
-    return 0 if all([carry_out(slug, bool(only)) for slug in mine if only in (None, slug)]) else 1
+    with alone():
+        well = [carry_out(slug, bool(only)) for slug in mine if only in (None, slug)]
+        # Last, so that what this run raised is on the index at once.
+        well.append(carry_out(notices.SLUG, False))
+    return 0 if all(well) else 1
+
+
+@contextlib.contextmanager
+def alone():
+    """Marks this process, as it marks every agent it starts, as one with nobody there."""
+    before = {name: os.environ.get(name) for name in agents.ALONE}
+    os.environ.update(agents.ALONE)
+    try:
+        yield
+    finally:
+        for name, value in before.items():
+            os.environ.pop(name) if value is None else os.environ.update({name: value})
 
 
 def faults():
@@ -159,7 +237,7 @@ def faults():
     now, out = time.time(), []
     if now - here.get("tick", here.get("set", now)) > QUIET:
         out.append("the timer has not run for a day; run `systemizer install` to set it again")
-    for slug in mine:
+    for slug in [*mine, notices.SLUG]:
         job = state.job(slug)
         if job.get("fails", 0) >= TRIES:
             out.append(f"{slug} failed {job['fails']} times in a row: {job.get('said')}")

@@ -15,7 +15,10 @@
       ["use", "Use Check\nIt finds a system that went quiet\nor that work goes around.", 1, 1, "check", "use-check"],
       ["review", "Chart Review\nA second reader compares every\nchart with the real files.", 2, 1, "check", "chart-review"],
       ["waste", "Streamlining\nIt finds two systems that do one\njob, and parts that do nothing.", 3, 1, "check", "streamlining"],
-      ["lessons", "Lessons\nEach run writes down\nwhat it learned.", 3, 0, "check"]
+      ["lessons", "Lessons\nEach run writes down\nwhat it learned.", 3, 0, "check"],
+      ["door", "Routine Failure Door\nIt finds a job that failed, never\nstarted or went quiet.", 0, 2, "check", "routine-failure-door"],
+      ["owner", "Owner Corrections\nIt finds what the owner had to\ncriticize in any chat.", 1, 2, "check", "owner-corrections"],
+      ["skill", "Skill Lessons\nIt finds what became of the\nwork a skill did.", 3, 2, "check", "skill-lessons"]
     ],
     "edges": [
       ["run", "open", "Goes wrong"],
@@ -25,7 +28,10 @@
       ["review", "open", "Finds errors", "info"],
       ["waste", "open", "Finds waste", "info"],
       ["fix", "lessons", "Leaves lessons", "info"],
-      ["lessons", "run", "Is read first", "info"]
+      ["lessons", "run", "Is read first", "info"],
+      ["door", "open", "Finds failures", "info"],
+      ["owner", "open", "Finds mistakes", "info"],
+      ["skill", "lessons", "Adds lessons", "info"]
     ]
   },
   "systems": [
@@ -138,6 +144,90 @@
           ["look", "repair", "Finds a gap", "info"],
           ["repair", "quiet", "Corrects", "info"],
           ["look", "flag", "Flags", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "routine-failure-door",
+      "name": "Routine Failure Door",
+      "project": "Upkeep",
+      "goal": "Make sure no scheduled job fails without anybody knowing. Each failure is repaired, or the owner is told what is needed.",
+      "stock": "An open failure is a scheduled job that failed, never started or leaves no word of how it ended, and has not run well since. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep routine-failure-door`, and the schedules this computer keeps"],
+      "checked": "2026-12-25",
+      "now": {
+        "cards": [["alerts", "tell"]],
+        "nodes": [
+          ["job", "A Job Goes Wrong\nA scheduled job fails, never starts\nor says nothing of how it ended.", 0, 0],
+          ["open", "Open Failures\nThey are jobs that have not run\nwell since something went wrong.", 1, 0, "stock"],
+          ["well", "Works Again\nThe job has run well since,\nso its failure is closed.", 2, 0],
+          ["look", "Schedule Check\nEvery ten minutes it compares each job\nwith the computer's own schedule.", 0, 1, "check"],
+          ["repair", "Repair\nAn agent finds the cause and fixes it,\nthree times at most.", 1, 1, "check"],
+          ["proof", "Clean Run Gate\nAn agent's word closes nothing. Only the\nschedule's record of a clean run does.", 2, 1, "gate"],
+          ["tell", "Alert\nThe owner is told what only they\ncan settle, and picks an answer.", 1, 2]
+        ],
+        "edges": [
+          ["job", "open", "Goes wrong"],
+          ["open", "well", "Runs well"],
+          ["look", "open", "Counts", "info"],
+          ["repair", "open", "Repairs", "info"],
+          ["proof", "open>well", "Holds", "info"],
+          ["repair", "tell", "Raises", "info"],
+          ["tell", "repair", "Answers", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "owner-corrections",
+      "name": "Owner Corrections",
+      "project": "Upkeep",
+      "goal": "Make sure the owner never has to give the same criticism twice.",
+      "stock": "An unread message is one the owner typed to an agent that nobody has checked for criticism yet. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep owner-corrections`, and the owner's Claude Code chats on this computer"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["say", "The Owner Types\nSome of what they type to an\nagent is criticism of its work.", 0, 0],
+          ["unread", "Unread Messages\nThey are messages nobody has\nchecked for criticism yet.", 1, 0, "stock"],
+          ["fix", "Correction\nAn agent changes the system that\nlet the mistake through.", 2, 0],
+          ["count", "Message Count\nOnce a day a script gathers every\nmessage that has no ruling.", 0, 1, "check"],
+          ["ask", "Approval Gate\nA system the owner protected is not\nchanged before their yes.", 1, 1, "gate"],
+          ["again", "Repeat Check\nWhen the owner says it again, the first\nfix goes and a stronger one is made.", 2, 1, "check"]
+        ],
+        "edges": [
+          ["say", "unread", "Adds"],
+          ["unread", "fix", "Is ruled on"],
+          ["count", "unread", "Counts", "info"],
+          ["ask", "unread>fix", "Holds", "info"],
+          ["again", "fix", "Corrects", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "skill-lessons",
+      "name": "Skill Lessons",
+      "project": "Upkeep",
+      "goal": "Make every skill better with use: what one run showed changes how the next one works.",
+      "stock": "An unread run is one use of a skill that nobody has looked into for what came of it. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep skill-lessons`, and the `lessons.md` it keeps beside each skill"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["use", "A Skill Runs\nAn agent follows one of the\nowner's skills to do a job.", 0, 0],
+          ["unread", "Unread Runs\nThey are runs nobody has looked\ninto for what came of them.", 1, 0, "stock"],
+          ["read", "Reading\nAn agent compares what a run\nmade with what became of it.", 2, 0],
+          ["count", "Run Count\nOnce a day a script finds every\nrun nobody has read.", 0, 1, "check"],
+          ["lessons", "Lessons\nWhat a run showed is read before the next\none. Seen on two days, it becomes a rule.", 1, 1, "check"]
+        ],
+        "edges": [
+          ["use", "unread", "Adds"],
+          ["unread", "read", "Is read"],
+          ["count", "unread", "Counts", "info"],
+          ["read", "lessons", "Leaves lessons", "info"],
+          ["lessons", "use", "Is read first", "info"]
         ]
       }
     }

@@ -29,6 +29,8 @@ from systemizer.services.upkeep import UpkeepService as upkeep
 from systemizer.services.upkeep import UpkeepStateService as state
 
 LINK = "https://claude.ai/artifact/made-up"
+# Every default but the one that publishes: they would read this computer's own schedule and chats.
+WITH_AGENTS = ",".join(upkeep_setup.NEED_AGENT)
 
 
 class UpkeepTest(unittest.TestCase):
@@ -98,7 +100,7 @@ class UpkeepTest(unittest.TestCase):
         return [system["slug"] for system in self.data()["systems"]]
 
     def publish_by_copy(self):
-        self.install(publish=f"cp {{page}} '{self.out}'", without="chart-review,streamlining,use-check")
+        self.install(publish=f"cp {{page}} '{self.out}'", without=WITH_AGENTS)
         self.commit()
 
     def test_install_starts_every_default_a_new_setup_holds(self):
@@ -174,7 +176,7 @@ class UpkeepTest(unittest.TestCase):
         self.timer.assert_not_called()
 
     def test_nothing_is_published_until_the_owner_chose_where(self):
-        self.install(without="chart-review,streamlining,use-check")
+        self.install(without=WITH_AGENTS)
         self.commit()
         self.edit(lambda data: data.update(index=LINK))
         self.commit()
@@ -213,7 +215,7 @@ class UpkeepTest(unittest.TestCase):
 
     def test_an_artifact_somebody_else_named_gets_nothing(self):
         self.edit(lambda data: data.update(index=LINK))
-        self.install(without="chart-review,streamlining,use-check")
+        self.install(without=WITH_AGENTS)
         self.commit()
         with mock.patch.object(agents, "to_artifact", return_value={"before": "1", "version": "2"}) as publish:
             self.assertEqual(0, self.upkeep())
@@ -226,7 +228,7 @@ class UpkeepTest(unittest.TestCase):
 
     def test_an_artifact_gets_only_the_files_that_changed_and_the_page_last(self):
         self.edit(lambda data: data.update(index=LINK))
-        self.install(without="chart-review,streamlining,use-check")
+        self.install(without=WITH_AGENTS)
         self.commit()
         served, calls = {}, []
 
@@ -331,7 +333,7 @@ class UpkeepTest(unittest.TestCase):
         self.assertEqual(1, len(upkeep.faults()))
 
     def test_no_agent_starts_until_something_waits_or_on_the_owners_work(self):
-        self.install()
+        self.install(without="routine-failure-door,owner-corrections,skill-lessons")
         self.commit()
         with mock.patch.object(agents, "run", return_value="A report.") as run:
             state.note("use-check", ran=time.time())

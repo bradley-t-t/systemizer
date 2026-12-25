@@ -13,7 +13,9 @@ from systemizer.services.upkeep.DefaultSystemService import with_map
 
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
 TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt",
-         "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt"}
+         "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt",
+         "failures": CONSTANTS / "methods" / "failures.prompt.txt", "corrections": CONSTANTS / "methods" / "corrections.prompt.txt",
+         "skills": CONSTANTS / "methods" / "skills.prompt.txt"}
 # The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
 SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
 # Only a file with this line is one install may replace: a user may have a skill of their own called "system".

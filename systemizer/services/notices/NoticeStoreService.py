@@ -43,6 +43,12 @@ def index():
     return register.registry().get("index")
 
 
+def away():
+    """The index an agent has to write to itself, or None when the items are kept here. On the upkeep's own runs they always are: those
+    have no artifact tools, and the upkeep carries what is kept here to the index and back."""
+    return None if os.environ.get("SYSTEMIZER_ALONE") and os.environ.get("SYSTEMIZER_CARRIES") else index()
+
+
 def file_of(page, name):
     if page not in PAGES:
         raise Refused(f'page is "{page}", not one of {", ".join(PAGES)}.')
