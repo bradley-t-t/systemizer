@@ -114,7 +114,8 @@ def sync(again=False):
             if here.get("publish"):
                 agents.command(target, page)
             else:
-                new = to_artifact(pieces(page.read_text(encoding="utf-8")), pathlib.Path(work).resolve() / "files", target)
+                with agents.workplace() as place:
+                    new = to_artifact(pieces(page.read_text(encoding="utf-8")), place, target)
     state.note(SLUG, page=fresh, to=target, seen=seen)
     if not new:
         return f"{target} held this page already"
