@@ -103,6 +103,19 @@ class Hints(Case):
             (self.repo / name).write_text(f"# {name}\n{SCRIPT}", encoding="utf-8")
         self.assertEqual(self.ids(), ["copy:failed-jobs+nightly-backup"])
 
+    def test_lessons_that_repeat_each_other_are_found_however_many_there_are(self):
+        path = self.repo / "skills" / "lessons.txt"
+        path.parent.mkdir()
+        own = [f"- Case{n} needs tool{n}, setting{n} and place{n}.\n\n  Seen in run{n}, where fault{n} came back." for n in range(60)]
+        path.write_text("# Lessons\n\n" + "\n".join(own), encoding="utf-8")
+        self.commit()
+        self.assertEqual(self.ids(), [])
+        path.write_text("\n".join(["# Lessons", *own, "- Setting7 and place7 matter to case7, and so does tool7.\n  Fault7 was seen again."]), encoding="utf-8")
+        self.assertEqual(self.ids(), ["lessons:skills/lessons.txt"])
+        self.assertEqual(door.judged(base_register()[0])[0], [])
+        self.call("answer_hint", id=self.ids()[0], answer="keep", why="They are two cases.", read=["skills/lessons.txt"])
+        self.assertEqual(self.ids(), [])
+
     def test_a_loop_that_corrects_nothing_is_found(self):
         self.edit(lambda data: self.system(data, "nightly-backup")["now"]["edges"].remove(["restore", "copy", "Reruns", "info"]))
         self.assertEqual(self.ids(), ["idle:nightly-backup:restore"])
