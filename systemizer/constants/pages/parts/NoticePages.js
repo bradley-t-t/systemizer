@@ -23,27 +23,27 @@ function sheet(page, d) {
   };
   let sync = () => {};
   words.addEventListener('input', () => { drafts.set(key, words.value); sync(); });
-  box.append(say('h2', '', titleOf(d)), source(d));
-  const facts = say('div', 'nt-g'); box.append(facts);
+  const told = say('div', 'nt-q'), reply = say('div', 'nt-r'), head = say('header'), facts = say('div', 'nt-g');
+  head.append(say('h2', '', titleOf(d)), source(d)); told.append(head, facts); box.append(told, reply);
   if (page === 'alerts') {
     facts.append(...fact('What Goes Wrong', v.harm), ...fact('What It Needs From You', v.needs));
     const picks = say('ul', 'nt-p'), given = (Array.isArray(v.choices) ? v.choices : []).filter(c => c && c.label);
     [...given, { label: NOTHING, does: 'It is left as it is.' }].forEach((c, i) => {
       const li = say('li'), b = button('nt-b', ''), head = say('b', '', String(c.label)); if (!i && given.length > 1) head.append(say('span', 'tag', 'Recommended'));
-      b.append(head, say('span', '', String(c.does || '')), icon('chevron-right')); b.addEventListener('click', () => send(String(c.label))); li.append(b); picks.append(li);
+      b.append(head, say('span', '', String(c.does || '')), icon('send')); b.addEventListener('click', () => send(String(c.label))); li.append(b); picks.append(li);
     });
     words.placeholder = 'Or answer in your own words';
     const own = button('btn', 'Send', 'send'); own.addEventListener('click', () => send(OWN_WORDS)); sync = () => { own.disabled = !words.value.trim(); };
-    row.append(note, own); box.append(picks, label, words, row);
+    row.append(note, own); reply.append(picks, label, words, row);
     if (Array.isArray(v.tried) && v.tried.length) {
-      const more = say('details', 'nt-t'), ul = say('ul'); more.append(say('summary', '', 'What Was Tried'), ul);
-      v.tried.forEach(t => { const li = say('li'); li.append(say('b', '', String(t.route || '')), say('p', '', String(t.tried || '')), say('p', 'quiet', String(t.got || ''))); ul.append(li); }); box.append(more);
+      const more = say('details', 'nt-t'), ul = say('ul'); const open = say('summary', '', 'What Was Tried'); open.prepend(icon('chevron-right')); more.append(open, ul);
+      v.tried.forEach(t => { const li = say('li'); li.append(say('b', '', String(t.route || '')), say('p', '', String(t.tried || '')), say('p', 'quiet', String(t.got || ''))); ul.append(li); }); told.append(more);
     }
   } else {
     facts.append(...fact('What Happens if You Approve', v.does), ...fact('Who It Would Contact, and How', v.contacts), ...fact('Why', v.why));
     words.placeholder = 'Add a condition or a reason (optional)';
     const yes = button('btn main', 'Approve', 'check'), no = button('btn', 'Decline', 'x'); yes.addEventListener('click', () => send('approved')); no.addEventListener('click', () => send('declined'));
-    row.append(note, no, yes); box.append(label, words, row);
+    row.append(note, no, yes); reply.append(label, words, row);
   }
   sync(); return box;
 }
