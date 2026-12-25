@@ -54,6 +54,7 @@ Raise `version` in `pyproject.toml` to release. `release.yml` publishes each ver
 - Add a default system as an entry in `constants/defaults/systems.json` and a job in `UpkeepService.py`. It must do nothing until something waits, stay out of the owner's unfinished work, stop retrying, and be counted by `check` when it fails. Its loops have been carried by a real run before it ships.
 - Keep the owner's own words out of every repository, page and log. What `services/chats/` keeps is in `~/.local/share/systemizer/`, readable by the owner alone.
 - Never let `install` change an entry that is already in a register, or bring one back.
+- Add whatever a reader can open, pick or type on the page to `parts/PageCarry.js`, so that an open page keeps it when a new version takes over.
 - Use in a page part only what every setup has. A script may use what an earlier part defines.
 - Change `Start.md`, `Extend.md` and `Connector.md` with any command they name.
 

@@ -136,7 +136,7 @@ To show the page with live alerts and approvals, choose where they are kept in [
 
 ### Install the page as an app
 
-The Claude desktop app can install a Claude artifact as an app of its own. Declare the capability `desktop` for the artifact, with no settings, and the app gets the page's icon: the Systemizer logo, or [the setup's own](Extend.md#shape-the-page). A declaration replaces the whole set, so name the ones the artifact already has too, such as `db` for alerts and approvals. It needs no permission from the owner, and publishing again keeps it. The app takes a new icon the next time it opens.
+The Claude desktop app can install a Claude artifact as an app of its own. Declare two capabilities for the artifact, each with no settings. `desktop` gives the app the page's icon: the Systemizer logo, or [the setup's own](Extend.md#shape-the-page). `artifact` keeps the app up to date by itself: without it, the Claude app holds a new version back from a page somebody has used and asks them to reload. It also lets the page save versions of itself for people who may edit the artifact, which this page never does. A declaration replaces the whole set, so name the ones the artifact already has too, such as `db` for alerts and approvals. Neither needs permission from the owner, and publishing again keeps them. The app takes a new icon the next time it opens, and the version that adds `artifact` is the last one it may ask about. An open page that moves to a new version keeps the reader's place, filters, search and full-screen chart, the items they had open, and what they typed but have not sent.
 
 ## Update
 

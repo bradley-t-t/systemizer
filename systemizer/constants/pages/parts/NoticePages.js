@@ -1,5 +1,5 @@
 /* The Alerts and Approvals pages: each item that waits, with its answers, and the ones answered lately. */
-const only = { alerts: '', approvals: '' }, drafts = new Map(), sheets = new Map();  // only: the one system a page is narrowed to.
+const only = { alerts: '', approvals: '' }, drafts = new Map(), sheets = new Map(), reopened = new Map();  // only: the one system a page is narrowed to. reopened: what was open or closed in the copy this one took over from.
 const cardOf = slug => cards.find(c => c.dataset.open === slug);
 // A job with no chart of its own is named by its id, so the id is written as a name.
 const nameOf = slug => {
@@ -68,7 +68,7 @@ function drawNotices(page) {
   if (only[page]) { const row = say('div', 'nt-x'), b = button('btn', 'Show All'); b.addEventListener('click', () => { only[page] = ''; drawNotices(page); }); row.append(say('p', '', 'Only ' + nameOf(only[page])), b); parts.push(row); }
   if (!shownNow.length) parts.push(blank(page === 'alerts' ? 'bell' : 'circle-check', page === 'alerts' ? 'Nothing needs you.' : 'Nothing waits for your approval.'));
   // An item that has not changed keeps the sheet it has, so a reader who is typing is left alone.
-  const rows = shownNow.map(d => { const key = page + '/' + d.id, says = JSON.stringify(d.v), old = sheets.get(key); if (old && old.says === says) return old.box; const box = sheet(page, d); box.open = old ? old.box.open : shownNow.length === 1; sheets.set(key, { says, box }); return box; });
+  const rows = shownNow.map(d => { const key = page + '/' + d.id, says = JSON.stringify(d.v), old = sheets.get(key); if (old && old.says === says) return old.box; const box = sheet(page, d); box.open = old ? old.box.open : reopened.get(key) ?? shownNow.length === 1; reopened.delete(key); sheets.set(key, { says, box }); return box; });
   if (rows.length) { const had = list.querySelector('.nt-g'), same = had && had.children.length === rows.length && rows.every((r, i) => r === had.children[i]), group = same ? had : say('div', 'nt-g'); if (!same) group.append(...rows); parts.push(group); }
   const live = new Set(open.map(d => page + '/' + d.id)); [...sheets.keys()].forEach(k => { if (k.startsWith(page + '/') && !live.has(k)) sheets.delete(k); });
   const when = d => String(d.v.answered || d.v.decided || ''), done = notices[page].filter(d => isAnswered(page, d.v) && mine(d)).sort((a, b) => when(b).localeCompare(when(a))).slice(0, 20);
@@ -77,7 +77,7 @@ function drawNotices(page) {
     const at = document.activeElement, held = at && list.contains(at) ? at : null, caret = held && held.tagName === 'TEXTAREA' ? [held.selectionStart, held.selectionEnd] : null, y = scrollY;
     list.replaceChildren(...parts); if (held && held.id && $(held.id)) { const f = $(held.id); f.focus({ preventScroll: true }); if (caret) f.setSelectionRange(...caret); scrollTo(0, y); }
   }
-  counted(page, open.length); icons();
+  counted(page, open.length); icons(); landed(page);
 }
 /* The counts: on the page's tab, on its card at the top of the home page, on each system and on the notification cards. */
 function counted(page, n) {

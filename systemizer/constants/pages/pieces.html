@@ -1,5 +1,6 @@
 <script>
-(async () => {
+{
+const start = async () => {
   const main = document.getElementById('main');
   try {
     const words = await Promise.all(/*PIECES*/.map(async name => {
@@ -10,7 +11,11 @@
     main.replaceChildren(document.createRange().createContextualFragment(words.join('')));
     const app = document.createElement('script');
     app.src = '/*APP*/';
-    document.body.append(app);
+    await new Promise(done => { app.onload = app.onerror = done; document.body.append(app); });
   } catch (e) { main.textContent = 'The systems could not be loaded. Reload the page to try again.'; }
-})();
+};
+// A copy that is open keeps showing the old version until this has finished.
+const hot = window.claude && window.claude.hot;
+if (hot && hot.ready) hot.ready(start); else start();
+}
 </script>
