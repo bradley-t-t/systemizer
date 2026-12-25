@@ -5,6 +5,8 @@ import importlib.metadata
 import json
 import sys
 
+from systemizer.services.chats import CorrectionService as corrections
+from systemizer.services.chats import SkillLessonService as skill_lessons
 from systemizer.services.hints import HintToolService as hint_tools
 from systemizer.services.notices import NoticeService as notices
 from systemizer.services.registers import RegisterToolService as register_tools
@@ -15,7 +17,7 @@ STATELESS, OLDER = ("2026-07-28",), ("2025-11-25", "2025-06-18", "2025-03-26", "
 META = "io.modelcontextprotocol/"
 PARSE, REQUEST, METHOD, PARAMS, VERSION = -32700, -32600, -32601, -32602, -32022
 CACHE_MS = 300000
-TOOLS = {**register_tools.TOOLS, **notices.TOOLS, **hint_tools.TOOLS}
+TOOLS = {**register_tools.TOOLS, **notices.TOOLS, **hint_tools.TOOLS, **corrections.TOOLS, **skill_lessons.TOOLS}
 INSTRUCTIONS = ("Reads the register of systems and checks its charts. Puts alerts and approval requests in front of the owner on their Systems Index, and "
                 "brings their answers back. Call read_answers at the start of a run. An owner's answer is theirs alone: never write one yourself.")
 

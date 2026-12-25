@@ -1,5 +1,6 @@
 """Sets up the systems Systemizer comes with: their entries and charts in the owner's register, and the timer that runs them."""
 import os
+import pathlib
 import shlex
 import sys
 import time
@@ -14,7 +15,9 @@ from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepStateService as state
 
-NEED_AGENT = ("chart-review", "streamlining", "use-check")
+# What reads the owner's own conversations, which they have to hear of.
+READ_CHATS = ("owner-corrections", "skill-lessons")
+NEED_AGENT = ("chart-review", "streamlining", "use-check", "routine-failure-door", *READ_CHATS)
 
 
 def words(command):
@@ -94,3 +97,12 @@ def run_them():
         command = agents.agent()
         print(f"{', '.join(need)}: run on your own AI plan, through `{command}`, only when something waits" if command else
               f"{', '.join(need)}: need an agent, and Claude Code is not on this computer. Name yours with `--agent <command>`")
+    read = [slug for slug in READ_CHATS if slug in mine]
+    if read and has_chats():
+        print(f"{', '.join(read)}: read your Claude Code chats on this computer. What they keep stays outside every repository. "
+              f"`systemizer install --without {','.join(read)}` switches them off")
+
+
+def has_chats():
+    """Whether there are chats here to read."""
+    return pathlib.Path("~/.claude/projects").expanduser().is_dir()

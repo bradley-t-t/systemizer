@@ -76,7 +76,7 @@ def owner_said_yes(values, systems):
         return None
     approval, words = values.get("approval"), values.get("words")
     if approval:
-        if store.index():
+        if store.away():
             return f"approval {approval}, as read from the index"
         item = store.read("approvals", approval)
         if not item or item.get("decision") != "approved" or item.get("system") not in gated:
@@ -94,8 +94,8 @@ def start_change(values):
     if not isinstance(name, str) or not store.ID.fullmatch(name) or len(name) > store.ID_LIMIT:
         raise Refused("id must be lowercase letters and digits joined by hyphens.")
     systems = values.get("systems")
-    if not isinstance(systems, list) or not systems or len(set(map(str, systems))) != len(systems):
-        raise Refused("systems is not a list of slugs.")
+    if not isinstance(systems, list) or len(set(map(str, systems))) != len(systems):
+        raise Refused("systems is not a list of slugs. Leave it empty only when what the change touches has no entry.")
     entries = {slug: system_of(slug) for slug in systems}
     days = values.get("days", DAYS)
     if type(days) is not int or not 1 <= days <= MOST_DAYS:

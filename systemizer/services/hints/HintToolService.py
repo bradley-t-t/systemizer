@@ -27,7 +27,7 @@ TOOLS = {
     "start_change": (changes.start_change, "Copy everything a change will touch, before you touch it, so it can be put back. Refused while a system it names is still "
                      "proving another change, or has an approval gate and no yes from the owner.",
                      shape(("id", "systems", "does", "results", "files", "undo"), id={"type": "string", "description": "A new name for this change, such as merge-two-backups."},
-                           systems=listed("The slug of every system it changes.", 20), does=limited(changes.TEXT_LIMIT, "What the change does."),
+                           systems={"type": "array", "maxItems": 20, "items": TEXT, "description": "The slug of every system it changes. Empty when what it touches has no entry."}, does=limited(changes.TEXT_LIMIT, "What the change does."),
                            results=listed("Everything these systems give today that must still be there after, each as something you can look at.", changes.MOST_RESULTS),
                            files=listed("Every file the change will edit, move, remove or make. A folder stands for all in it.", changes.MOST_FILES),
                            undo=limited(changes.TEXT_LIMIT, "How to put back what is not a file, such as a schedule. Say \"Files only\" when there is nothing else."),

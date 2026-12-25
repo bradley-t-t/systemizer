@@ -10,6 +10,8 @@
                                 --publish off drops it; --command <command> says how this computer starts Systemizer
   systemizer method             print the method an agent follows
   systemizer upkeep [name]      run the systems Systemizer comes with that are due, or one now; the timer starts this
+  systemizer routines           list the scheduled jobs of yours it watches, and how each last ended; exit 1 when one has a problem
+  systemizer ran <name> <code>  keep how a scheduled job ended; a line in a crontab ends with `; systemizer ran <name> $?`
   systemizer judge              print the prompt for the second reader, a separate agent run
   systemizer hints              list the signs of overlap and waste nobody has answered, and change nothing; exit 1 above 0
   systemizer streamline         print the prompt for an agent that settles them, with what waits; exit 1 when nothing does
@@ -46,6 +48,8 @@ from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemCheckService import check
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.routines import RoutineFailureService as failures
+from systemizer.services.routines import RoutineReportService as reports
 from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.setups import UpkeepSetupService as upkeep_setup
 from systemizer.services.upkeep import IndexSyncService as index_sync
@@ -93,6 +97,10 @@ def main(words=None):
             del words[at:at + 2]
     here = "--here" in words
     light = "--light" in words
+    if words[:1] == ["ran"] and len(words) == 3:
+        # A job's own last step: it needs no register, and never fails the job.
+        reports.ran(*words[1:])
+        return
     hook = False if "--no-hook" in words else True if "--hook" in words else None
     words = [word for word in words if word not in ("--light", "--hook", "--no-hook", "--here")]
     command, rest = (words[0] if words else ""), words[1:]
@@ -100,7 +108,7 @@ def main(words=None):
         sys.exit("Only `systemizer install` takes these options.")
     # A pull request is judged on what the repository alone holds.
     register.use(folder, private=command != "door")
-    if command in ("list", "hints", "streamline", "use", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep"):
+    if command in ("list", "hints", "streamline", "use", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep", "routines"):
         faults = malformed(register.registry())
         if faults:
             sys.exit("\n".join([f"{register.home() / register.NAME} cannot be read as a register:", *faults]))
@@ -112,6 +120,8 @@ def main(words=None):
             upkeep_setup.install(given, here)
         case "upkeep", [] | [_]:
             sys.exit(upkeep.upkeep(*rest))
+        case "routines", []:
+            sys.exit(failures.listed())
         case "method", []:
             print(setup.text(command))
         case "judge", []:

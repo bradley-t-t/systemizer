@@ -186,9 +186,9 @@ def put(page, name, item):
     store.file_of(page, name)
     item["asked"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     item = {key: value for key, value in item.items() if value not in (None, [])}
-    if store.index():
+    if store.away():
         path = f"{page}/{name}"
-        return {"saved": False, "index": store.index(), "write": {"op": "set", "path": path, "data": item},
+        return {"saved": False, "index": store.away(), "write": {"op": "set", "path": path, "data": item},
                 "next": f"The index keeps its own store, so nothing is on it yet. Send `write` with the artifact tool db_write, on the artifact in `index`. "
                         f"If it is refused because {path} exists, read that document. When it has an answer or a decision and no `carried`, act on that "
                         "first. When it has none, send the same data as an `update` without `asked`. Read the document back before you say it was raised."}
@@ -222,8 +222,8 @@ def ask_approval(values):
 
 def read_answers(values):
     only = values.get("system")
-    if store.index():
-        return {"index": store.index(), "read": list(store.PAGES),
+    if store.away():
+        return {"index": store.away(), "read": list(store.PAGES),
                 "next": "The index keeps its own store. List both collections with the artifact tool db_list. An alert is answered when its `answer` is one of "
                         f'its choices or "{NOTHING}", or when it has `words`. An approval is answered when its `decision` is approved or declined. '
                         "Leave out any with `carried`, act on the rest, then call finish for each."}
@@ -240,9 +240,9 @@ def finish(values):
     page, name, asked, answer = (values.get(key) for key in ("page", "id", "asked", "answer"))
     store.file_of(page, name)
     today = datetime.date.today().isoformat()
-    if store.index():
+    if store.away():
         path = f"{page}/{name}"
-        return {"index": store.index(), "write": {"op": "update", "path": path, "data": {"carried": today}} if answer else {"op": "delete", "path": path},
+        return {"index": store.away(), "write": {"op": "update", "path": path, "data": {"carried": today}} if answer else {"op": "delete", "path": path},
                 "next": "Read the document with the artifact tool db_get. Only when its `asked` is the one you acted on"
                         + (", and its answer is the one you acted on," if answer else " and it has no answer")
                         + " send `write` with db_write, with the version you read as `ifVersion`."}

@@ -9,6 +9,8 @@ from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.hints import HintLogService as log
 from systemizer.services.hints.GateService import alone, gates
+from systemizer.services.notices import NoticeService as notices
+from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
@@ -72,6 +74,15 @@ def first_today():
     return True
 
 
+def for_owner():
+    """The words about alerts and approvals kept on this computer that wait for the owner, or an empty string. An index of theirs shows its own."""
+    if store.index():
+        return ""
+    waits = [item.get("problem") or item.get("title") for page in store.PAGES for item in store.every(page).values()
+             if not item.get("carried") and not notices.answered(page, item)]
+    return f"The owner's systems wait for an answer to {len(waits)}: {'; '.join(map(str, waits[:5]))}. Tell the owner in one line, and that `systemizer serve` shows them." if waits else ""
+
+
 def handed_over(session):
     """The words for a session that has just started, or None when it is not one to tell."""
     start = pathlib.Path(session.get("cwd") or ".").resolve()
@@ -82,6 +93,7 @@ def handed_over(session):
     at = f'--at "{register.home()}"'
     failing = upkeep.faults()
     broken = f"Systemizer's own upkeep is not working here: {'; '.join(failing)}. Tell the owner in one line and offer to fix it." if failing else ""
+    broken = " ".join(filter(None, [broken, for_owner()]))
     # A computer that settles hints on a timer has no session do it too.
     waiting, due = ([], []) if "streamlining" in upkeep.running() and agent() else (answers.waiting(), changes.overdue())
     if not waiting and not due and not broken or not first_today():

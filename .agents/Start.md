@@ -17,7 +17,7 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
 5. Run `systemizer method` and read all of it.
 6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the default systems have. Name its `project` in `categories`, and leave the default systems in place. When the owner wants one gone, take its link out of `overview` too.
 7. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
-8. Commit, then tell the owner what the [default systems](#default-systems) do, that three of them use their AI plan, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
+8. Commit, then tell the owner what the [default systems](#default-systems) do, that six of them use their AI plan, that two read their Claude Code chats on this computer, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
 9. Run the door on every pull request, with the full history checked out so it can see what changed:
 
     ```yaml
@@ -45,13 +45,16 @@ Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for
 | `chart-review` | Has a second reader compare every chart with the real files | Once a week, when a chart was last read over 7 days ago | Yes |
 | `streamlining` | Has an agent settle signs of overlap and waste | Once a day, when something waits | Yes |
 | `use-check` | Has an agent compare when each system should have run with what it left behind. It fixes what let work go around a system, and puts a "Not in Use" note on the index for one nothing needs. It removes nothing, and being rarely called is no fault. | Once a day, up to 10 systems, when one is due for a look. A finding stands for up to 60 days | Yes |
+| `routine-failure-door` | Reads the schedule this computer keeps and finds each of the owner's jobs that failed, never started or leaves no word of how it ended. An agent repairs it, and it closes only when the schedule shows a clean run. After three repairs that did not hold, the owner gets an alert | Looks every 10 minutes | Only for a repair |
+| `owner-corrections` | Has an agent read what the owner typed in their Claude Code chats, and change the system behind each criticism so it is not needed twice | Once a day, when there are new messages | Yes |
+| `skill-lessons` | Has an agent look at what came of each run of the owner's skills. It writes what a run showed in `lessons.md` beside the skill, and makes a rule in the skill of a lesson seen on two days | Once a day, when a run is over a day old | Yes |
 
 One timer on the computer starts them all: `systemizer upkeep`, through launchd on a Mac, cron on Linux or Task Scheduler on Windows. It ends at once when nothing is due. The computer has to be on.
 
 **Switch them** by name, or `all`:
 
 ```bash
-systemizer install --without chart-review,streamlining,use-check
+systemizer install --without chart-review,owner-corrections
 systemizer install --with chart-review
 systemizer install --hours chart-review=12
 ```
@@ -61,6 +64,12 @@ systemizer install --hours chart-review=12
 **One computer runs them.** The first one to install does, and `defaults` in `systems.json` records it by a made-up id. `systemizer install --here` moves them to the computer it is run on, once that change has landed. In a git worktree `install` adds the entries and sets no timer, so run it again in the repository's own folder after the change has landed.
 
 **The agent** is Claude Code in auto mode when it is on this computer. For any other, name a command that reads a prompt on standard input: `systemizer install --agent '<command>'`. Claude Code has to be signed in, and the owner has to have opened it once in the repository and trusted it. An agent never starts while the repository has uncommitted work or is on another branch than main. Its last report is in `~/.local/share/systemizer/`.
+
+**Jobs it watches.** `routine-failure-door` reads launchd on a Mac, cron and systemd on Linux and Task Scheduler on Windows. It watches a job that runs a script or program of the owner's, or that an entry's `files` name, and leaves those that programs set up for themselves. `systemizer routines` lists them with how each last ended. Cron keeps no record of that, so the first repair adds an ending to each crontab line, after the command, which runs as before: `0 2 * * * /home/me/backup.sh ; systemizer ran backup $?`
+
+It sees only the computer it runs on, and no job kept by a web service. A repair never sends, pays or deletes to try a job out.
+
+**Chats it reads.** `owner-corrections` and `skill-lessons` read `~/.claude/projects` on this computer: what the owner typed over the last 7 days, and the skills that ran over the last 14. They go to the owner's own agent and nowhere else. The rulings, with the words of a criticism that led to a change, stay in `~/.local/share/systemizer/`, outside every repository. Other agents keep their chats elsewhere, so with them these two find nothing to do. Only skills in `~/.claude/skills` and in the repository's `.claude/skills` are changed, never a plugin's, and a copy is kept first.
 
 **When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
 
@@ -96,11 +105,7 @@ Limits to tell the owner about: the hook works in Claude Code only, and only for
 
 ## Keep some systems private
 
-Keep secrets, names of people and names of clients out of a register that others can read. Put the systems nobody else should see in a folder outside the repository, and name it in `systems.json`:
-
-```json
-"private": "~/.config/systems"
-```
+Keep secrets, names of people and names of clients out of a register that others can read. Put the systems nobody else should see in a folder outside the repository, and name it in `systems.json`, as `"private": "~/.config/systems"`.
 
 That path is public, so give the folder a name that says nothing. Put a `systems.json` of the same shape there, with only what is private:
 
@@ -119,11 +124,7 @@ To let a private entry's `files` name private files, end the private folder in t
 3. For a Claude artifact, put its link in `systems.json` as `index` and commit it.
 4. Run `systemizer stamp <file>` with the file you published, on the computer that runs the [default systems](#default-systems).
 
-From then on `index-sync` publishes the page there whenever a change lands. For any other web host, skip the steps above and give the command that puts the file there. It then publishes the first page too:
-
-```bash
-systemizer install --publish 'scp {page} me@example.com:/var/www/systems/index.html'
-```
+From then on `index-sync` publishes the page there whenever a change lands. For any other web host, skip the steps above and give the command that puts the file there. It then publishes the first page too: `systemizer install --publish 'scp {page} me@example.com:/var/www/systems/index.html'`
 
 Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. To a Claude artifact it publishes the page in pieces: a small `index.html`, and a file for each system, the lists, the styles and the script. A change then sends only the pieces it touched, which matters because Claude reads every file it publishes. The first time, and after an update that changes how charts are drawn, it sends all of them, a few at a time, and the page switches over with the last. With about 60 systems that is some 4 MB in under 20 short sessions; a change to one system is about 200 KB in one. Sonnet does this work, from a folder it makes in the repository, keeps out of Git and removes again, because Claude Code works only in folders you trust. Open Claude Code there once and accept its question if you never have. Each session is removed when it is done and leaves nothing in your list of sessions; what a failed one did is kept as `<id>-publish-failed.txt` in `~/.local/share/systemizer`.
 
