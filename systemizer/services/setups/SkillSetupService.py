@@ -7,12 +7,13 @@ import shutil
 import sys
 
 import systemizer.services.registers.SystemRegistryService as register
+from systemizer.services.registers.DefaultListService import SOURCE, slugs
 from systemizer.services.setups import HookSetupService as session_hook
+from systemizer.services.upkeep.DefaultSystemService import with_map
 
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
 TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt",
          "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt"}
-EXAMPLES = CONSTANTS / "examples"
 # The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
 SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
 # Only a file with this line is one install may replace: a user may have a skill of their own called "system".
@@ -35,17 +36,19 @@ def prompt(name):
 
 
 def start():
-    """Copies the worked examples into a new systems folder, dated today. One that already holds a register is left alone."""
+    """Starts a systems folder with the systems Systemizer comes with, dated today. One that already holds a register is left alone."""
     home = register.home()
-    examples = (EXAMPLES / register.NAME).read_text(encoding="utf-8")
+    shipped = re.sub(r'("checked": ")[^"]*', rf"\g<1>{datetime.date.today()}", SOURCE.read_text(encoding="utf-8"))
+    # Named as on, or `install` would take them for systems of the owner's own.
+    fresh = with_map(shipped, dict.fromkeys(slugs(), "on"))
     home.mkdir(parents=True, exist_ok=True)
     try:
         # Mode x refuses a file that exists, so of two starts at once only one goes on.
         with open(home / register.NAME, "x", encoding="utf-8") as file:
-            file.write(re.sub(r'("checked": ")[^"]*', rf"\g<1>{datetime.date.today()}", examples))
+            file.write(fresh)
     except FileExistsError:
         sys.exit(f"{home} already holds a {register.NAME}. Nothing was changed.")
-    shutil.copytree(EXAMPLES, home, dirs_exist_ok=True, ignore=shutil.ignore_patterns(register.NAME))
+    shutil.copytree(SOURCE.parent, home, dirs_exist_ok=True, ignore=shutil.ignore_patterns(register.NAME))
     print(f"started: {home}")
 
 

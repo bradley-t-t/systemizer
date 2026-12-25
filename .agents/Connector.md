@@ -27,19 +27,19 @@ Call `list_systems` for the names and goals, `read_system` before changing anyth
 1. Put a notification card on the box that raises the item, once, and only on a system that has something to ask. A system without a card can raise nothing. `list_cards` gives the systems with a card and those without. Then run `systemizer build` and `systemizer check`, and commit the register with its charts.
 
    ```bash
-   systemizer connector install_card '{"system": "nightly-backup", "page": "alerts", "box": "copy"}'
+   systemizer connector install_card '{"system": "index-sync", "page": "alerts", "box": "limit"}'
    ```
 
 2. Raise the item with `raise_alert` or `ask_approval`. Keep `id` the same for the same matter, so a second run updates the open item instead of adding another. Give an alert at most four `choices`.
 
    ```bash
    systemizer connector raise_alert '{
-     "system": "nightly-backup",
-     "id": "disk-full",
-     "problem": "The backup disk is almost full",
-     "harm": "From Friday, new work is no longer copied.",
-     "needs": "Say which old copies may go.",
-     "choices": [{"label": "Delete Copies Over 90 Days", "does": "Frees about 400 GB tonight."}]
+     "system": "index-sync",
+     "id": "page-stuck",
+     "problem": "The systems page has stopped updating",
+     "harm": "Since Friday it shows your systems as they were.",
+     "needs": "Say whether to keep trying the same address.",
+     "choices": [{"label": "Stop Publishing", "does": "The page stays as it is until you name a new address."}]
    }'
    ```
 
@@ -82,7 +82,7 @@ A change from start to end:
 ```bash
 systemizer connector start_change '{
   "id": "one-nightly-copy",
-  "systems": ["nightly-backup", "photo-backup"],
+  "systems": ["file-backup", "photo-backup"],
   "does": "The nightly copy also takes the photos, and the photo copy is switched off.",
   "results": ["Every changed file has a copy by morning", "Every new photo has a copy by morning"],
   "files": ["jobs/nightly-copy.sh", "jobs/photo-copy.sh"],

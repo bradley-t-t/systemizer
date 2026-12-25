@@ -2,6 +2,32 @@
   "categories": [
     ["Systemizer", ["Upkeep"]]
   ],
+  "overview": {
+    "name": "How Every System Is Watched",
+    "stock": "An open problem is anything that went wrong in any system and is not fixed yet. The setup wants none.",
+    "keep": "low",
+    "checked": "2026-12-25",
+    "nodes": [
+      ["run", "A Run\nA system does its work.", 0, 0],
+      ["open", "Open Problems\nThey are things that went\nwrong and are not fixed.", 1, 0, "stock"],
+      ["fix", "A Repair\nThe cause is fixed, not\nonly the one case.", 2, 0],
+      ["count", "The Count\nOne number says whether\nthe goal is met.", 0, 1, "check"],
+      ["use", "Use Check\nIt finds a system that went quiet\nor that work goes around.", 1, 1, "check", "use-check"],
+      ["review", "Chart Review\nA second reader compares every\nchart with the real files.", 2, 1, "check", "chart-review"],
+      ["waste", "Streamlining\nIt finds two systems that do one\njob, and parts that do nothing.", 3, 1, "check", "streamlining"],
+      ["lessons", "Lessons\nEach run writes down\nwhat it learned.", 3, 0, "check"]
+    ],
+    "edges": [
+      ["run", "open", "Goes wrong"],
+      ["open", "fix", "Is fixed"],
+      ["count", "open", "Counts", "info"],
+      ["use", "open", "Finds gaps", "info"],
+      ["review", "open", "Finds errors", "info"],
+      ["waste", "open", "Finds waste", "info"],
+      ["fix", "lessons", "Leaves lessons", "info"],
+      ["lessons", "run", "Is read first", "info"]
+    ]
+  },
   "systems": [
     {
       "slug": "index-sync",
