@@ -4,6 +4,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import time
@@ -13,6 +14,7 @@ from unittest import mock
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.hints import UseService as use
 from systemizer.services.notices.NoticeStoreService import Refused
+from systemizer.services.pages.PagePieceService import pieces
 from systemizer.services.pages.SystemPageService import page_html
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import SOURCE, slugs
@@ -185,16 +187,68 @@ class UpkeepTest(unittest.TestCase):
         self.commit()
         with mock.patch.object(agents, "to_artifact", return_value={"before": "1", "version": "2"}) as publish:
             self.assertEqual(0, self.upkeep())
-            self.assertEqual(LINK, publish.call_args.args[2])
+            self.assertEqual(LINK, publish.call_args.args[2]["INDEX"])
+            before = publish.call_count
             self.edit(lambda data: data.update(index=LINK + "-elsewhere"))
             self.commit()
             self.assertEqual(1, self.upkeep())
-            self.assertEqual(1, publish.call_count)
+            self.assertEqual(before, publish.call_count)
+
+    def test_an_artifact_gets_only_the_files_that_changed_and_the_page_last(self):
+        self.edit(lambda data: data.update(index=LINK))
+        self.install(without="chart-review,streamlining,use-check")
+        self.commit()
+        served, calls = {}, []
+
+        def publish(_, folder, values):
+            sent, gone, kept = (json.loads(values[name]) for name in ("FILES", "REMOVE", "KEPT"))
+            calls.append(sent)
+            lost = [name for name in kept if name not in served]
+            if lost:
+                return {"missing": lost}
+            served.update({name: (folder / name).read_text(encoding="utf-8") for name in sent})
+            for name in gone:
+                del served[name]
+            return {"before": "1", "version": "2"}
+
+        def whole():
+            loads = set(re.findall(r"pieces/[\w.-]+", served["index.html"]))
+            self.assertEqual(loads | {"index.html"}, set(served))
+
+        with mock.patch.object(agents, "to_artifact", side_effect=publish), mock.patch.object(index, "BATCH_SIZE", 60_000):
+            self.assertEqual(0, self.upkeep())
+            self.assertGreater(len(calls), 1)
+            self.assertEqual(["index.html"], [name for sent in calls for name in sent if name == "index.html"])
+            self.assertEqual("index.html", calls[-1][-1])
+            whole()
+            calls.clear()
+            self.edit(lambda data: data["systems"][0].update(goal="Reworded by the owner."))
+            self.commit()
+            self.upkeep()
+            self.assertEqual({"systems", self.held()[0], "index"}, {name.split("/")[-1].split(".")[0] for sent in calls for name in sent})
+            self.assertTrue(any("Reworded" in words for words in served.values()))
+            whole()
+            del served[next(name for name in served if "network" in name)]
+            self.edit(lambda data: data["systems"][0].update(goal="Reworded again."))
+            self.commit()
+            self.assertEqual(1, self.upkeep())
+            self.assertEqual(0, self.upkeep())
+            whole()
+
+    def test_the_pieces_hold_the_whole_page(self):
+        page = page_html()
+        files = pieces(page)
+        words = "".join(words for name, words in files.items() if name.endswith(".txt"))
+        self.assertEqual(page[page.index('<main id="main">') + 17:page.index("</main>")], words)
+        for name, words in files.items():
+            if name.endswith((".css", ".js")):
+                self.assertIn(words, page)
 
     def test_only_a_new_version_counts_as_published(self):
         for receipt in ({"error": "not signed in"}, {"before": "1", "version": "1"}, {}):
             with self.assertRaises(agents.Failed):
                 index.confirm(receipt)
+        index.confirm({"before": "1", "version": "1", "same": True})
 
     def test_a_job_that_keeps_failing_rests_and_is_counted(self):
         self.publish_by_copy()

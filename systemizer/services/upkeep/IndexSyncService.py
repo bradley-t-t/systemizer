@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 
 from systemizer.services.hints.HintLogService import NAME as RECORD
+from systemizer.services.pages.PagePieceService import INDEX, pieces
 from systemizer.services.pages.SystemPageService import page_hash
 from systemizer.services.pages.SystemPageService import published as published_file
 from systemizer.services.registers import SystemRegistryService as register
@@ -20,6 +21,8 @@ from systemizer.services.upkeep.AgentRunService import Failed
 
 SLUG = "index-sync"
 PROMPT = agents.PACKAGE / "constants" / "methods" / "publish.prompt.txt"
+# What one session publishes at most, since it reads each file it publishes.
+BATCH_SIZE, BATCH_FILES = 250_000, 200
 
 
 def chosen():
@@ -110,9 +113,43 @@ def sync(again=False):
             if here.get("publish"):
                 agents.command(target, page)
             else:
-                confirm(agents.to_artifact(PROMPT.read_text(encoding="utf-8"), page, target))
+                to_artifact(pieces(page.read_text(encoding="utf-8")), pathlib.Path(work).resolve() / "files", target)
     state.note(SLUG, page=fresh, to=target, seen=seen)
     return f"published the page to {'your own address' if here.get('publish') else target}"
+
+
+def batches(files):
+    """The names of the files to publish, a session's worth at a time. The page itself is in the last one, after all it loads."""
+    out, size = [[]], 0
+    for name, words in files.items():
+        if out[-1] and (size + len(words) > BATCH_SIZE or len(out[-1]) == BATCH_FILES):
+            out.append([])
+            size = 0
+        out[-1].append(name)
+        size += len(words)
+    return out
+
+
+def to_artifact(files, folder, target):
+    """Publishes the files the artifact does not hold yet and takes away the ones the page no longer loads. What went out is kept after
+    each session, so a run that is cut short goes on where it stopped."""
+    job = state.job(SLUG)
+    held = set(job.get("files") or ()) if job.get("held") == target else set()
+    for name, words in files.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(words, encoding="utf-8")
+    turns = batches({name: words for name, words in files.items() if name == INDEX or name not in held})
+    for names in turns:
+        last = names is turns[-1]
+        gone, kept = sorted(held - set(files)) if last else [], sorted(held & set(files)) if last else []
+        receipt = agents.to_artifact(PROMPT.read_text(encoding="utf-8"), folder, {
+            "INDEX": target, "FILES": json.dumps(names), "REMOVE": json.dumps(gone), "KEPT": json.dumps(kept)})
+        if receipt.get("missing"):
+            state.note(SLUG, held=target, files=sorted(held - set(receipt["missing"])))
+            raise Failed("the artifact had lost files this computer published to it; the next run puts them back")
+        confirm(receipt)
+        held = held - set(gone) | set(names) - {INDEX}
+        state.note(SLUG, held=target, files=sorted(held))
 
 
 def confirm(receipt):
@@ -120,5 +157,5 @@ def confirm(receipt):
     if receipt.get("error"):
         raise Failed(f"the page was not published: {str(receipt['error'])[:200]}")
     version, before = receipt.get("version"), receipt.get("before")
-    if not version or version == before:
+    if not version or (version == before and not receipt.get("same")):
         raise Failed("the artifact still has the version it had, so the page was not published")

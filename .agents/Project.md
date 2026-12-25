@@ -17,7 +17,7 @@ Read these when the task needs them:
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
 - `services/hints/` finds the signs of overlap and waste, keeps the answers and changes in `streamline.json`, guards the approval gates and hands what waits to an agent. `streamline.prompt.txt` is that agent's prompt. `UseService.py` keeps what was found about each system's use, and `use.prompt.txt` is the prompt for that. `services/setups/` writes the skills and the session hook, and puts the default systems in place.
 - `systemizer/constants/defaults/systems.json` holds the default systems, in the shape of any register. `services/upkeep/` adds them, sets the timer and runs them. What one computer knows, such as where it may publish, is in `~/.local/share/systemizer/upkeep.json`. `publish.prompt.txt` is the prompt for publishing to a Claude artifact.
-- `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`.
+- `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`. `PagePieceService.py` cuts the finished page into the files a Claude artifact gets, and `pieces.html` is the script that puts them together again.
 
 ## Commands
 

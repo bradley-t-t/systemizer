@@ -52,7 +52,9 @@ def report(slug, words):
 
 def with_agent(slug, prompt):
     ready()
-    return f"done; its report is in {report(slug, agents.run(prompt + ALONE))}"
+    own = (state.here() or {}).get("command")
+    spelled = f" Where these words say `systemizer`, run `{own}` instead." if own else ""
+    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled))}"
 
 
 def review(again):

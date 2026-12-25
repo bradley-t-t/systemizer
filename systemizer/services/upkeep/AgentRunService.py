@@ -18,7 +18,9 @@ PACKAGE = pathlib.Path(__file__).resolve().parents[2]
 CLAUDE = "claude"
 AGENT_SECONDS, PUBLISH_SECONDS, COMMAND_SECONDS = 2 * 3600, 900, 600
 LOOK_SECONDS = 3
-# What publishing one file needs and nothing more, with the page to read and the receipt to write: an Edit rule covers a new file too. Anything else the session tries is refused, because nobody is there to ask.
+# Publishing is a few fixed steps, which a smaller model does as well for less.
+PUBLISH_MODEL = "sonnet"
+# What publishing needs and nothing more, with the files to read and the receipt to write: an Edit rule covers a new file too. Anything else the session tries is refused, because nobody is there to ask.
 PUBLISH_TOOLS = ("ToolSearch", "Artifact", "mcp__claude-artifacts")
 # A sign-in made for scripts has no artifact tools and hides the owner's own, which does.
 SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
@@ -93,18 +95,18 @@ def claude(*words):
                           stdin=subprocess.DEVNULL, timeout=120)
 
 
-def to_artifact(prompt, page, index):
-    """Has Claude Code publish a page as the next version of one artifact and returns the receipt it wrote. `claude -p` has no
+def to_artifact(prompt, folder, values):
+    """Has Claude Code publish files of a folder as the next version of one artifact and returns the receipt it wrote. `claude -p` has no
     artifact tools, so this is a background session, and the receipt file is how it says that it is done."""
     if claude("auth", "status").returncode:
         # A session would start all the same and wait at its sign-in message until the time ran out.
         raise Failed("Claude Code is not signed in on this computer; run `claude auth login` once")
     with tempfile.TemporaryDirectory(prefix="systemizer-") as work:
         result = pathlib.Path(work).resolve() / "receipt.json"
-        for name, value in (("PAGE", page), ("INDEX", index), ("RESULT", result)):
+        for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
             prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
-        begun = claude("--bg", "--name", "systemizer-index-sync", "--permission-mode", "dontAsk", "--add-dir", str(result.parent), str(page.parent),
-                       "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{page})", f"Edit(/{result})"]), "--", prompt)
+        begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--permission-mode", "dontAsk", "--add-dir",
+                       str(result.parent), str(folder), "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
         started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
         if begun.returncode or not started:
             raise Failed(f"Claude Code did not start: {last_words(begun)}")

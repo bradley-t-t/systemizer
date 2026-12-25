@@ -42,7 +42,7 @@ Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for
 
 | System | What it does | When | Costs AI usage |
 | --- | --- | --- | --- |
-| `index-sync` | Publishes the index page again after a change to the systems has landed on the main branch | Looks every 10 minutes | Only to publish to a Claude artifact |
+| `index-sync` | Publishes the index page again after a change to the systems has landed on the main branch | Looks every 10 minutes | Only to publish to a Claude artifact, for [what changed](#publish-the-page) |
 | `chart-review` | Has a second reader compare every chart with the real files | Once a week, when a chart was last read over 7 days ago | Yes |
 | `streamlining` | Has an agent settle signs of overlap and waste | Once a day, when something waits | Yes |
 | `use-check` | Has an agent compare when each system should have run with what it left behind. It fixes what let work go around a system, and puts a "Not in Use" note on the index for one nothing needs. It removes nothing, and being rarely called is no fault. | Once a day, up to 10 systems, when one is due for a look. A finding stands for up to 60 days | Yes |
@@ -123,7 +123,9 @@ From then on `index-sync` publishes the page there whenever a change lands. For 
 systemizer install --publish 'scp {page} me@example.com:/var/www/systems/index.html'
 ```
 
-Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. An artifact with a public link needs a person's yes for every change, so publish that one by hand.
+Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. To a Claude artifact it publishes the page in pieces: a small `index.html`, and a file for each system, the lists, the styles and the script. A change then sends only the pieces it touched, which matters because Claude reads every file it publishes. The first time, and after an update that changes how charts are drawn, it sends all of them, a few at a time, and the page switches over with the last. With about 60 systems that is some 4 MB in under 20 short sessions; a change to one system is about 200 KB in one. Sonnet does this work.
+
+An artifact with a public link needs a person's yes for every change, so publish that one by hand.
 
 With `index-sync` off, publish and stamp by hand after each change. `stamp` then writes `published.txt`, and `check` counts `unpublished` when the page has changed since. Remove that file once `index-sync` is on, because other computers cannot see what it has published.
 
