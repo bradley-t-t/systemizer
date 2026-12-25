@@ -125,7 +125,7 @@
       "slug": "use-check",
       "name": "Use Check",
       "project": "Upkeep",
-      "goal": "Make sure every system really runs when it should. One the work goes around is fixed, and one nothing needs is shown to the owner.",
+      "goal": "Make sure every system runs when it should. One that nothing needs is shown to the owner.",
       "stock": "A silent system is one that nobody has looked into for signs of use. Being rarely called is not a fault, so what counts is whether it ran when it should have.",
       "keep": "low",
       "files": ["other: Systemizer's own code for `systemizer upkeep use-check` and the prompt `systemizer use` prints"],
@@ -200,7 +200,7 @@
         ],
         "edges": [
           ["say", "unread", "Adds"],
-          ["unread", "fix", "Is ruled on"],
+          ["unread", "fix", "Is settled"],
           ["count", "unread", "Counts", "info"],
           ["ask", "unread>fix", "Holds", "info"],
           ["again", "fix", "Corrects", "info"]
@@ -237,7 +237,7 @@
       "slug": "loop-builder",
       "name": "Loop Builder",
       "project": "Upkeep",
-      "goal": "Make sure every feedback loop the charts say is missing gets built, worst first, without the builder ever judging its own work.",
+      "goal": "Make sure every missing feedback loop gets built, worst first, and is judged by somebody other than its builder.",
       "stock": "A missing loop is a dashed box on a chart: a gap that lets a harm through and that nothing closes yet. The system wants none.",
       "keep": "low",
       "files": ["other: Systemizer's own code for `systemizer upkeep loop-builder` and the prompts `systemizer loops` and `systemizer prove` print"],

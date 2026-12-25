@@ -69,15 +69,17 @@
   .rail .ftext { order: 0; flex: none; }
   .dir-h { margin-top: 32px; }
   .filters { position: static; gap: 12px; padding-bottom: 4px; }
-  .fpills { flex-wrap: nowrap; flex: 1 0 100%; margin: 0 calc(var(--gap) * -1); padding: 2px var(--gap); overflow-x: auto; scrollbar-width: none; }
+  .fpills { flex-wrap: nowrap; flex: 1 0 100%; margin: 0 calc(var(--gap) * -1); padding: 2px 32px 2px var(--gap); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   .fpills::-webkit-scrollbar { display: none; }
   .fpill { flex: none; }
   .ftext { flex: 1; order: -1; height: 48px; margin: 0; font-size: 16px; }
   .sys-t { display: contents; }
   .sys-h .lede { order: 1; }
   .tabset { gap: 22px; margin-left: calc(var(--gap) * -1); margin-right: calc(var(--gap) * -1); padding: 0 var(--gap); }
+  /* One switch shares a row with the buttons, and more than one take a row of their own. */
   .tools { flex-wrap: wrap; }
-  .chips { flex: 1 0 calc(100% + var(--gap) * 2); flex-wrap: nowrap; margin: 0 calc(var(--gap) * -1); padding: 0 var(--gap); overflow-x: auto; scrollbar-width: none; }
+  .chips { flex: 1 1 auto; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chips:has(.chip ~ .chip) { flex-basis: 100%; }
   .chips::-webkit-scrollbar { display: none; }
   .chips .lead { display: none; }
   .chip { flex: none; }
@@ -117,7 +119,7 @@
   .card { gap: 2px; padding: 12px 16px; border: 0; border-radius: 0; }
   .card:not([hidden]) ~ .card { border-top: 1px solid var(--line); }
   .card:focus-visible { outline-offset: -3px; }
-  .card-g { -webkit-line-clamp: 1; }
+  .card-g { -webkit-line-clamp: 3; }
   .card-f { padding-top: 2px; }
   .facts > * + * { border-left: 0; border-top: 1px solid var(--line); }
   .tabset { justify-content: space-between; gap: 10px; }

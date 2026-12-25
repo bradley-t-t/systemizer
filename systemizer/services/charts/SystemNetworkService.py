@@ -4,7 +4,10 @@ import html
 
 from systemizer.services.charts import SystemColorService as colors
 
-WIDTH, LEFT, RIGHT, ROW, GROUP, TOP, BOX = 760, 262, 498, 34, 30, 8, 26
+WIDTH, LEFT, RIGHT, ROW, GROUP, TOP, BOX, BULGE = 760, 262, 498, 34, 30, 8, 26, 108
+# How large the drawing may grow on a wide screen.
+GROWS = 1.37
+NO_LINES = '<p class="key">No chart names another system yet. When one does, a line joins the two here.</p>'
 
 
 def linked(node):
@@ -106,6 +109,10 @@ def connections_html(slug, systems, found):
         for other, words in found[slug].items()) + "</ul>"
 
 
+def box_width(name):
+    return int(len(name) * 6.6) + 26
+
+
 def columns(systems, projects):
     """The projects in order, split into two columns of about the same height."""
     groups = [(p, [s for s in systems if s.get("project") == p]) for p in projects]
@@ -118,22 +125,29 @@ def columns(systems, projects):
 def network(systems, projects):
     """One SVG of every system, grouped by project, with a line for each linked pair, and the key under it."""
     spots, marks, deepest = {}, [], TOP
-    for left, groups in zip((True, False), columns(systems, projects)):
+    sides = columns(systems, projects)
+    joined = pairs(systems)
+    # With one project there is no second column, so the drawing holds the first one and the lines beside it, when there are any.
+    widest = max((box_width(s["name"]) for s in systems), default=0)
+    # Without a line to meet, nothing calls for a straight right edge: the names stand centered in boxes of one width.
+    start, across = (0, WIDTH) if sides[1] else (LEFT - widest - 2, widest + (BULGE if joined else 4))
+    for left, groups in zip((True, False), sides):
         y = TOP
         for project, members in groups:
             x, anchor = (LEFT, "end") if left else (RIGHT, "start")
-            marks.append(f'<text x="{x}" y="{y + 20}" text-anchor="{anchor}" class="ngroup">{html.escape(project)}</text>')
+            over, anchor = (x, anchor) if joined else (x + (-widest if left else widest) / 2, "middle")
+            marks.append(f'<text x="{over:g}" y="{y + 20}" text-anchor="{anchor}" class="ngroup">{html.escape(project)}</text>')
             y += GROUP
             for s in members:
                 spots[s["slug"]] = (x, y + ROW / 2, left)
                 y += ROW
         deepest = max(deepest, y)
     lines = []
-    for (a, b), held in sorted((tuple(sorted(pair)), held) for pair, held in pairs(systems).items()):
+    for (a, b), held in sorted((tuple(sorted(pair)), held) for pair, held in joined.items()):
         if a not in spots or b not in spots:
             continue
         (ax, ay, al), (bx, by, bl) = spots[a], spots[b]
-        pull = 100 if al != bl else min(108, 34 + abs(ay - by) * 0.22)
+        pull = 100 if al != bl else min(BULGE, 34 + abs(ay - by) * 0.22)
         for i, role in enumerate(held):
             # A pair joined by boxes of two roles gets one strand of each color, side by side.
             side = (i - (len(held) - 1) / 2) * 3
@@ -143,14 +157,14 @@ def network(systems, projects):
         if s["slug"] not in spots:
             continue
         x, y, left = spots[s["slug"]]
-        wide = int(len(s["name"]) * 6.6) + 26
+        wide = box_width(s["name"]) if joined else widest
         edge = x - wide if left else x
         marks.append(f'<g class="node" data-pick="{s["slug"]}" role="button" tabindex="0" aria-pressed="false">'
                      f'<rect x="{edge}" y="{y - BOX / 2:.0f}" width="{wide}" height="{BOX}" rx="13"/>'
                      f'<text x="{edge + wide / 2:.0f}" y="{y + 4:.0f}" text-anchor="middle">{html.escape(s["name"])}</text></g>')
-    return (f'<svg id="net" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {deepest + TOP}" role="group" '
-            f'aria-label="How the Systems Connect" style="max-width:{WIDTH}px;width:100%;height:auto">'
-            f'{"".join(lines)}{"".join(marks)}</svg>{colors.legend_html(list(colors.ROLES))}')
+    return (f'<svg id="net" xmlns="http://www.w3.org/2000/svg" viewBox="{start} 0 {across} {deepest + TOP}" role="group" '
+            f'aria-label="How the Systems Connect" style="max-width:{across * GROWS:.0f}px;width:100%;height:auto">'
+            f'{"".join(lines)}{"".join(marks)}</svg>{colors.legend_html(list(colors.ROLES)) if joined else NO_LINES}')
 
 
 def _bar(share):
@@ -169,7 +183,7 @@ def summary_html(systems, projects):
             degree[slug] += 1
     alone = [s for s in systems if not degree[s["slug"]]]
     tiles = "".join(f'<div class="nstat"><span class="nv">{n}</span><span class="tl">{label}</span></div>'
-                    for label, n in (("Systems", len(systems)), ("Links", len(held)), ("Projects", len({project[slug] for slug in name}))))
+                    for label, n in (("Systems", len(systems)), ("Links", len(held)), ("Projects" if len(set(project.values())) != 1 else "Project", len(set(project.values())))))
     roles = collections.Counter(role for kinds in held.values() for role in kinds)
     top = max(roles.values(), default=1)
     kinds = "".join(f'<li class="r-{role}" data-role="{role}"><span class="nk"><i class="dot"></i>{html.escape(colors.ROLES[role][0])}</span>'
@@ -192,13 +206,15 @@ def summary_html(systems, projects):
     parts_ = [
         '<h2>Pick a System</h2>',
         '<p class="goal">Every line joins two systems that work together. Its color says what the box that joins them does in its chart. '
-        'Pick a system to see which ones it touches and how.</p>',
+        'Pick a system to see which ones it touches and how.</p>' if held else
+        '<p class="goal">Pick a system to see what it does.</p>',
         f'<div class="nstats">{tiles}</div>',
-        f'<section class="nsec"><h3>What Joins Them</h3><ul class="nlist nkinds">{kinds}</ul></section>',
-        f'<section class="nsec"><h3>Most Connected</h3><ul class="nlist nhubs">{hubs}</ul></section>',
     ]
+    if held:
+        parts_ += [f'<section class="nsec"><h3>What Joins Them</h3><ul class="nlist nkinds">{kinds}</ul></section>',
+                   f'<section class="nsec"><h3>Most Connected</h3><ul class="nlist nhubs">{hubs}</ul></section>']
     if spans:
         parts_.append(f'<section class="nsec"><h3>Most Links Between Projects</h3><ul class="nlist">{spans}</ul></section>')
-    if lonely:
+    if lonely and held:
         parts_.append(f'<section class="nsec"><h3>Not Linked to Any System</h3><div class="nchips">{lonely}</div></section>')
     return "".join(parts_)

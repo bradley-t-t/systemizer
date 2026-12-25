@@ -2,7 +2,6 @@
 .net { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 20px; align-items: start; }
 .net .scroll { overflow: clip; border: 1px solid var(--line); border-radius: var(--card); background: var(--plate); }
 .net .canvas { padding: 12px 20px 16px; }
-#net { max-width: 1040px !important; }
 .side { position: sticky; top: calc(var(--bar) + 16px); display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - var(--bar) - 32px); padding: 20px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--card); background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .side > * { flex: none; }
 /* Before a pick it holds the same lists for everyone, so it shows them whole. After one it stays beside the map and fades where more of it follows. */
