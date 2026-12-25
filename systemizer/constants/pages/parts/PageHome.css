@@ -25,7 +25,7 @@
 @media (hover: hover) { .fpill:hover, .chip:hover { background: var(--hover); } }
 .fpill .n, .chip .n { font-variant-numeric: tabular-nums; }
 .fpill[aria-pressed="true"] { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
-.fpill:disabled { opacity: 0.5; cursor: default; }
+.fpill:disabled { opacity: 0.75; cursor: default; }
 .fsep { flex: none; align-self: center; width: 1px; height: 20px; background: var(--line); }
 .ftext { flex: 1 1 150px; max-width: 240px; margin-left: auto; height: 36px; padding: 0 12px; border: 1px solid var(--field); border-radius: var(--control); background: var(--surface); font-size: 14px; }
 :is(.ftext, .pal-h input, .nt textarea, #zoom-go):focus-visible { outline-offset: -1px; }
