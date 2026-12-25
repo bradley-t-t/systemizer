@@ -1,3 +1,5 @@
+![Systemizer logo](https://raw.githubusercontent.com/bradley-t-t/systemizer/main/.github/logo.svg)
+
 # Systemizer
 
 Systemizer is a method and command line tool for building AI routines, skills and scheduled jobs as systems with feedback loops. It is used to chart each of your systems, count what it lacks, and have your own agent remove overlap and waste between them, with every change kept so it can be put back. It comes with systems of its own that keep the published index in step, compare each chart with the real files, clear out overlap and find systems the work goes around. Give your agent [Start.md](https://github.com/bradley-t-t/systemizer/blob/main/.agents/Start.md) to set it up, which also gives it the `/systems` skill in [.skills](https://github.com/bradley-t-t/systemizer/tree/main/.skills).
