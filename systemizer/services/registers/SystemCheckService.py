@@ -10,6 +10,7 @@ from systemizer.services.charts.SystemStoredChartService import out_of_date, pla
 from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import DoorService as door
 from systemizer.services.hints import HintAnswerService as answers
+from systemizer.services.loops import LoopService as loops
 from systemizer.services.pages.SystemPageService import page_hash, page_html, page_template, published
 from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
@@ -79,6 +80,7 @@ def counts(at_door=False):
         found["selfchecked"] = [fault] if fault else self_checked(base)
         found["unrecorded"] = [] if fault else unrecorded(base)
         unanswered, found["ungated"] = ([], []) if fault else door.judged(base)
+        found["unruled"] = [] if fault else door.unruled(base)
         found["unanswered"] = [told(hint) for hint in unanswered]
         return with_added(found, systems, at_door)
     today = datetime.date.today()
@@ -92,6 +94,7 @@ def counts(at_door=False):
         found["unpublished"] = [] if same else ["the page as it builds now is not the one last published"]
     found["unanswered"] = [told(hint) for hint in answers.waiting()]
     found["unproven"] = changes.overdue()
+    found["unruled"] = loops.unruled()
     found["stale"], found["untested"] = (added("stale") or stale_paths)(systems)
     return with_added(found, systems, at_door)
 

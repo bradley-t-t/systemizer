@@ -166,7 +166,7 @@ An answer holds until the facts under the hint change. Then the hint comes back.
 
 **What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. The default system `streamlining` runs the same prompt on a timer with nobody there, and the hook then leaves the hints to it. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered. A `lessons` hint stops no pull request, so nothing learned waits on it.
 
-**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, the gates taken off and what was found about each system's use. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, the gates taken off what was found about each system's use and what was done about each missing loop. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
 
 ## Use
 
@@ -176,6 +176,17 @@ A system can pass every check and still not be used. `systemizer use` prints the
 - `bypassed`: an occasion came and it did not run, or the work was done another way. The flaw is in the setup, so find what let the work go around it and fix that, as a change that can be put back. Approval gates hold.
 - `unused`: nothing starts it, nothing is meant to, and nothing reads what it makes. The index shows the owner a note. An agent never removes it on its own: Delete it when the owner says so, or record `kept` when they want it to stay.
 - `unknown`: there was not enough to go on, and the record says what was missing.
+
+## Missing loops
+
+A `miss` box says that a loop is lacking and that somebody is harmed by it. `systemizer loops` prints the steps for an agent that builds the worst ones, and the default system `loop-builder` runs it. Whoever builds a loop never says that it works:
+
+- The builder makes each loop a change that can be put back, leaves its box a `miss` and calls `record_loop`: `built` with what a run that proves it will show, `declined` with the reason it should not be built, or `asked` when it waits for the owner's yes.
+- A second reader, an agent that built none of it, follows `systemizer prove` and calls `rule_loop`. `proven` once a real run has carried the loop, with its box drawn as a `check` or a `gate`. `waiting` when no such run has happened yet. `returned` when it does not work, or when one that was turned down has to be built. `dropped` when the box comes off the chart.
+- A loop sent back three times rests for 30 days, and `check` says so.
+- A loop that would contact anyone waits for the owner's yes, as Create says.
+
+An agent that builds one in a session with the owner does the same, and leaves the ruling to another agent.
 
 ## Understand
 
@@ -230,6 +241,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `upkeep`: a system Systemizer comes with that keeps failing on this computer, has waited over a week, or whose timer has stopped. The line says why.
 - `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits, and never a `lessons` hint. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
+- `unruled`: a loop recorded as built or turned down whose box no longer says it is missing, while no second reader has ruled on it. At the door also a change that both builds a missing loop and draws it as working.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
 - `ungated`, at the door: something behind an approval gate changed with no yes on record, or a gate taken off without the owner's word.

@@ -9,6 +9,7 @@ import time
 from systemizer.services.chats import ChatRecordService as record
 from systemizer.services.chats import CorrectionService as corrections
 from systemizer.services.chats import SkillLessonService as skill_lessons
+from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import slugs
@@ -72,17 +73,17 @@ def meanwhile():
             failures.look(running())
 
 
-def due(slug, usual):
-    """Whether it is time to run a default again: at the owner's own pace when they set one."""
+def due(slug, usual, last="ran"):
+    """Whether it is time to run a default again: at the owner's own pace when they set one. `last` names the time it counts from."""
     own = hours(slug)
-    return time.time() - state.job(slug).get("ran", 0) >= (own * HOUR if own else usual)
+    return time.time() - state.job(slug).get(last, 0) >= (own * HOUR if own else usual)
 
 
-def with_agent(slug, prompt):
+def with_agent(slug, prompt, run=None):
     ready()
     own = (state.here() or {}).get("command")
     spelled = f" Where these words say `systemizer`, run `{own}` instead." if own else ""
-    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled, meanwhile))}"
+    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled, meanwhile, **{loops.RUN: run or slug}))}"
 
 
 def review(again):
@@ -163,8 +164,33 @@ def learn(again):
     return once_a_day(skill_lessons.SLUG, "skills", lambda: skill_lessons.facts(corrections.SLUG in running()), skill_lessons.left, again)
 
 
+def printed(command):
+    done = agents.itself(command)
+    if done.returncode:
+        raise Failed(agents.last_words(done))
+    return done.stdout
+
+
+def build_loops(again):
+    """Has a second reader rule on the loops that were built or turned down, or an agent build the ones that are missing. Each is an
+    agent of its own, once a day at most or at the owner's own pace, and only when something waits for it."""
+    slug = loops.SLUG
+    if loops.to_rule() and (again or due(slug, DAY, "ruled")):
+        said = with_agent(slug, printed("prove"), run="second-reader")
+        state.note(slug, ruled=time.time())
+        return said
+    if not loops.waiting() or not again and (not due(slug, DAY, "built") or loops.idle()):
+        return None
+    before = loops.seen(loops.waiting())
+    said = with_agent(slug, printed("loops"))
+    state.note(slug, built=time.time())
+    register.held.cache_clear()
+    loops.mark_idle(before)
+    return said
+
+
 JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
-        "use-check": lambda again: daily("use-check", "use", again)}
+        "use-check": lambda again: daily("use-check", "use", again), loops.SLUG: build_loops}
 
 
 def resting(job):
@@ -243,6 +269,8 @@ def faults():
             out.append(f"{slug} failed {job['fails']} times in a row: {job.get('said')}")
         if job.get("waits") and now - job["since"] > WAITED:
             out.append(f"{slug} has waited over a week, because {job['waits']}")
+    if loops.SLUG in mine:
+        out += loops.stuck()
     return out
 
 

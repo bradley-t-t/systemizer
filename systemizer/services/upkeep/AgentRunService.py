@@ -71,14 +71,14 @@ def agent():
     return f"{shlex.quote(claude) if os.name != 'nt' else subprocess.list2cmdline([claude])} -p --permission-mode auto" if claude else None
 
 
-def run(prompt, meanwhile=lambda: None):
-    """One run of the owner's agent. `meanwhile` is called every few minutes until it ends. Returns its report."""
+def run(prompt, meanwhile=lambda: None, **told):
+    """One run of the owner's agent, with `told` in its environment. `meanwhile` is called every few minutes until it ends. Returns its report."""
     command = agent()
     if not command:
         raise Failed("no agent was found; name yours with `systemizer install --agent '<command that reads a prompt on standard input>'`")
     ends = time.monotonic() + AGENT_SECONDS
     with subprocess.Popen(command, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                          cwd=register.repo(), env=environment(**HELPERS_FINISH)) as agents_own:
+                          cwd=register.repo(), env=environment(**HELPERS_FINISH, **told)) as agents_own:
         said, words = None, prompt
         while said is None:
             try:

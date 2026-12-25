@@ -17,7 +17,7 @@ from systemizer.services.upkeep import UpkeepStateService as state
 
 # What reads the owner's own conversations, which they have to hear of.
 READ_CHATS = ("owner-corrections", "skill-lessons")
-NEED_AGENT = ("chart-review", "streamlining", "use-check", "routine-failure-door", *READ_CHATS)
+NEED_AGENT = ("chart-review", "streamlining", "use-check", "routine-failure-door", "loop-builder", *READ_CHATS)
 
 
 def words(command):
