@@ -24,8 +24,10 @@ PUBLISH_MODEL = "sonnet"
 PUBLISH_TOOLS = ("ToolSearch", "Artifact", "mcp__claude-artifacts")
 # A sign-in made for scripts has no artifact tools and hides the owner's own, which does.
 SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
-# A publish session keeps no conversation, so none is left in the owner's list of sessions. Claude Code reads this from its settings only.
-UNLISTED = json.dumps({"env": {"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}})
+# What a publish session is told of its own, on top of the owner's settings. It keeps no conversation, so none is left in the owner's list of
+# sessions. It writes its receipt where it works: Claude Code would have it move to a worktree first, which its files are not in, and its
+# rules let it write nothing but the receipt.
+OWN_SETTINGS = json.dumps({"env": {"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}, "worktree": {"bgIsolation": "none"}})
 LOG_LENGTH = 20000
 WORK, UNTRACKED, RECEIPT = ".systemizer-", "*\n", "receipt.json"
 COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -105,15 +107,17 @@ def to_artifact(prompt, folder, values):
     if claude("auth", "status").returncode:
         # A session would start all the same and wait at its sign-in message until the time ran out.
         raise Failed("Claude Code is not signed in on this computer; run `claude auth login` once")
+    end_session()
     result = folder / RECEIPT
     result.unlink(missing_ok=True)
     for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
         prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
-    begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", UNLISTED, "--permission-mode", "dontAsk",
+    begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", OWN_SETTINGS, "--permission-mode", "dontAsk",
                    "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
     started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
     if begun.returncode or not started:
         raise Failed(f"Claude Code did not start: {last_words(begun)}")
+    state.change(session=started[1])
     said = None
     try:
         said = receipt(result)
@@ -122,9 +126,18 @@ def to_artifact(prompt, folder, values):
         if not said or "version" not in said:
             # Nothing is left of the session after this, so what it did is kept for whoever looks into the failure.
             keep_log(started[1])
-        for word in ("stop", "rm"):
-            with contextlib.suppress(Failed, subprocess.TimeoutExpired):
-                claude(word, started[1])
+        end_session()
+
+
+def end_session():
+    """Stops and removes the publish session this computer started last, also when the run that started it was cut off."""
+    session = (state.here() or {}).get("session")
+    if not session:
+        return
+    for word in ("stop", "rm"):
+        with contextlib.suppress(Failed, subprocess.TimeoutExpired):
+            claude(word, session)
+    state.change(session=None)
 
 
 @contextlib.contextmanager

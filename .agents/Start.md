@@ -62,7 +62,7 @@ systemizer install --with chart-review
 
 **When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
 
-**A pinned setup** that starts Systemizer another way says how: `systemizer install --command 'uvx --from git+https://github.com/bradley-t-t/systemizer@v0.8.3 systemizer'`.
+**A pinned setup** that starts Systemizer another way says how: `systemizer install --command 'uvx --from git+https://github.com/bradley-t-t/systemizer@v0.8.4 systemizer'`.
 
 ## Keep systems simple on their own
 
