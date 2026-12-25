@@ -18,7 +18,7 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
 6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the examples have. Name its `project` in `categories`.
 7. Delete the three examples. In `overview`, keep only links to systems the register still holds, or leave `overview` out.
 8. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
-9. Run the second reader on a schedule, in the repository that holds the register and never in the session that made the edits. With Claude Code: `claude -p "$(systemizer judge)"`.
+9. Run the second reader on a schedule, in the repository that holds the register and never in the session that made the edits. What it needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)). With Claude Code: `claude -p "$(systemizer judge)"`.
 10. Run the door on every pull request, with the full history checked out so it can see what changed:
 
     ```yaml

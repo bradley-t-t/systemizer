@@ -5,7 +5,7 @@
 Read these when the task needs them:
 
 - `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `page`, `stamp` or `private`.
-- `Extend.md`: before adding to one setup's page, counts or labels, or changing what a setup may add.
+- `Extend.md`: before adding to one setup's page, counts, prompts, repositories or labels, or changing what a setup may add.
 - `Connector.md`: before raising an alert or asking for an approval, or changing `services/notices/`, `connector` or `serve`.
 - `systemizer/constants/methods/method.txt`: before drawing, judging or changing a system or its chart. It holds the register's fields, what every color and shape means, and each count.
 
@@ -46,7 +46,7 @@ Raise `version` in `pyproject.toml` to release. `release.yml` publishes each ver
 - Add a new field, or a new kind of box or arrow, to `SystemShapeService.py` too: it refuses a register the other code cannot read.
 - Send no part of a register anywhere. The only thing `png` and `svg` reach for is the main branch, for a newer chart, when the checkout has a remote.
 - Leave `.github/workflows/ci.yml` as it is: the maintainer shares that check across repositories.
-- Put only made-up systems in the examples, and nothing about one user's setup in this repository. What one setup needs goes through its own `page/`, `ExtensionService.py`, `private` or `labels`.
+- Put only made-up systems in the examples, and nothing about one user's setup in this repository. What one setup needs goes through its own `page/`, `ExtensionService.py`, `judge.txt`, `streamline.txt`, `repositories`, `private` or `labels`.
 - Setups run off a fixed commit of this repository. Keep the commands, the register's fields, the names of the slots and parts, and the functions `ExtensionService.py` may define working, or say in the pull request what a setup has to change.
 - Keep a hint a fact that reads the same in every setup, and never let one change anything. Try a new kind, or a new limit, on a real register first: a hint that is usually wrong teaches agents to answer without reading.
 - Let the session hook run only for the folder its command names, and never let it fail or hold up a session.

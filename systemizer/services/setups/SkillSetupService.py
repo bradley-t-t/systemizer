@@ -27,6 +27,13 @@ def text(name):
     return TEXTS[name].read_text(encoding="utf-8").strip()
 
 
+def prompt(name):
+    """A prompt with what this setup adds to it: a file of the same name in the systems folder, such as judge.txt."""
+    own = register.home() / f"{name}.txt"
+    added = own.read_text(encoding="utf-8").strip() if own.is_file() else ""
+    return "\n\n".join([text(name), *(["# What this setup adds", added] if added else [])])
+
+
 def start():
     """Copies the worked examples into a new systems folder, dated today. One that already holds a register is left alone."""
     home = register.home()

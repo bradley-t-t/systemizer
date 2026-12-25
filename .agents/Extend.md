@@ -33,6 +33,20 @@ def counts(systems, at_door):
 
 The count joins the first line of `check`, and of `door` when `at_door` is true. Take the other functions it may define, which change how `files` paths are tested and which links count as missing, from the top of `systemizer/services/registers/SystemExtensionService.py`. Read an `ExtensionService.py` before copying it: it runs as code on every `check` and `door`.
 
+## Add to a prompt
+
+Put `judge.txt` or `streamline.txt` in the systems folder. `systemizer judge` and `systemizer streamline` print it after their own steps, under "What this setup adds". Say there where the logs and tickets are, how a fault is reported, how the work lands and which jobs may never be touched. Leave out what the prompt already says: a copied rule stays behind when the engine's own improves.
+
+## Cover several repositories
+
+Name each repository in `systems.json`, with the folders a checkout of it may be in on any computer, and `"."` for the one that holds the systems folder:
+
+```json
+"repositories": {"setup": ["."], "website": ["~/code/website", "~/work/website"]}
+```
+
+A `files` line such as `website:jobs/report.py` is then looked for on that repository's main branch, in the first checkout found. A line this computer cannot look up, such as a file on another computer, is counted as `untested` and not as `stale`.
+
 ## Fix the labels of a box
 
 Give a box that means the same thing on every chart its labels in `systems.json`:

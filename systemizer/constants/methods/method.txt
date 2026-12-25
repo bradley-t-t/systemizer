@@ -48,12 +48,12 @@ Every folder and file a system keeps belongs to that system and is named for wha
 
 ## The register
 
-`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. Each system has:
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `repositories` names the repositories a setup covers (see `files`). `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. Each system has:
 
 - `slug`, `name`, `project` (one of those in `categories`) and `goal`.
 - `stock`: one to three sentences that define the stock box.
 - `keep`: `low` (less of the stock is better), `high` (more is better) or `moving` (each one should pass through, such as a request that should be answered or closed).
-- `files`: where the system lives. A path starts at the top of the repository, or at `~/` or `/`. A folder ends in `/`. A path that a run writes ends in ` (made by a run)`. Something no path can name starts with `other:`.
+- `files`: where the system lives. A path starts at the top of the repository, or at `~/` or `/`. A folder ends in `/`. A path that a run writes ends in ` (made by a run)`. Something no path can name starts with `other:`. When the systems live in several repositories, `repositories` holds `{name: [folders a checkout may be in]}`, with `"."` for this one, and a line `name:path` is a file of that repository on its main branch.
 - `checked`: the day a reader who did not make the last edit compared the chart with the files. A new entry carries the day it was drawn.
 - `now`: the chart. `prior`: up to 3 earlier charts, newest first, each with `until` (a date, or a date and time where two share a day) and `why`.
 - `ask_first`: the approval gates the owner put on it (see Approval gates), a list of `[box, words]`. The box is a box's id, or `system` for all of it, and the words are the owner's own.
@@ -92,7 +92,7 @@ On the page the chart runs, and all it does comes from the entry:
 
 The entry holds no speeds and no counts, so the pace, how full the stock starts and how often a gate refuses are the same on every chart and say nothing about the real system. When the picture runs in a way the system does not, an arrow or a kind in the entry is wrong. Fix it there.
 
-A loop is a `check` only once one real run has carried its code, read in what that run left behind: a log, a record, a ticket. Until then it is a `miss`, however finished the code looks. A run that carried the code and found nothing to correct is proof. A test or a dry run is not, and neither is a loop that had its moment and did nothing.
+A loop is a `check` only once one real run has carried its code, read in what that run left behind: a log, a record, a ticket. Until then it is a `miss`, however finished the code looks. A run that carried the code and found nothing to correct is proof. A test or a dry run is not, and neither is a loop that had its moment and did nothing. A replay of a real past event counts only when it goes through the system's own entry point, unchanged. For a loop whose job is to put something right, a list of clean runs is not enough: read the code that acts on what a run found, and look for anything it should have cleared that is still open.
 
 Wording, the same on every chart:
 
@@ -212,7 +212,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `crossed`: an arrow through a box, two arrows side by side too close to tell apart, or a label on a box or another label, on the whole chart or with any kind of box switched off on the page. Shorten a label, or change which boxes its arrows join.
 - `split`: boxes no arrow joins to the rest.
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
-- `stale`: a path in `files` that is gone.
+- `stale`: a path in `files` that is gone. With `repositories`, one that is neither on this computer nor in a checkout here is `untested`.
 - `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
 - `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
@@ -223,7 +223,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 
 A setup may add counts of its own in `ExtensionService.py` in the systems folder.
 
-These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one. Run it as a separate agent, on a schedule, never in the session that made the edits.
+These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. Run it as a separate agent, on a schedule, never in the session that made the edits.
 
 ## What this run learned
 
