@@ -112,6 +112,7 @@ class Hints(Case):
         self.assertEqual(self.ids(), [])
         path.write_text("\n".join(["# Lessons", *own, "- Setting7 and place7 matter to case7, and so does tool7.\n  Fault7 was seen again."]), encoding="utf-8")
         self.assertEqual(self.ids(), ["lessons:skills/lessons.txt"])
+        self.assertEqual(door.judged(base_register()[0])[0], [])
         self.call("answer_hint", id=self.ids()[0], answer="keep", why="They are two cases.", read=["skills/lessons.txt"])
         self.assertEqual(self.ids(), [])
 

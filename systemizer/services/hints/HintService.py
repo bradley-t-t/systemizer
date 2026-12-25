@@ -29,6 +29,8 @@ SIZE_STEP = 5
 COPIED_LINES, LINE_LETTERS = 12, 4
 # Data repeats itself by nature, and a file past this size is not one somebody wrote.
 DATA, MOST_BYTES = (".json", ".jsonl", ".csv", ".tsv", ".svg", ".lock", ".map", ".snap", ".xml", ".plist"), 200000
+# How the id of a hint about lessons that repeat each other starts.
+REPEATS = "lessons:"
 # What a file of lessons is called, and each lesson in it: a line that starts with a dash and all under it, up to the next one or a heading.
 LESSONS = ("lessons.txt", "lessons.md")
 LESSON = re.compile(r"^[-*] +(.*(?:\n(?![-*] |#).*)*)", re.M)

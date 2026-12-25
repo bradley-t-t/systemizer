@@ -163,7 +163,7 @@ An answer holds until the facts under the hint change. Then the hint comes back.
 6. Look at every result after the system has run. When one is gone or worse, call `undo_change` at once. It puts the files back, never over somebody's later work, and records why, so the same thing is not tried again.
 7. Once its days are over, 7 unless you say otherwise, and every result was seen, call `hold_change`. Then remove what was replaced, as Delete says. The copies stay.
 
-**What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. A schedule can run the same prompt with nobody there. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered.
+**What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. A schedule can run the same prompt with nobody there. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered. A `lessons` hint stops no pull request, so nothing learned waits on it.
 
 **The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, and the gates taken off. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
 
@@ -217,7 +217,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone. With `repositories`, one that is neither on this computer nor in a checkout here is `untested`.
 - `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
-- `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits. A new `checked` date alone is not an edit.
+- `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits, and never a `lessons` hint. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
