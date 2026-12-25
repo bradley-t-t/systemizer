@@ -113,12 +113,14 @@ def same_files(systems):
 
 def far_bigger(systems):
     """A chart with far more boxes than the rest."""
-    sizes = {s["slug"]: len(s["now"]["nodes"]) for s in systems}
+    # The small charts Systemizer comes with would make the owner's own look big.
+    sizes = {s["slug"]: len(s["now"]["nodes"]) for s in systems if s["slug"] not in defaults()}
     if len(sizes) < 3:
         return []
-    most = max(LEAST_BIG, statistics.median(sizes.values()) * FAR_BIGGER)
-    return [hint("size", [s["slug"]], f'{s["slug"]} has {sizes[s["slug"]]} boxes, where the middle chart has {statistics.median(sizes.values()):g}',
-                 sizes[s["slug"]] // SIZE_STEP) for s in systems if sizes[s["slug"]] > most]
+    middle = statistics.median(sizes.values())
+    most = max(LEAST_BIG, middle * FAR_BIGGER)
+    return [hint("size", [s["slug"]], f'{s["slug"]} has {sizes[s["slug"]]} boxes, where the middle chart has {middle:g}',
+                 sizes[s["slug"]] // SIZE_STEP) for s in systems if sizes.get(s["slug"], 0) > most]
 
 
 def idle_loops(systems):
