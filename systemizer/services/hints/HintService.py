@@ -13,8 +13,8 @@ import systemizer.services.registers.SystemRegistryService as register
 from systemizer.services.charts import SystemNetworkService as network
 from systemizer.services.registers.SystemLinkService import QUIET, owned_files
 
-# How alike the words of two goals with their stocks must be, and of two boxes, from 0 to 1.
-GOALS_ALIKE, BOXES_ALIKE = 0.22, 0.6
+# How alike the words of two goals with their stocks must be, of two boxes, and of two lessons in one file, from 0 to 1.
+GOALS_ALIKE, BOXES_ALIKE, LESSONS_ALIKE = 0.22, 0.6, 0.22
 # The fewest telling words two goals or two boxes must share, so two short lines never match on one word.
 SHARED_WORDS = 4
 # Two systems run on the same files when they name at least this many together, and this share of what the smaller one names.
@@ -29,6 +29,13 @@ SIZE_STEP = 5
 COPIED_LINES, LINE_LETTERS = 12, 4
 # Data repeats itself by nature, and a file past this size is not one somebody wrote.
 DATA, MOST_BYTES = (".json", ".jsonl", ".csv", ".tsv", ".svg", ".lock", ".map", ".snap", ".xml", ".plist"), 200000
+# How the id of a hint about lessons that repeat each other starts.
+REPEATS = "lessons:"
+# What a file of lessons is called, and each lesson in it: a line that starts with a dash and all under it, up to the next one or a heading.
+LESSONS = ("lessons.txt", "lessons.md")
+LESSON = re.compile(r"^[-*] +(.*(?:\n(?![-*] |#).*)*)", re.M)
+# The words of a lesson a hint shows.
+LESSON_START = 60
 # A `files` line that names no path.
 IN_WORDS = "other:"
 WORD = re.compile(r"[a-z0-9]+")
@@ -171,9 +178,25 @@ def same_lines(systems, tracked, read):
                  sorted((one, two, many.bit_length()) for one, two, many in found)) for held, found in sorted(groups.items())]
 
 
+def same_lesson(tracked, read):
+    """Files of lessons where two say much the same thing. The file is in the id and no system is, since a lesson serves every run that reads it."""
+    found = []
+    for path in tracked:
+        if os.path.basename(path) not in LESSONS:
+            continue
+        told = [" ".join(text.split()) for text in LESSON.findall(read(path))]
+        pairs = [(told[one], told[two]) for one, two in paired({at: telling(text) for at, text in enumerate(told)}, LESSONS_ALIKE)]
+        if pairs:
+            start = lambda text: f'"{text[:LESSON_START].rstrip()}{"..." * (len(text) > LESSON_START)}"'
+            found.append(hint("lessons", [], f"{path} may say one thing twice: " + "; ".join(f"{start(a)} and {start(b)}" for a, b in pairs),
+                              sorted(map(sorted, pairs)), path))
+    return found
+
+
 def hints(systems, tracked, read):
     """Every hint these systems give, in order of id."""
+    lessons = same_lesson(tracked, read)
     tracked = [path for path in tracked if "/drawings/" not in path and os.path.basename(path) not in QUIET]
     found = (all_goals(systems) + same_goal(systems) + same_step(systems) + same_files(systems) + idle_loops(systems) + far_bigger(systems)
-             + same_lines(systems, tracked, read))
+             + same_lines(systems, tracked, read) + lessons)
     return sorted(found, key=lambda one: one["id"])

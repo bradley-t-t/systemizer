@@ -4,7 +4,7 @@ import functools
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.hints import HintLogService as log
 from systemizer.services.hints.GateService import ungated
-from systemizer.services.hints.HintService import hints
+from systemizer.services.hints.HintService import REPEATS, hints
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemChangeService import base_commit
 
@@ -16,7 +16,8 @@ def judged(base):
     here = register.home().relative_to(register.repo()).as_posix()
     kept, before = log.whole(), log.shaped(register.git_out("show", f"{commit}:{here}/{log.NAME}") or "") or {"answers": {}, "changes": {}, "released": []}
     faults = ungated(base, kept, before, changed)
-    open_now = [hint for hint in answers.found() if not answers.answered(hint, kept)]
+    # Lessons that repeat each other harm nothing while they wait, and a run that writes one down must not be held up for it.
+    open_now = [hint for hint in answers.found() if not answers.answered(hint, kept) and not hint["id"].startswith(REPEATS)]
     if not open_now or not base["systems"]:
         # A first register has nothing to be compared with; `check` lists its hints.
         return [], faults

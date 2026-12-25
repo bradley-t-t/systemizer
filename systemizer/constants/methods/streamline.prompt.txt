@@ -9,6 +9,7 @@ What waits is at the end of this prompt. Do it in this order.
 3. Answer hints, up to five in a run, the ones most likely to be real first. Read the files behind each one before you decide. Two systems that share a file, a word or a step are often right as they are.
    - Nothing should change, or you are not sure: answer `keep`, with the reason.
    - It is real: go to step 4.
+   - `lessons`: when the two say the same, fold them into one that keeps every fact, every exception and all the evidence of both. That does not count as the one change step 4 allows. When they only share a subject, answer `keep`.
    - `goals`: read every goal and stock side by side. Look for two systems that do one job in different words, and for one that another already covers.
 4. Make at most one change in a run, the surest and most useful. Never touch a system that is still proving another change, that something else is changing or watching now, or that has an approval gate with no yes. For a gate, call `ask_approval` and answer the hint `ask`.
    - Write down every result the systems give today, then call `start_change`. It copies what you name before you touch it.
