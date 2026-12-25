@@ -6,7 +6,7 @@ const cam = { x: 0, y: 0, k: 1 }, FAR = 0.2, DEEP = 4;
 let least = 0.05, flight = 0, drawing = 0;
 function grower(plate) { const b = button('grow', 'Full Screen', 'maximize-2'); b.addEventListener('click', () => enlarge(plate, b)); return b; }
 all('.tools').forEach(t => { const p = t.parentElement.querySelector('.plate'); if (p && p.querySelector('.canvas')) t.append(player(), grower(p)); });
-{ const b = player(); b.classList.add('btn'); $('zoom-out').before(b); }
+{ const b = player(); $('zoom-out').parentElement.before(b); }
 pause(paused);
 
 function see() {
