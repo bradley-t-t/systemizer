@@ -27,6 +27,6 @@
 .plate.still svg * { transition: none !important; }
 .badge { pointer-events: none; }
 .node, .go, .row[role="link"] { cursor: pointer; outline: none; }
-.go:hover > :is(rect:first-child, .hex), .row[role="link"]:hover > rect { stroke: var(--ink) !important; stroke-width: 2.4 !important; }
+@media (hover: hover) { .go:hover > :is(rect:first-child, .hex), .row[role="link"]:hover > rect { stroke: var(--ink) !important; stroke-width: 2.4 !important; } }
 :is(.go, .row[role="link"]):focus-visible > :is(rect:first-child, .hex), .node:focus-visible rect { stroke: var(--focus) !important; stroke-width: 2.4 !important; }
 .spot > :is(rect:first-child, .hex) { stroke: var(--ink) !important; stroke-width: 4 !important; stroke-opacity: 1 !important; stroke-dasharray: none !important; }

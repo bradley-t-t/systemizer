@@ -5,8 +5,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2 { line-height: 1.25; text-wrap: balance; }
-h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; outline: none; }
-h2 { font-size: 18px; font-weight: 600; }
+h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; outline: none; }
+h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 h3 { font-size: 15px; font-weight: 600; line-height: 1.3; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -29,13 +29,13 @@ i[data-lucide="chevron-right"]::before { content: "\203a"; }
 :is(.find, #pal-x, .pal-h, .pal-o) svg.lucide { width: 18px; height: 18px; }
 .quiet { color: var(--quiet); }
 /* Buttons: solid for the main act, outlined for the rest. */
-.btn, .map, .grow, .play, .open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--control); background: var(--surface); font-weight: 500; line-height: 1.2; text-decoration: none; }
-.btn:hover, .map:hover, .grow:hover, .play:hover { background: var(--hover); }
+.btn, .map, .grow, .play, .open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--field); border-radius: var(--control); background: var(--surface); font-size: 14px; font-weight: 500; line-height: 1.2; text-decoration: none; }
+@media (hover: hover) { .btn:hover, .map:hover, .grow:hover, .play:hover { background: var(--hover); } }
 .btn.main, .open { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
-.btn.main:hover, .open:hover { border-color: var(--fill-hover); background: var(--fill-hover); }
+@media (hover: hover) { .btn.main:hover, .open:hover { border-color: var(--fill-hover); background: var(--fill-hover); } }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .btn[aria-disabled="true"] { pointer-events: none; }
-.tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent); font-size: 13px; font-weight: 500; line-height: 22px; }
+.tag { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent); font-size: 13px; font-weight: 500; line-height: 22px; }
 .tag.ok { background: var(--good-wash); color: var(--good); }
 .tag.bad { background: var(--bad-wash); color: var(--bad); }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hue, var(--quiet)); }

@@ -7,7 +7,7 @@ const LEAST = 0.86;
 let off = new Set(), ready = false, copies = 0;
 try { off = new Set(JSON.parse(localStorage.getItem('systems-index-off') || '[]').filter(k => kinds.includes(k))); } catch (e) { /* Nothing kept. */ }
 // The drawing gets a frame of its own, so a phone can scroll it while its key stays put.
-all('.plate').forEach(p => {
+all('.plate, .net .scroll').forEach(p => {
   const svg = p.querySelector(':scope > svg'); if (!svg) return;
   const c = say('div', 'canvas'); svg.before(c); c.append(svg); c.style.setProperty('--wide', svg.viewBox.baseVal.width * LEAST + 'px');
   // A side with more of the chart past it fades out and gets an arrow button, which stays in sight as the page scrolls.

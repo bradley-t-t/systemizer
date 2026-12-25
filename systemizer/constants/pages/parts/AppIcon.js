@@ -1,4 +1,4 @@
-// The picture of the browser tab, and of the app when the page is installed as one from the Claude desktop app.
+// The picture beside the name in the bar, of the browser tab, and of the app when the page is installed as one from the Claude desktop app.
 const iconUrl = /*ICON*/;
 
 /* The picture as a square PNG data link. The desktop app takes none of 256 KB or more, so a detailed one is drawn smaller. */
@@ -18,6 +18,7 @@ function iconPng(image) {
   const link = document.createElement('link');
   link.rel = 'icon'; link.href = iconUrl;
   document.head.append(link);
+  $('brand').src = iconUrl; $('brand').hidden = false;
   try {
     const dock = (await reach('desktop'))?.app?.dock;
     if (!dock) return;
