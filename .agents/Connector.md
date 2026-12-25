@@ -59,6 +59,7 @@ The method's Streamline and Approval gates sections say when to use each of thes
 | `seal_change` | Marks the change as made, so later edits by others can be told apart |
 | `hold_change` | Ends the proof, once its days are over, with what was seen for each result |
 | `undo_change` | Puts the files back, and gives the old entries and the words for the rest |
+| `record_use` | Records whether a system is used, bypassed, unused or unknown, with what was seen |
 | `add_gate`, `remove_gate` | Puts an approval gate on a system or one box, or takes it off, in the owner's words |
 
 A change from start to end:

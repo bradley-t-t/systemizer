@@ -162,7 +162,16 @@ An answer holds until the facts under the hint change. Then the hint comes back.
 
 **What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. The default system `streamlining` runs the same prompt on a timer with nobody there, and the hook then leaves the hints to it. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered.
 
-**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, and the gates taken off. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, the gates taken off and what was found about each system's use. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+
+## Use
+
+A system can pass every check and still not be used. `systemizer use` prints the steps for an agent that finds out, with the systems due for a look, and the default system `use-check` runs it. What counts is whether a system ran when it should have, never how often it ran. `record_use` keeps one finding for each:
+
+- `used`: it is hooked up and ran when it should have. A system that is rarely needed is used, and so is one whose occasion has not come.
+- `bypassed`: an occasion came and it did not run, or the work was done another way. The flaw is in the setup, so find what let the work go around it and fix that, as a change that can be put back. Approval gates hold.
+- `unused`: nothing starts it, nothing is meant to, and nothing reads what it makes. The index shows the owner a note. An agent never removes it on its own: Delete it when the owner says so, or record `kept` when they want it to stay.
+- `unknown`: there was not enough to go on, and the record says what was missing.
 
 ## Understand
 

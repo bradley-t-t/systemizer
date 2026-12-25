@@ -11,7 +11,7 @@ from systemizer.services.setups import HookSetupService as session_hook
 
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
 TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt",
-         "streamline": CONSTANTS / "methods" / "streamline.prompt.txt"}
+         "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt"}
 EXAMPLES = CONSTANTS / "examples"
 # The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
 SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")

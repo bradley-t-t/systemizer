@@ -11,6 +11,9 @@ import unittest
 from unittest import mock
 
 from systemizer.services.hints import HintAnswerService as answers
+from systemizer.services.hints import UseService as use
+from systemizer.services.notices.NoticeStoreService import Refused
+from systemizer.services.pages.SystemPageService import page_html
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import SOURCE, slugs
 from systemizer.services.registers.SystemCheckService import counts
@@ -80,7 +83,7 @@ class UpkeepTest(unittest.TestCase):
         return [system["slug"] for system in self.data()["systems"]]
 
     def publish_by_copy(self):
-        self.install(publish=f"cp {{page}} '{self.out}'", without="chart-review,streamlining")
+        self.install(publish=f"cp {{page}} '{self.out}'", without="chart-review,streamlining,use-check")
         self.commit()
 
     def test_install_adds_every_default_once_and_leaves_a_clean_check(self):
@@ -139,7 +142,7 @@ class UpkeepTest(unittest.TestCase):
         self.assertEqual(state.computer(), self.data()["defaults"]["computer"])
 
     def test_nothing_is_published_until_the_owner_chose_where(self):
-        self.install(without="chart-review,streamlining")
+        self.install(without="chart-review,streamlining,use-check")
         self.commit()
         self.edit(lambda data: data.update(index=LINK))
         self.commit()
@@ -178,7 +181,7 @@ class UpkeepTest(unittest.TestCase):
 
     def test_an_artifact_somebody_else_named_gets_nothing(self):
         self.edit(lambda data: data.update(index=LINK))
-        self.install(without="chart-review,streamlining")
+        self.install(without="chart-review,streamlining,use-check")
         self.commit()
         with mock.patch.object(agents, "to_artifact", return_value={"before": "1", "version": "2"}) as publish:
             self.assertEqual(0, self.upkeep())
@@ -215,6 +218,7 @@ class UpkeepTest(unittest.TestCase):
         self.install()
         self.commit()
         with mock.patch.object(agents, "run", return_value="A report.") as run:
+            state.note("use-check", ran=time.time())
             self.upkeep()
             run.assert_not_called()
             self.edit(lambda data: data["systems"][0].update(checked="2020-01-01"))
@@ -227,6 +231,21 @@ class UpkeepTest(unittest.TestCase):
             self.assertIn("second reader", run.call_args.args[0])
             self.upkeep()
             self.assertEqual(1, run.call_count)
+
+    def test_only_a_system_nothing_needs_is_flagged(self):
+        look = {"why": "Nothing starts it.", "starts": "By hand.", "saw": "No output."}
+        self.assertEqual(3, len(use.due()))
+        for slug, finding in (("nightly-backup", "used"), ("failed-jobs", "unknown"), ("agent-lessons", "unused")):
+            use.record_use({"system": slug, "finding": finding, **look})
+        self.assertEqual([], use.due())
+        self.assertEqual(["agent-lessons"], list(use.unused()))
+        self.assertEqual(1, page_html().count("</i>Not in Use"))
+        with mock.patch.dict(os.environ, {"SYSTEMIZER_ALONE": "1"}), self.assertRaises(Refused):
+            use.record_use({"system": "agent-lessons", "finding": "kept", **look})
+        use.record_use({"system": "agent-lessons", "finding": "kept", **look})
+        self.assertEqual(0, page_html().count("</i>Not in Use"))
+        with self.assertRaises(Refused):
+            use.record_use({"system": "nightly-backup", "finding": "bypassed", "change": "never-begun", **look})
 
     def test_the_defaults_open_no_hint_of_their_own(self):
         before = {hint["id"]: hint["seen"] for hint in answers.found()}

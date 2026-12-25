@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 
+from systemizer.services.hints.HintLogService import NAME as RECORD
 from systemizer.services.notices import NoticeService as notices
 from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.pages.SystemPageService import STORE_KEY
@@ -25,7 +26,7 @@ class Index:
 
     def files(self):
         folders = [register.home(), register.private_home()]
-        paths = [f / register.NAME for f in folders if f] + sorted((register.home() / "page").glob("*"))
+        paths = [f / name for f in folders if f for name in (register.NAME, RECORD)] + sorted((register.home() / "page").glob("*"))
         return [(str(path), path.stat().st_mtime_ns) for path in paths if path.is_file()]
 
     def html(self):

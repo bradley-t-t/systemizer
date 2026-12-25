@@ -9,6 +9,7 @@ import subprocess
 import tarfile
 import tempfile
 
+from systemizer.services.hints.HintLogService import NAME as RECORD
 from systemizer.services.pages.SystemPageService import page_hash
 from systemizer.services.pages.SystemPageService import published as published_file
 from systemizer.services.registers import SystemRegistryService as register
@@ -76,7 +77,7 @@ def facts(folder, target):
     private = register.private_home(data)
     if private and not (private / register.NAME).is_file():
         raise Failed("the private systems folder is not on this computer, so the page would lose those systems")
-    files = [folder / register.NAME, *sorted((folder / "page").glob("*")), *([private / register.NAME] if private else [])]
+    files = [held / name for held in filter(None, (folder, private)) for name in (register.NAME, RECORD)] + sorted((folder / "page").glob("*"))
     files += sorted(path for path in agents.PACKAGE.rglob("*") if path.suffix in (".py", ".js", ".css", ".html") and "__tests__" not in path.parts)
     seen = hashlib.sha256(target.encode())
     for path in filter(pathlib.Path.is_file, files):

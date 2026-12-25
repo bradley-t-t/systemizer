@@ -1,5 +1,5 @@
 """Keeps streamline.json beside the register: the answer to each hint, each change made to a system and every approval gate that
-was taken off. What names a private system is kept in the private folder's own streamline.json and never reaches the repository."""
+was taken off, and what was found about each system's use. What names a private system is kept in the private folder's own streamline.json and never reaches the repository."""
 import contextlib
 import json
 import os
@@ -10,7 +10,7 @@ from systemizer.services.registers import SystemRegistryService as register
 
 NAME = "streamline.json"
 # Each part by what it holds. A change is known by its id, the rest by their order.
-PARTS = {"answers": dict, "changes": dict, "released": list}
+PARTS = {"answers": dict, "changes": dict, "released": list, "use": dict}
 # Changes that are over stay as a record, up to this many.
 KEPT = 50
 
@@ -31,7 +31,7 @@ def shaped(text):
         return None
     data = {part: data.get(part, kind()) for part, kind in PARTS.items()}
     fits = (all(isinstance(data[part], kind) for part, kind in PARTS.items())
-            and all(isinstance(one, dict) for one in [*data["answers"].values(), *data["changes"].values(), *data["released"]])
+            and all(isinstance(one, dict) for one in [*data["answers"].values(), *data["changes"].values(), *data["released"], *data["use"].values()])
             and all(isinstance(one.get("systems"), list) for one in data["changes"].values()))
     return data if fits else None
 

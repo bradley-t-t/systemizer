@@ -14,7 +14,7 @@ from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepStateService as state
 
-NEED_AGENT = ("chart-review", "streamlining")
+NEED_AGENT = ("chart-review", "streamlining", "use-check")
 
 
 def words(command):
@@ -83,5 +83,5 @@ def run_them():
     need = [slug for slug in NEED_AGENT if slug in mine]
     if need:
         command = agents.agent()
-        print(f"{' and '.join(need)}: use your own AI plan, through `{command}`, only when something waits" if command else
-              f"{' and '.join(need)}: need an agent, and Claude Code is not on this computer. Name yours with `--agent <command>`")
+        print(f"{', '.join(need)}: run on your own AI plan, through `{command}`, only when something waits" if command else
+              f"{', '.join(need)}: need an agent, and Claude Code is not on this computer. Name yours with `--agent <command>`")

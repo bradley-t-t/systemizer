@@ -67,21 +67,22 @@ def review(again):
     return with_agent("chart-review", done.stdout)
 
 
-def streamline(again):
-    """Has the open hints settled, once a day at most and only when one waits."""
-    if not again and time.time() - state.job("streamlining").get("ran", 0) < DAY:
+def daily(slug, command, again):
+    """Hands an agent the prompt a command prints, once a day at most and only when something waits."""
+    if not again and time.time() - state.job(slug).get("ran", 0) < DAY:
         return None
-    done = agents.itself("streamline")
+    done = agents.itself(command)
     if done.returncode:
         # The same exit says that nothing waits and that the register is broken.
         if "Nothing waits." in done.stderr:
-            state.note("streamlining", ran=time.time())
+            state.note(slug, ran=time.time())
             return None
         raise Failed(agents.last_words(done))
-    return with_agent("streamlining", done.stdout)
+    return with_agent(slug, done.stdout)
 
 
-JOBS = {index.SLUG: index.sync, "chart-review": review, "streamlining": streamline}
+JOBS = {index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
+        "use-check": lambda again: daily("use-check", "use", again)}
 
 
 def resting(job):

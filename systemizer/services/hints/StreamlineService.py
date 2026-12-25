@@ -47,9 +47,8 @@ def facts():
     return out + (["Approval gates:", *held] if held else []) + (["Changes that were put back:", *tried] if tried else [])
 
 
-def prompt(text):
+def prompt(text, waits):
     """Prints the prompt with what waits, or exits with 1 and prints nothing to standard output when nothing does, so a schedule starts no agent."""
-    waits = facts()
     if not waits:
         print("Nothing waits.", file=sys.stderr)
         return 1

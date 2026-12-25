@@ -86,6 +86,34 @@
           ["proof", "settle", "Puts back", "info"]
         ]
       }
+    },
+    {
+      "slug": "use-check",
+      "name": "Use Check",
+      "project": "Upkeep",
+      "goal": "Make sure every system really runs when it should. One the work goes around is fixed, and one nothing needs is shown to the owner.",
+      "stock": "A silent system is one that nobody has looked into for signs of use. Being rarely called is not a fault, so what counts is whether it ran when it should have.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep use-check` and the prompt `systemizer use` prints"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["quiet", "Weeks Go By\nA system may stop running,\nor work may go around it.", 0, 0],
+          ["silent", "Silent Systems\nThey are systems nobody has\nlooked into for signs of use.", 1, 0, "stock"],
+          ["look", "Investigation\nAn agent compares when each one should have\nrun with what it left behind.", 2, 0],
+          ["due", "Look Dates\nEach finding stands for a set number\nof days, then it is looked at again.", 0, 1, "check"],
+          ["repair", "Bypass Repair\nWhere work went around a system, the\ncause is fixed and watched for a week.", 2, 1, "check"],
+          ["flag", "Not in Use Note\nThe index tells the owner when nothing\nneeds a system. It is never removed.", 3, 1]
+        ],
+        "edges": [
+          ["quiet", "silent", "Goes quiet"],
+          ["silent", "look", "Is examined"],
+          ["due", "silent", "Counts", "info"],
+          ["look", "repair", "Finds a gap", "info"],
+          ["repair", "quiet", "Corrects", "info"],
+          ["look", "flag", "Flags", "info"]
+        ]
+      }
     }
   ]
 }

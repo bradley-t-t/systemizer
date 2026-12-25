@@ -15,6 +15,7 @@ from systemizer.services.charts import SystemNetworkService as network
 from systemizer.services.charts.SystemBoxService import KINDS, box_kinds
 from systemizer.services.charts.SystemChartService import draw, key_html
 from systemizer.services.charts.SystemLayoutService import views
+from systemizer.services.hints import UseService as use
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import by_name, categories, day_of, drawings_of, load, mark, newest_prior, overview_drawing, projects
 
@@ -73,6 +74,10 @@ def facts_html(system, drawing, joined=None):
     prior = newest_prior(system) if joined is not None else None
     change = (f'<div class="fact-b change"><h2>Last Changed</h2><b class="tag" hidden></b>{day_html(prior)}'
               f'<p>{html.escape(prior["why"])}</p></div>') if prior else ""
+    idle = use.unused().get(system.get("slug")) if joined is not None else None
+    if idle:
+        change += (f'<div class="fact-b"><h2>Not in Use</h2><p>{html.escape(idle["why"])}</p>'
+                   '<p>Nothing was changed. Ask your agent to retire it or to keep it.</p></div>')
     return (f'<aside class="facts" aria-label="Facts"><div class="fact-b stock"><h2>The Stock</h2>'
             f'<p class="sn">{html.escape(network.stock_name(drawing))}</p><span class="pill">{keep}</span>'
             f'<p class="sd">{html.escape(system["stock"])}</p></div><dl class="nums">{nums}</dl>{change}</aside>')
@@ -85,6 +90,8 @@ def card_html(system, category, joined):
     facts = f'<span class="fact r-loop"><i class="dot"></i>{loops} Loop{"" if loops == 1 else "s"}</span>'
     if missing:
         facts += f'<span class="fact r-miss"><i class="dot"></i>{missing} Missing</span>'
+    if system["slug"] in use.unused():
+        facts += '<span class="fact"><i data-lucide="power-off"></i>Not in Use</span>'
     facts += f'<span class="fact"><i data-lucide="waypoints"></i>{joined} Link{"" if joined == 1 else "s"}</span>'
     return (f'<a class="card item" href="#{system["slug"]}" data-open="{system["slug"]}" data-mark="{mark(system)}" data-k="{words}" '
             f'data-cat="{html.escape(category)}" data-proj="{html.escape(system["project"])}" data-name="{html.escape(system["name"])}" '
