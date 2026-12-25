@@ -35,12 +35,9 @@ def keyed(drawing):
 
 
 def key_html(drawing):
-    """The key to a chart on the page: each item a small drawing of its own, so the row wraps to the page's width. It names
-    what moves on the page too, which a still chart does not have."""
+    """The key to a chart on the page. It names what moves there too, which a still chart does not have."""
     moves = ["thing", "word"] if "loop" in keyed(drawing) else ["thing"]
-    items = colors.legend(0, 0, [*keyed(drawing), *moves], network.stock_name(drawing), drawing.get("keep", "low"), items=True)
-    return '<div class="key">' + "".join(
-        f'<svg viewBox="-1 -12 {wide + 4} 24" width="{wide + 4}" height="24">{markup}</svg>' for markup, wide in items) + "</div>"
+    return colors.legend_html([*keyed(drawing), *moves], network.stock_name(drawing), drawing.get("keep", "low"))
 
 
 def words(x, y, lines, size, step, look):

@@ -198,3 +198,10 @@ def legend(width, pad, shown, stock="", keep="low", items=False):
         out.append(f'<g transform="translate({x} {y})">{art}{text}</g>')
         x += wide + 22
     return each if items else ("".join(out), y + LEGEND_ROW)
+
+
+def legend_html(shown, stock="", keep="low"):
+    """The legend as a row on the page: each item a small drawing of its own, so the row wraps to the page's width."""
+    return '<div class="key">' + "".join(
+        f'<svg viewBox="-1 -12 {wide + 4} 24" width="{wide + 4}" height="24">{markup}</svg>'
+        for markup, wide in legend(0, 0, shown, stock, keep, items=True)) + "</div>"

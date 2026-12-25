@@ -12,12 +12,13 @@
 .key svg { display: block; }
 .canvas { padding: 8px; overflow-x: auto; --l: 0px; --r: 0px; }
 .canvas:is(.more-l, .more-r) { mask-image: linear-gradient(to right, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
-.more { position: sticky; z-index: 1; top: 50vh; display: flex; justify-content: space-between; height: 0; padding: 0 8px; pointer-events: none; }
-.more .turn { width: 36px; height: 36px; margin-top: 12px; padding: 0; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / 0.16); pointer-events: auto; transition: opacity 0.2s; }
+.more { position: sticky; z-index: 1; top: var(--bar); display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--plate); }
+.more[hidden] { display: none; }
+.more .turn { width: 36px; height: 36px; padding: 0; transition: opacity 0.2s; }
 .more .none { visibility: hidden; opacity: 0; }
 .canvas.more-l { --l: 40px; }
 .canvas.more-r { --r: 40px; }
-.canvas > svg { display: block; min-width: var(--wide, 0px); margin: 0 auto; }  /* A chart wider than its frame scrolls there, so its words stay large enough to read. */
+.canvas > svg { display: block; min-width: var(--wide, 0px); margin: 0 auto; }  /* Never drawn below its own size, so its words stay large enough to read; a wider one scrolls in its frame. */
 .plate svg, .stage svg, #net { font-family: "Geist", system-ui, sans-serif; }
 .canvas svg [data-n], .canvas svg [data-l] { transition: transform 0.45s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.25s; }
 .canvas svg [data-e] { transition: opacity 0.2s; }
