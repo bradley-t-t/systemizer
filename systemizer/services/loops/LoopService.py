@@ -25,6 +25,8 @@ TRIES, REST_DAYS = 3, 30
 MOST_WAIT = 60
 # Days after which a run that settled nothing is tried again on the same loops.
 IDLE_DAYS = 7
+# Days a loop may wait with nothing done about it before `check` says so.
+WAIT_DAYS = 14
 
 
 def today():
@@ -106,11 +108,23 @@ def self_drawn(base, kept, before):
             for key, (system, _, kind) in was.items() if kind == MISS and system["slug"] in began and key in now and now[key][2] != MISS]
 
 
+def mark_waiting():
+    """Keeps the day each loop that waits was first seen waiting."""
+    old, drawn, kept = state.job(SLUG).get("missing") or {}, boxes(load()), log.whole()["loops"]
+    # One whose system is proving another change waits all the same.
+    held = [key for key in old if key in drawn and drawn[key][2] == MISS and key not in kept]
+    now = {key: old.get(key, today().isoformat()) for key in [*waiting(), *held]}
+    if now != old:
+        state.note(SLUG, missing=now or None)
+
+
 def stuck():
-    """Loops that were built again and again and never worked, one line each."""
+    """Loops that were built again and again and never worked, and ones nothing was done about for too long, one line each."""
     drawn = boxes(load())
     return [f'{SLUG} built {key} {record["tries"]} times and it never worked: {record.get("why")}'
-            for key, record in log.whole()["loops"].items() if key in drawn and spent(record)]
+            for key, record in log.whole()["loops"].items() if key in drawn and spent(record)] + [
+        f"{key} has been drawn as missing since {day} and {SLUG} has done nothing about it"
+        for key, day in (state.job(SLUG).get("missing") or {}).items() if key in drawn and drawn[key][2] == MISS and days_since(day) >= WAIT_DAYS]
 
 
 def seen(loops):

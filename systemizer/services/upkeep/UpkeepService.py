@@ -175,6 +175,7 @@ def build_loops(again):
     """Has a second reader rule on the loops that were built or turned down, or an agent build the ones that are missing. Each is an
     agent of its own, once a day at most or at the owner's own pace, and only when something waits for it."""
     slug = loops.SLUG
+    loops.mark_waiting()
     if loops.to_rule() and (again or due(slug, DAY, "ruled")):
         said = with_agent(slug, printed("prove"), run="second-reader")
         state.note(slug, ruled=time.time())
