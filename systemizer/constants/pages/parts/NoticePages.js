@@ -1,6 +1,11 @@
 /* The Alerts and Approvals pages: each item that waits, with its answers, and the ones answered lately. */
 const only = { alerts: '', approvals: '' }, drafts = new Map(), sheets = new Map();  // only: the one system a page is narrowed to.
-const cardOf = slug => cards.find(c => c.dataset.open === slug), nameOf = slug => { const c = cardOf(slug); return c ? c.dataset.name : String(slug || ''); };
+const cardOf = slug => cards.find(c => c.dataset.open === slug);
+// A job with no chart of its own is named by its id, so the id is written as a name.
+const nameOf = slug => {
+  const c = cardOf(slug), id = String(slug || '');
+  return c ? c.dataset.name : /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) ? id.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') : id;
+};
 // An item belongs to the system it is about and to the one that raised it, which is `by` when that is another.
 const ownersOf = d => [...new Set([d.v.system, d.v.by].filter(Boolean))];
 const link = (text, url) => { const a = say('a', '', text); a.href = url; return a; };
