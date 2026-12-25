@@ -57,6 +57,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 - `checked`: the day a reader who did not make the last edit compared the chart with the files. A new entry carries the day it was drawn.
 - `now`: the chart. `prior`: up to 3 earlier charts, newest first, each with `until` (a date, or a date and time where two share a day) and `why`.
 - `ask_first`: the approval gates the owner put on it (see Approval gates), a list of `[box, words]`. The box is a box's id, or `system` for all of it, and the words are the owner's own.
+- `result`, optional: what the system leaves behind when it worked (see Results). `shows` is what a person sees, `read` is where to look, and `look` is a command that judges it.
 - `apart`: at most 2 pairs of `[slug, why]`, for systems whose files name each other without working together.
 
 Each system manages one stock that no other entry manages. A system with a stock already held is folded into that entry.
@@ -177,6 +178,15 @@ A system can pass every check and still not be used. `systemizer use` prints the
 - `unused`: nothing starts it, nothing is meant to, and nothing reads what it makes. The index shows the owner a note. An agent never removes it on its own: Delete it when the owner says so, or record `kept` when they want it to stay.
 - `unknown`: there was not enough to go on, and the record says what was missing.
 
+## Results
+
+A job can run, end well and leave the wrong thing behind: an empty file, an old number, a page with nothing on it. The default system `result-check` looks at the result itself. Whoever repairs a result never says that it is right:
+
+- A reader, an agent that changes nothing, opens what each system left and calls `record_result`: `right`, `wrong`, `unseen` when it could not reach a result or there is none to look at, or `nothing-yet` when no occasion for one has come. Three times `unseen` in a row is a problem like a wrong one: a system has to leave something that shows its work.
+- `look` in the entry's `result` is a command run every hour from the top of the repository. It ends with 0 when the result is right, and with 1 and a line on standard output that says what is wrong. Anything else means that it could not tell. Give one to a system whose wrong result does harm within a day. It only reads, and it ends within a minute.
+- Another agent repairs what is wrong, by a change that can be put back, and has the system look at its own result from then on. Only a later look closes the problem. After three repairs that did not hold, the owner gets an alert. One that comes back within 30 days needs another design, not another repair.
+- `shows` and `read` tell the reader where to start. Without them it works both out from the files and keeps them on the computer.
+
 ## Missing loops
 
 A `miss` box says that a loop is lacking and that somebody is harmed by it. `systemizer loops` prints the steps for an agent that builds the worst ones, and the default system `loop-builder` runs it. Whoever builds a loop never says that it works:
@@ -202,7 +212,7 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 2. Design against the ten tests before writing code: the stock, the goal, the count, each loop, the door, the cap, the judge and the watcher. Say the design in words. When the design asked for fails a test, say which, give the better one and what it costs.
 3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact. Without the owner there to ask, ask through an `approvals` card.
 4. Build it, then prove its count on a real run, and look at the result from outside the system: what a person would see when it worked.
-5. Add its entry, dated today. Answer the `goals` hint a new system opens, and any other it brings in. Go to After every edit.
+5. Add its entry, dated today, with a `result` that says what you looked at. Answer the `goals` hint a new system opens, and any other it brings in. Go to After every edit.
 
 ## Change
 
@@ -238,12 +248,14 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone. With `repositories`, one that is neither on this computer nor in a checkout here is `untested`.
 - `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
-- `upkeep`: a system Systemizer comes with that keeps failing on this computer, has waited over a week, or whose timer has stopped. The line says why.
+- `upkeep`: a system Systemizer comes with that keeps failing on this computer, has waited over a week, or whose timer has stopped. It also counts one that leaves the same work waiting run after run, and a result nobody has read or put right for two weeks. The line says why.
+- `behind`: a newer Systemizer is out, or an update left something for `systemizer install` to finish. The line says which.
 - `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits, and never a `lessons` hint. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
 - `unruled`: a loop recorded as built or turned down whose box no longer says it is missing, while no second reader has ruled on it. At the door also a change that both builds a missing loop and draws it as working.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
+- `overreach`, at the door: a change that dates a chart as read and also changes what charts are judged by: a workflow, or a file in the systems folder other than the register, the drawings, `lessons.txt` and `streamline.json`. Setting two systems apart counts too. Make that change in a pull request of its own.
 - `ungated`, at the door: something behind an approval gate changed with no yes on record, or a gate taken off without the owner's word.
 - `unrecorded`, at the door: a system that works differently with no new prior, or a box reworded in `now` and not in the newest prior.
 

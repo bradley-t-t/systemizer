@@ -6,6 +6,7 @@ It may define any of these functions:
   stale(systems)             (gone, untested) lines for the `files` paths, in place of the engine's own look
   own_path(name)             the repository path a `files` line stands for, or None
   other_names()              {repository path: another name its file goes by}, such as where it is installed
+  judged_by()                more repository paths that say how charts are judged, which a review of them may not change
   unlinked(systems, joined)  more missing links, one line each; `joined` holds a frozenset of two slugs for each pair a chart links"""
 import functools
 import importlib.util
@@ -14,7 +15,7 @@ import sys
 from systemizer.services.registers import SystemRegistryService as register
 
 NAME = "ExtensionService.py"
-WAYS = ("counts", "stale", "own_path", "other_names", "unlinked")
+WAYS = ("counts", "stale", "own_path", "other_names", "judged_by", "unlinked")
 
 
 @functools.lru_cache(maxsize=None)

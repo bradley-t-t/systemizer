@@ -18,8 +18,8 @@ from systemizer.services.routines import RoutineClockService as clock
 from systemizer.services.routines import RoutineReportService as report
 
 SECONDS = 60
-# The timer Systemizer itself runs on, which `check` watches.
-OWN = "systemizer.upkeep."
+# The timers Systemizer itself runs on, which watch each other.
+OWN = ("systemizer.upkeep.", "systemizer.watch.")
 # Folders in the owner's home that programs fill, not the owner.
 PROGRAMS = ("Library", "Applications", "AppData", "snap")
 # In a folder that starts with a dot, only a script is taken for the owner's own.
@@ -135,7 +135,7 @@ def on_cron(now):
     told, busy, taken = report.reports(), out("ps", "-Ao", "command") or "", set()
     for line in (out("crontab", "-l") or "").splitlines():
         line = line.strip()
-        if not line or line.startswith("#") or re.match(r"\w+\s*=", line) or OWN in line:
+        if not line or line.startswith("#") or re.match(r"\w+\s*=", line) or any(own in line for own in OWN):
             continue
         try:
             rule, command = clock.cron(line)

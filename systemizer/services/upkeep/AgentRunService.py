@@ -185,6 +185,7 @@ def log_file():
 def receipt(path):
     ended = time.monotonic() + PUBLISH_SECONDS
     while time.monotonic() < ended:
+        state.beat()
         time.sleep(LOOK_SECONDS)
         with contextlib.suppress(OSError, ValueError):
             held = json.loads(path.read_text(encoding="utf-8"))

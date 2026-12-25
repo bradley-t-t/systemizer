@@ -24,6 +24,7 @@ from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.setups import UpkeepSetupService as upkeep_setup
 from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import IndexSyncService as index
+from systemizer.services.upkeep import ReleaseService as release
 from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepService as upkeep
 from systemizer.services.upkeep import UpkeepStateService as state
@@ -42,6 +43,7 @@ class UpkeepTest(unittest.TestCase):
         self.repo.mkdir()
         self.timer = mock.Mock(return_value=None)
         for patch in (mock.patch.object(state, "FOLDER", str(self.top / "state")), mock.patch.object(timer, "place", self.timer),
+                      mock.patch.object(release, "ask"), mock.patch.object(setup, "outdated", return_value=False),
                       mock.patch.object(session_hook, "starts", return_value=["systemizer"]),
                       mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull})):
             patch.start()

@@ -80,6 +80,7 @@ The method's Streamline and Approval gates sections say when to use each of thes
 | `read_skill_runs`, `keep_lesson` | Records what came of a skill's run, or writes the lesson it taught beside the skill |
 | `make_rule`, `drop_lesson` | Turns a lesson seen on two days into a rule in the skill, or takes a lesson out |
 | `record_use` | Records whether a system is used, bypassed, unused or unknown, with what was seen |
+| `record_result` | Records whether what a system left behind is right. Only the reader that `result-check` starts can call it |
 | `record_loop` | Records what the builder did about a missing loop: built, declined, or waiting on the owner |
 | `rule_loop` | Records what a second reader found about that loop. The run that builds loops is refused |
 | `add_gate`, `remove_gate` | Puts an approval gate on a system or one box, or takes it off, in the owner's words |

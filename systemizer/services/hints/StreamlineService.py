@@ -14,6 +14,7 @@ from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.upkeep import ReleaseService as release
 from systemizer.services.upkeep import UpkeepService as upkeep
 from systemizer.services.upkeep.AgentRunService import agent
 
@@ -88,14 +89,16 @@ def handed_over(session):
     start = pathlib.Path(session.get("cwd") or ".").resolve()
     if alone() or os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith(PROGRAM) or not start.is_relative_to(register.repo()):
         return None
-    if not (register.home() / register.NAME).is_file() or malformed(register.registry()) or not answers.on():
+    if not (register.home() / register.NAME).is_file() or malformed(register.registry()):
         return None
     at = f'--at "{register.home()}"'
     failing = upkeep.faults()
     broken = f"Systemizer's own upkeep is not working here: {'; '.join(failing)}. Tell the owner in one line and offer to fix it." if failing else ""
-    broken = " ".join(filter(None, [broken, for_owner()]))
+    older = release.behind()
+    late = f"{'; '.join(older)}. Tell the owner in one line and offer to do it." if older else ""
+    broken = " ".join(filter(None, [broken, late, for_owner()]))
     # A computer that settles hints on a timer has no session do it too.
-    waiting, due = ([], []) if "streamlining" in upkeep.running() and agent() else (answers.waiting(), changes.overdue())
+    waiting, due = ([], []) if not answers.on() or "streamlining" in upkeep.running() and agent() else (answers.waiting(), changes.overdue())
     if not waiting and not due and not broken or not first_today():
         return None
     if not waiting and not due:

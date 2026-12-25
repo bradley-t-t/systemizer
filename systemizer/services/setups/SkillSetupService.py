@@ -16,6 +16,7 @@ TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "m
          "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt",
          "failures": CONSTANTS / "methods" / "failures.prompt.txt", "corrections": CONSTANTS / "methods" / "corrections.prompt.txt",
          "skills": CONSTANTS / "methods" / "skills.prompt.txt",
+         "results": CONSTANTS / "methods" / "results.prompt.txt", "result-repairs": CONSTANTS / "methods" / "result-repairs.prompt.txt",
          "loops": CONSTANTS / "methods" / "loops.prompt.txt", "prove": CONSTANTS / "methods" / "prove.prompt.txt"}
 # The one copy of the skills is .skills at the top of the repository. An installed package carries it as constants/skills.
 SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
@@ -79,6 +80,13 @@ def install(folder=None, hook=None):
         session_hook.turn_off(home)
     elif folder is None or hook:
         session_hook.turn_on(home, asked=bool(hook))
+
+
+def outdated():
+    """Whether a skill Systemizer wrote in the usual place is not the one this version writes."""
+    home = pathlib.Path(SKILLS).expanduser()
+    held = {home / name / "SKILL.md": file.read_text(encoding="utf-8") for name, file in skills().items()}
+    return any(target.is_file() and OURS in (words := target.read_text(encoding="utf-8")) and words != own for target, own in held.items())
 
 
 def retire(file):

@@ -1,6 +1,5 @@
 """Keeps every routine that failed, never started or leaves no word of how it ended, until it has run cleanly since. An agent's word
 that it is fixed closes nothing: only the schedule's own record of a later clean run does."""
-import contextlib
 import datetime
 import json
 import os
@@ -9,8 +8,7 @@ import shlex
 import time
 
 from systemizer.services.notices import NoticeService as notices
-from systemizer.services.notices import NoticeStoreService as store
-from systemizer.services.notices.NoticeStoreService import Refused
+from systemizer.services.notices import ProblemAlertService as alerts
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemWordingService import unplain
@@ -114,48 +112,33 @@ def look(mine=()):
         if key not in found and before["tries"] and before["kind"] != "unseen":
             problems[key] = {**before, "why": "It was taken off the schedule while it was failing."}
     for key in set(kept["open"]) - set(problems):
-        withdraw(key)
+        alerts.withdraw(alert_id(key))
     kept.update(seen=seen, open=problems, looked=now, awake=awake)
     save(kept)
     return kept
 
 
 def alert_id(key):
-    return ("routine-" + re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-"))[:store.ID_LIMIT].strip("-")
-
-
-def withdraw(key):
-    """Takes the alert of a problem that is over off the page, unless the owner has answered it."""
-    item = store.read("alerts", alert_id(key))
-    if item and not item.get("carried"):
-        with contextlib.suppress(Refused):
-            notices.finish({"page": "alerts", "id": alert_id(key), "asked": item.get("asked"), "answer": item.get("answer")})
+    return alerts.name_of("routine", key)
 
 
 def hear():
     """Does what the owner answered."""
     kept = held()
     for key, problem in list(kept["open"].items()):
-        item = store.read("alerts", alert_id(key))
-        if not item or item.get("carried") or not notices.answered("alerts", item):
+        heard = alerts.heard(alert_id(key))
+        if not heard:
             continue
-        answer = item["answer"]
+        answer, words = heard
         if answer == STOP:
             kept["ignored"].append(key)
             del kept["open"][key]
         elif answer == notices.NOTHING:
             problem["quiet"] = True
         else:
-            choice = next((c["does"] for c in item.get("choices") or [] if c["label"] == answer), "")
-            problem.update(tries=0, tried=0, told=False, owner=" ".join(filter(None, [answer + ".", choice, item.get("words")])))
-        notices.finish({"page": "alerts", "id": alert_id(key), "asked": item["asked"], "answer": answer})
+            problem.update(tries=0, tried=0, owner=words)
+        alerts.withdraw(alert_id(key))
     save(kept)
-
-
-def told(key):
-    """Whether an alert about this problem waits for the owner."""
-    item = store.read("alerts", alert_id(key))
-    return bool(item and not item.get("carried"))
 
 
 def moved(problem, now):
@@ -166,7 +149,7 @@ def moved(problem, now):
 def to_repair(kept):
     now = time.time()
     found = {key: one for key, one in kept["open"].items()
-             if not one.get("own") and not one.get("quiet") and not told(key) and one["looks"] >= LOOKS and one["tries"] < TRIES and moved(one, now)}
+             if not one.get("own") and not one.get("quiet") and not alerts.waits(alert_id(key)) and one["looks"] >= LOOKS and one["tries"] < TRIES and moved(one, now)}
     # What fails comes before what only leaves no word.
     return dict(sorted(found.items(), key=lambda row: row[1]["kind"] == "unseen")[:MOST])
 
@@ -194,10 +177,10 @@ PLAIN = {"failed": "It stops with an error each time it runs.", "late": "It does
 def tell(kept, stuck=None):
     """Puts the problems no repair has settled in front of the owner. `stuck` says why no agent can start at all."""
     now, names = time.time(), {s["slug"] for s in load()}
-    waiting = sum(told(key) for key in kept["open"])
+    waiting = sum(alerts.waits(alert_id(key)) for key in kept["open"])
     for key, one in kept["open"].items():
         spent = one.get("own") or one["tries"] >= TRIES and moved(one, now) or not one["tries"] and (stuck or now - one["since"] > DAY)
-        if one.get("quiet") or told(key) or one["looks"] < LOOKS or not spent:
+        if one.get("quiet") or alerts.waits(alert_id(key)) or one["looks"] < LOOKS or not spent:
             continue
         if waiting >= MOST:
             break

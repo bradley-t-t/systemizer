@@ -2,6 +2,7 @@
 when nothing is due, and no agent starts for nothing."""
 import contextlib
 import datetime
+import hashlib
 import os
 import sys
 import time
@@ -9,17 +10,24 @@ import time
 from systemizer.services.chats import ChatRecordService as record
 from systemizer.services.chats import CorrectionService as corrections
 from systemizer.services.chats import SkillLessonService as skill_lessons
+from systemizer.services.hints import ChangeService as changes
+from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import slugs
 from systemizer.services.registers.SystemEntryService import load
+from systemizer.services.results import ResultCheckService as results
 from systemizer.services.routines import RoutineFailureService as failures
+from systemizer.services.routines import RoutineScheduleService as schedules
 from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import IndexSyncService as index
 from systemizer.services.upkeep import NoticeCarryService as notices
+from systemizer.services.upkeep import ReleaseService as release
+from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepStateService as state
+from systemizer.services.upkeep import WatchService as watch
 from systemizer.services.upkeep.AgentRunService import Failed
 from systemizer.services.upkeep.DefaultSystemService import hours, running
 
@@ -31,12 +39,19 @@ READ_DAYS = 7
 TRIES = 3
 # How long a timer may be silent, or a job wait for the owner's own work, before `check` says so.
 QUIET, WAITED = DAY, 7 * DAY
+# Runs in a row that leave the same work waiting before a job rests, and for how long.
+SAME, SAME_REST = 3, 7 * DAY
 REPORT_LENGTH = 20000
 ALONE = """
 
 # This run
 
 A timer started you in the owner's own checkout, and nobody is there. Bring the checkout up to date with its main branch first. Land what you change the way this repository lands any other work, and leave the checkout clean and on the branch you found it on. When you cannot land it, leave it on a branch of its own and say so."""
+READS = """
+
+# This run
+
+A timer started you, and nobody is there. You read and record, and change nothing."""
 
 
 class Waits(Exception):
@@ -55,8 +70,12 @@ def ready():
         raise Waits(f"the repository is on the branch {branch}")
 
 
+def report_file(slug):
+    return state.folder() / f"{state.key()}-{slug}.txt"
+
+
 def report(slug, words):
-    file = state.folder() / f"{state.key()}-{slug}.txt"
+    file = report_file(slug)
     file.write_text(words[-REPORT_LENGTH:] + "\n", encoding="utf-8")
     return file
 
@@ -65,7 +84,7 @@ def meanwhile():
     """Keeps the published index in step while an agent works, which can take hours and holds up the timer's next start."""
     # Whatever goes wrong here, the agent's work goes on and the timer's next start tries again.
     with contextlib.suppress(Exception, SystemExit):
-        state.change(tick=time.time())
+        state.beat()
         register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
         if index.SLUG in running():
             carry_out(index.SLUG, False)
@@ -79,11 +98,13 @@ def due(slug, usual, last="ran"):
     return time.time() - state.job(slug).get(last, 0) >= (own * HOUR if own else usual)
 
 
-def with_agent(slug, prompt, run=None):
-    ready()
+def with_agent(slug, prompt, run=None, reads=False):
+    """Has an agent do one job. One that only reads may start on top of the owner's unfinished work."""
+    if not reads:
+        ready()
     own = (state.here() or {}).get("command")
     spelled = f" Where these words say `systemizer`, run `{own}` instead." if own else ""
-    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled, meanwhile, **{loops.RUN: run or slug}))}"
+    return f"done; its report is in {report(slug, agents.run(prompt + (READS if reads else ALONE) + spelled, meanwhile, **{loops.RUN: run or slug}))}"
 
 
 def review(again):
@@ -95,21 +116,38 @@ def review(again):
     done = agents.itself("judge")
     if done.returncode:
         raise Failed(agents.last_words(done))
-    return with_agent("chart-review", done.stdout)
+    return with_agent("chart-review", done.stdout + unnamed_jobs())
+
+
+def unnamed_jobs():
+    """The owner's scheduled jobs that no entry names, as lines for the second reader, or nothing."""
+    found = [f'- {one["name"]}: {one["how"]}. It runs: {one["command"]}' for one in schedules.routines(time.time()) if schedules.system_of(one) is None]
+    return "\n".join(["", "# Jobs on this computer that no system names", "",
+                      "Add each one's file to the `files` of the system it belongs to, or an entry of its own when it belongs to none.", *found]) if found else ""
 
 
 def daily(slug, command, again):
-    """Hands an agent the prompt a command prints, once a day at most, or at the owner's own pace, and only when something waits."""
+    """Hands an agent the prompt a command prints, once a day at most, or at the owner's own pace, and only when something waits.
+    Runs that leave the same work waiting settle nothing, so after a few the job rests until the work changes or a week is over."""
     if not again and not due(slug, DAY):
         return None
     done = agents.itself(command)
     if done.returncode:
         # The same exit says that nothing waits and that the register is broken.
         if "Nothing waits." in done.stderr:
-            state.note(slug, ran=time.time())
+            state.note(slug, ran=time.time(), same=None, left=None)
             return None
         raise Failed(agents.last_words(done))
-    return with_agent(slug, done.stdout)
+    # A change whose days are over is new work, though its line reads the same as before.
+    job, left = state.job(slug), hashlib.sha256(f"{done.stdout}{changes.overdue()}".encode()).hexdigest()
+    same = job.get("same", 0) + 1 if job.get("left") == left else 0
+    if same >= SAME and not again and time.time() - job.get("began", 0) < SAME_REST:
+        state.note(slug, ran=time.time(), same=same)
+        return None
+    began = time.time()
+    said = with_agent(slug, done.stdout)
+    state.note(slug, same=same or None, left=left, began=began)
+    return said
 
 
 def waiting_prompt(name, lines):
@@ -126,7 +164,7 @@ def repair(again):
     elif waits:
         try:
             done = with_agent(failures.SLUG, waiting_prompt("failures", failures.facts(waits)))
-            failures.tried(waits, state.folder().joinpath(f"{state.key()}-{failures.SLUG}.txt").read_text(encoding="utf-8"))
+            failures.tried(waits, report_file(failures.SLUG).read_text(encoding="utf-8"))
         except Waits:
             failures.tell(kept)
             raise
@@ -134,6 +172,36 @@ def repair(again):
             # Counted as a try and no failure of this job, or it would rest and stop looking at every other routine.
             failures.tried(waits, str(why), cut=True)
     failures.tell(failures.held(), stuck)
+    return done
+
+
+def check_results(again):
+    """Looks at every result a command can judge, then starts one agent at most for each: one that repairs what is wrong, and one that
+    reads the results no command judges, once a day or at the owner's own pace."""
+    slug, began, stuck, done, held_up = results.SLUG, time.time(), None, None, None
+    results.hear()
+    results.look()
+    waits = results.to_repair()
+    if waits and not agents.agent():
+        stuck = "No agent is on this computer to repair it."
+    elif waits:
+        try:
+            done = with_agent(slug, waiting_prompt(results.REPAIRS, results.repair_facts(waits)), run=results.REPAIRS)
+            results.tried(waits, began, report_file(slug).read_text(encoding="utf-8"))
+        except Waits as why:
+            held_up = why
+        except Failed as why:
+            results.tried(waits, began, str(why), cut=True)
+    results.tell(stuck)
+    given = results.to_read() if agents.agent() and (again or due(slug, DAY, "read")) else []
+    if given:
+        done = with_agent(slug, waiting_prompt("results", results.hand(given)), run="result-reader", reads=True)
+        state.note(slug, read=time.time())
+        if results.left():
+            raise Failed(f"the agent ended early and gave no verdict on {', '.join(results.left())}")
+        results.tell(stuck)
+    if held_up:
+        raise held_up
     return done
 
 
@@ -191,7 +259,7 @@ def build_loops(again):
 
 
 JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
-        "use-check": lambda again: daily("use-check", "use", again), loops.SLUG: build_loops}
+        "use-check": lambda again: daily("use-check", "use", again), loops.SLUG: build_loops, results.SLUG: check_results}
 
 
 def resting(job):
@@ -231,7 +299,8 @@ def upkeep(only=None):
         sys.exit(f"{only} is not a default system. They are {', '.join(slugs())}.")
     if state.here() is None:
         sys.exit("No upkeep is set up for this systems folder on this computer. Run `systemizer install`.")
-    state.change(tick=time.time())
+    state.beat()
+    release.ask()
     register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
     mine = running()
     if only and only not in mine:
@@ -240,7 +309,19 @@ def upkeep(only=None):
         well = [carry_out(slug, bool(only)) for slug in mine if only in (None, slug)]
         # Last, so that what this run raised is on the index at once.
         well.append(carry_out(notices.SLUG, False))
+        watched()
     return 0 if all(well) else 1
+
+
+def watched():
+    """Keeps the watch set, and leaves it the words for an owner no alert can reach."""
+    job, here = state.job(notices.SLUG), state.here()
+    watch.trouble("Systemizer cannot put its alerts on your index, so you may be missing some. Ask your AI agent to run: systemizer check"
+                  if job.get("fails", 0) >= TRIES else None)
+    words = timer.words(here.get("command"))
+    if words and time.time() - here.get("watched", 0) > DAY:
+        fault = watch.place(words)
+        state.change(watched=time.time(), unwatched=fault)
 
 
 @contextlib.contextmanager
@@ -270,8 +351,16 @@ def faults():
             out.append(f"{slug} failed {job['fails']} times in a row: {job.get('said')}")
         if job.get("waits") and now - job["since"] > WAITED:
             out.append(f"{slug} has waited over a week, because {job['waits']}")
+    if here.get("unwatched"):
+        out.append(f"nothing would notice the timer stopping, because the watch could not be set: {here['unwatched']}")
+    for slug in ("streamlining", "use-check"):
+        waits = slug != "streamlining" or answers.waiting() or changes.overdue()
+        if slug in mine and state.job(slug).get("same", 0) >= SAME and waits:
+            out.append(f"{slug} left the same work waiting on {SAME} runs in a row, so it rests until that work changes or a week is over; its report is in {report_file(slug)}")
     if loops.SLUG in mine:
         out += loops.stuck()
+    if results.SLUG in mine:
+        out += results.stuck()
     return out
 
 
