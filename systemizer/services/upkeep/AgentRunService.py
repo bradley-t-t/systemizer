@@ -27,6 +27,7 @@ SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
 # A publish session keeps no conversation, so none is left in the owner's list of sessions. Claude Code reads this from its settings only.
 UNLISTED = json.dumps({"env": {"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}})
 LOG_LENGTH = 20000
+WORK, UNTRACKED, RECEIPT = ".systemizer-", "*\n", "receipt.json"
 COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -104,26 +105,39 @@ def to_artifact(prompt, folder, values):
     if claude("auth", "status").returncode:
         # A session would start all the same and wait at its sign-in message until the time ran out.
         raise Failed("Claude Code is not signed in on this computer; run `claude auth login` once")
-    with tempfile.TemporaryDirectory(prefix="systemizer-") as work:
-        result = pathlib.Path(work).resolve() / "receipt.json"
-        for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
-            prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
-        begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", UNLISTED, "--permission-mode", "dontAsk", "--add-dir",
-                       str(result.parent), str(folder), "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
-        started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
-        if begun.returncode or not started:
-            raise Failed(f"Claude Code did not start: {last_words(begun)}")
-        said = None
-        try:
-            said = receipt(result)
-            return said
-        finally:
-            if not said or "version" not in said:
-                # Nothing is left of the session after this, so what it did is kept for whoever looks into the failure.
-                keep_log(started[1])
-            for word in ("stop", "rm"):
-                with contextlib.suppress(Failed, subprocess.TimeoutExpired):
-                    claude(word, started[1])
+    result = folder / RECEIPT
+    result.unlink(missing_ok=True)
+    for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
+        prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
+    begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", UNLISTED, "--permission-mode", "dontAsk",
+                   "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
+    started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
+    if begun.returncode or not started:
+        raise Failed(f"Claude Code did not start: {last_words(begun)}")
+    said = None
+    try:
+        said = receipt(result)
+        return said
+    finally:
+        if not said or "version" not in said:
+            # Nothing is left of the session after this, so what it did is kept for whoever looks into the failure.
+            keep_log(started[1])
+        for word in ("stop", "rm"):
+            with contextlib.suppress(Failed, subprocess.TimeoutExpired):
+                claude(word, started[1])
+
+
+@contextlib.contextmanager
+def workplace():
+    """A folder of its own inside the owner's, for the files a publish session reads and writes. Claude Code refuses a folder it was never
+    told to trust, and a temporary one never is. Git leaves this one out, and it is gone when the work is done."""
+    for left in register.repo().glob(f"{WORK}*"):
+        # A run that was cut off could not clear up. Only one publishes at a time.
+        if (left / ".gitignore").is_file() and (left / ".gitignore").read_text(encoding="utf-8") == UNTRACKED:
+            shutil.rmtree(left, ignore_errors=True)
+    with tempfile.TemporaryDirectory(prefix=WORK, dir=register.repo()) as work:
+        (pathlib.Path(work) / ".gitignore").write_text(UNTRACKED, encoding="utf-8")
+        yield pathlib.Path(work).resolve()
 
 
 def keep_log(session):

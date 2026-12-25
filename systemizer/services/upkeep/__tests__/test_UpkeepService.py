@@ -255,12 +255,22 @@ class UpkeepTest(unittest.TestCase):
             return subprocess.CompletedProcess(words, 0, "backgrounded · abc1234\n" if words[0] == "--bg" else "what it did", "")
 
         with mock.patch.object(agents, "claude", side_effect=claude), mock.patch.object(agents, "LOOK_SECONDS", 0):
+            left = self.repo / ".systemizer-cut-off"
+            left.mkdir()
+            (left / ".gitignore").write_text("*\n", encoding="utf-8")
             for held, log in (({"version": "2"}, False), ({"error": "refused"}, True)):
                 calls.clear()
                 says.clear()
                 says.update(held)
-                self.assertEqual(held, agents.to_artifact("Write to {{RESULT}}: it.", self.top, {}))
+                with agents.workplace() as place:
+                    self.assertFalse(left.exists())
+                    self.assertTrue(place.is_relative_to(self.repo))
+                    self.assertEqual(held, agents.to_artifact("Write to {{RESULT}}: it.", place, {}))
+                    status = subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain"], capture_output=True, text=True, check=True).stdout
+                    self.assertNotIn(".systemizer-", status)
+                self.assertFalse(place.exists())
                 begun = next(words for words in calls if words[0] == "--bg")
+                self.assertNotIn("--add-dir", begun)
                 self.assertIn("SKIP_PROMPT_HISTORY", begun[begun.index("--settings") + 1])
                 self.assertEqual([("stop", "abc1234"), ("rm", "abc1234")], calls[-2:])
                 self.assertEqual(log, agents.log_file().is_file())
