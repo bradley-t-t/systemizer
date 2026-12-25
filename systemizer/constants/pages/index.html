@@ -38,7 +38,7 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 </head>
 <body>
 <header class="top"><div class="top-in">
-<a class="brand" href="#systems" data-open="systems"><img id="brand" alt="" width="30" height="30" hidden>Systems Index</a>
+<a class="brand" href="#systems" data-open="systems"><img id="brand" alt="" width="24" height="24" hidden>Systems Index</a>
 <nav class="tabs" aria-label="Views">
 <a href="#systems" data-open="systems" data-tab="systems"><i data-lucide="layout-grid"></i>Systems<span class="n"><!--COUNT--></span></a>
 <!--OVERVIEW ONLY-->
@@ -79,9 +79,9 @@ if (location.hash.length > 1 && location.hash !== '#systems') document.documentE
 <!--END OVERVIEW ONLY-->
 <section class="view" id="view-network" data-view="network"><div class="home-h"><h1 tabindex="-1">How the Systems Connect</h1><button type="button" class="btn canvas-all"><i data-lucide="map"></i>See All on One Canvas</button></div>
 <div class="net"><div class="scroll"><!--NETWORK--></div><div class="side" id="side" aria-live="polite"><!--NETSIDE--></div></div></section>
-<section class="view" id="view-alerts" data-view="alerts"><h1 tabindex="-1">Alerts</h1><p class="lede">Problems an agent could not settle without you.</p>
+<section class="view" id="view-alerts" data-view="alerts"><h1 tabindex="-1">Alerts</h1><p class="lede">Problems that need an answer from you.</p>
 <p class="lost" id="lost-alerts" role="status" hidden>New alerts cannot be read right now. These are the last ones that came through.</p><div class="nt-list" id="list-alerts"><p class="quiet">Loading alerts.</p></div></section>
-<section class="view" id="view-approvals" data-view="approvals"><h1 tabindex="-1">Approvals</h1><p class="lede">What an agent will do only once you say yes.</p>
+<section class="view" id="view-approvals" data-view="approvals"><h1 tabindex="-1">Approvals</h1><p class="lede">Changes that wait for your yes or no.</p>
 <p class="lost" id="lost-approvals" role="status" hidden>New requests cannot be read right now. These are the last ones that came through.</p><div class="nt-list" id="list-approvals"><p class="quiet">Loading requests.</p></div></section>
 <!--SLOT Views.html-->
 <!--VIEWS-->

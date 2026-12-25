@@ -111,6 +111,7 @@ A system that needs an answer from the owner has a notification card on its char
 
 - A card goes on once the system really raises items through the connector, and comes off when it stops.
 - An alert is the last resort. It names the harm, what was tried and the one thing it needs. Progress and success are never alerts.
+- Every item is written for somebody who has never seen the code: everyday words, short sentences, no path, code, ticket number or computer date. Put it through the humanizer skill when you have one. The connector refuses what a script can tell is not plain.
 - What needs approval is not done, or half done, before the answer is `approved`. No agent writes an answer.
 - The system reads its answers at the start of each run, does what they say and marks each one finished. An item that no longer matters is withdrawn.
 

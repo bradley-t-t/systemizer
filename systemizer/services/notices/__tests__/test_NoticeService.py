@@ -53,6 +53,13 @@ class Items(Case):
         notices.call("finish", {**done, "answer": "Stop It"})
         self.assertEqual(notices.call("read_answers", {})["answers"], [])
 
+    def test_words_the_owner_cannot_read_are_refused(self):
+        for words, harm in (("computer's date", "Nothing since 2026-12-18."), ("a file name", "It stops in backup.py."), ("a path", "It reads ~/logs."),
+                            ("ticket number", "It is on #12."), ("dash", "It is late \u2014 again."), ("a link", "See https://example.com."),
+                            ("over 30 words", "a " * 31 + "end.")):
+            self.refused(words, "raise_alert", {**ALERT, "harm": harm})
+        notices.call("raise_alert", {**ALERT, "harm": "At 7 AM on December 18, 1 of 2 sites/apps cost $4.99 more, and/or was slow."})
+
     def test_raising_again_updates_the_open_item(self):
         asked = notices.call("raise_alert", ALERT)["asked"]
         store.write("alerts", "stuck", dict(store.read("alerts", "stuck"), asked="2026-01-01T00:00:00Z"))

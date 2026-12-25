@@ -3,19 +3,26 @@ const only = { alerts: '', approvals: '' }, drafts = new Map(), sheets = new Map
 const cardOf = slug => cards.find(c => c.dataset.open === slug), nameOf = slug => { const c = cardOf(slug); return c ? c.dataset.name : String(slug || ''); };
 // An item belongs to the system it is about and to the one that raised it, which is `by` when that is another.
 const ownersOf = d => [...new Set([d.v.system, d.v.by].filter(Boolean))];
-const fact = (label, text) => { if (!text) return []; const box = say('div', 'nt-f'); box.append(say('h3', '', label), say('p', '', String(text))); return [box]; };
+const link = (text, url) => { const a = say('a', '', text); a.href = url; return a; };
+// Where an item comes from, under what it says.
 function source(d) {
-  const p = say('p', 'nt-s'), c = cardOf(d.v.system), day = dayOf(d.v.asked);
-  if (c) { const a = say('a', '', c.dataset.name); a.href = '#' + d.v.system; a.dataset.open = d.v.system; p.append(a); } else if (d.v.system) p.append(say('span', '', String(d.v.system)));
-  if (d.v.by && d.v.by !== d.v.system) p.append(say('span', '', 'Raised by ' + nameOf(d.v.by)));
-  if (day) p.append(say('span', '', 'Asked ' + day));
-  if (/^https:\/\//.test(d.v.url || '')) { const a = say('a', '', 'More on This'); a.href = d.v.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(icon('external-link')); p.append(a); }
+  const p = say('p', 'nt-s');
+  if (cardOf(d.v.system)) { const a = link('Open ' + nameOf(d.v.system), '#' + d.v.system); a.dataset.open = d.v.system; p.append(a); }
+  if (/^https:\/\//.test(d.v.url || '')) { const a = link('More on This', d.v.url); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(icon('external-link')); p.append(a); }
+  if (d.v.by && d.v.by !== d.v.system) p.append(say('span', '', 'Reported by ' + nameOf(d.v.by)));
   return p;
 }
-// One item that waits. Its buttons stay off while an answer is on its way, and what the reader typed outlives a redraw.
+// What was tried before it came to the owner. An older item holds what was tried and what came of it apart.
+function tries(v) {
+  const more = say('details', 'nt-t'), ul = say('ul'), open = say('summary', '', 'What Was Tried'); open.prepend(icon('chevron-right')); more.append(open, ul);
+  v.tried.forEach(t => { const li = say('li'); li.append(say('b', '', String(t.route || '')), say('p', '', [t.tried, t.got].filter(Boolean).join(' '))); ul.append(li); });
+  return more;
+}
+// One item that waits: a line that says what it is, and its answers once it is open. The answers stay off while one is on its
+// way, and what the reader typed outlives a redraw.
 function sheet(page, d) {
-  const v = d.v, box = say('article', 'nt'), key = page + '/' + d.id, note = say('p', 'nt-w'), words = say('textarea'), label = say('label', 'sr', 'Your Own Words on ' + titleOf(d)), row = say('div', 'nt-a');
-  note.setAttribute('role', 'status'); words.id = label.htmlFor = 'words-' + page + '-' + d.id; words.rows = 2; words.maxLength = 1000; words.value = drafts.get(key) || '';
+  const v = d.v, box = say('details', 'nt'), key = page + '/' + d.id, note = say('p', 'nt-w'), words = say('textarea'), label = say('label', 'sr', 'Your Own Words on ' + titleOf(d)), row = say('div', 'nt-a');
+  note.setAttribute('role', 'status'); words.id = label.htmlFor = 'words-' + page + '-' + d.id; words.rows = 1; words.maxLength = 1000; words.value = drafts.get(key) || '';
   const send = async answer => {
     const controls = all('button, textarea', box); controls.forEach(b => { b.disabled = true; }); note.textContent = 'Saving your answer.';
     try { await (await noticeStore).answer(page, d, answer, words.value.trim()); drafts.delete(key); }
@@ -23,44 +30,44 @@ function sheet(page, d) {
   };
   let sync = () => {};
   words.addEventListener('input', () => { drafts.set(key, words.value); sync(); });
-  const told = say('div', 'nt-q'), reply = say('div', 'nt-r'), head = say('header'), facts = say('div', 'nt-g');
-  head.append(say('h2', '', titleOf(d)), source(d)); told.append(head, facts); box.append(told, reply);
+  const top = say('summary', 'nt-h'), told = say('div', 'nt-m'), body = say('div', 'nt-b'), meta = say('span', 'nt-o', [nameOf(v.system), dayOf(v.asked)].filter(Boolean).join(' · '));
+  told.append(say('h2', '', titleOf(d)), say('p', '', String((page === 'alerts' ? v.harm : v.does || v.why) || ''))); top.append(icon('chevron-right'), told, meta); box.append(top, body);
   if (page === 'alerts') {
-    facts.append(...fact('What Goes Wrong', v.harm), ...fact('What It Needs From You', v.needs));
+    if (v.needs) body.append(say('p', 'nt-n', String(v.needs)));
     const picks = say('ul', 'nt-p'), given = (Array.isArray(v.choices) ? v.choices : []).filter(c => c && c.label);
-    [...given, { label: NOTHING, does: 'It is left as it is.' }].forEach((c, i) => {
-      const li = say('li'), b = button('nt-b', ''), head = say('b', '', String(c.label)); if (!i && given.length > 1) head.append(say('span', 'tag', 'Recommended'));
-      b.append(head, say('span', '', String(c.does || '')), icon('send')); b.addEventListener('click', () => send(String(c.label))); li.append(b); picks.append(li);
+    [...given, { label: NOTHING, does: 'Nothing is changed, and this leaves the list.' }].forEach((c, i) => {
+      const li = say('li'), b = button('nt-c', ''), head = say('b', '', String(c.label)); if (!i && given.length > 1) head.append(say('span', 'tag', 'Recommended'));
+      b.append(head, say('span', '', String(c.does || ''))); b.addEventListener('click', () => send(String(c.label))); li.append(b); picks.append(li);
     });
     words.placeholder = 'Or answer in your own words';
-    const own = button('btn', 'Send', 'send'); own.addEventListener('click', () => send(OWN_WORDS)); sync = () => { own.disabled = !words.value.trim(); };
-    row.append(note, own); reply.append(picks, label, words, row);
-    if (Array.isArray(v.tried) && v.tried.length) {
-      const more = say('details', 'nt-t'), ul = say('ul'); const open = say('summary', '', 'What Was Tried'); open.prepend(icon('chevron-right')); more.append(open, ul);
-      v.tried.forEach(t => { const li = say('li'); li.append(say('b', '', String(t.route || '')), say('p', '', String(t.tried || '')), say('p', 'quiet', String(t.got || ''))); ul.append(li); }); told.append(more);
-    }
+    const own = button('btn', 'Send'); own.addEventListener('click', () => send(OWN_WORDS)); sync = () => { own.disabled = !words.value.trim(); };
+    row.append(label, words, own); body.append(picks, row);
   } else {
-    facts.append(...fact('What Happens if You Approve', v.does), ...fact('Who It Would Contact, and How', v.contacts), ...fact('Why', v.why));
+    const facts = say('dl', 'nt-f');
+    [['Why', v.does ? v.why : ''], ['Who Hears From It', v.contacts]].forEach(([name, text]) => { if (text) facts.append(say('dt', '', name), say('dd', '', String(text))); });
+    if (facts.children.length) body.append(facts);
     words.placeholder = 'Add a condition or a reason (optional)';
     const yes = button('btn main', 'Approve', 'check'), no = button('btn', 'Decline', 'x'); yes.addEventListener('click', () => send('approved')); no.addEventListener('click', () => send('declined'));
-    row.append(note, no, yes); reply.append(label, words, row);
+    row.append(label, words, no, yes); body.append(row);
   }
+  const from = source(d); body.append(note); if (from.children.length) body.append(from); if (Array.isArray(v.tried) && v.tried.length) body.append(tries(v));
   sync(); return box;
 }
 function past(page, d) {
   const v = d.v, li = say('li'), text = say('div'), answer = page === 'alerts' ? v.answer : v.decision === 'approved' ? 'Approved' : 'Declined';
-  text.append(say('b', '', titleOf(d)), source(d)); if (v.words) text.append(say('p', 'quiet', 'Your words: ' + v.words));
-  const state = say('div', 'nt-d'); state.append(say('b', '', String(answer)), say('span', '', v.carried ? 'Acted on ' + dayOf(v.carried) : 'Waiting for its agent')); li.append(text, state); return li;
+  text.append(say('b', '', titleOf(d)), say('p', 'nt-v', [nameOf(v.system), v.words && 'Your words: ' + v.words].filter(Boolean).join(' · ')));
+  const state = say('p', 'nt-d'); state.append(say('b', '', String(answer)), say('span', '', v.carried ? dayOf(v.answered || v.decided || v.carried) : 'Not acted on yet')); li.append(text, state); return li;
 }
 function drawNotices(page) {
   const list = $('list-' + page), mine = d => !only[page] || ownersOf(d).includes(only[page]), open = waiting(page), shownNow = open.filter(mine), parts = [];
-  if (only[page]) { const row = say('div', 'nt-o'), b = button('btn', 'Show All'); b.addEventListener('click', () => { only[page] = ''; drawNotices(page); }); row.append(say('p', '', 'Only ' + nameOf(only[page])), b); parts.push(row); }
+  if (only[page]) { const row = say('div', 'nt-x'), b = button('btn', 'Show All'); b.addEventListener('click', () => { only[page] = ''; drawNotices(page); }); row.append(say('p', '', 'Only ' + nameOf(only[page])), b); parts.push(row); }
   if (!shownNow.length) parts.push(blank(page === 'alerts' ? 'bell' : 'circle-check', page === 'alerts' ? 'Nothing needs you.' : 'Nothing waits for your approval.'));
   // An item that has not changed keeps the sheet it has, so a reader who is typing is left alone.
-  shownNow.forEach(d => { const key = page + '/' + d.id, says = JSON.stringify(d.v); let kept = sheets.get(key); if (!kept || kept.says !== says) { kept = { says, box: sheet(page, d) }; sheets.set(key, kept); } parts.push(kept.box); });
+  const rows = shownNow.map(d => { const key = page + '/' + d.id, says = JSON.stringify(d.v), old = sheets.get(key); if (old && old.says === says) return old.box; const box = sheet(page, d); box.open = old ? old.box.open : shownNow.length === 1; sheets.set(key, { says, box }); return box; });
+  if (rows.length) { const had = list.querySelector('.nt-g'), same = had && had.children.length === rows.length && rows.every((r, i) => r === had.children[i]), group = same ? had : say('div', 'nt-g'); if (!same) group.append(...rows); parts.push(group); }
   const live = new Set(open.map(d => page + '/' + d.id)); [...sheets.keys()].forEach(k => { if (k.startsWith(page + '/') && !live.has(k)) sheets.delete(k); });
   const when = d => String(d.v.answered || d.v.decided || ''), done = notices[page].filter(d => isAnswered(page, d.v) && mine(d)).sort((a, b) => when(b).localeCompare(when(a))).slice(0, 20);
-  if (done.length) { const ul = say('ul', 'nt-l'); ul.append(...done.map(d => past(page, d))); parts.push(say('h2', 'nt-h', 'Answered'), ul); }
+  if (done.length) { const ul = say('ul', 'nt-l'); ul.append(...done.map(d => past(page, d))); parts.push(say('h2', 'nt-e', 'Answered'), ul); }
   if (parts.length !== list.children.length || parts.some((p, i) => p !== list.children[i])) {
     const at = document.activeElement, held = at && list.contains(at) ? at : null, caret = held && held.tagName === 'TEXTAREA' ? [held.selectionStart, held.selectionEnd] : null, y = scrollY;
     list.replaceChildren(...parts); if (held && held.id && $(held.id)) { const f = $(held.id); f.focus({ preventScroll: true }); if (caret) f.setSelectionRange(...caret); scrollTo(0, y); }

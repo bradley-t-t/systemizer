@@ -205,11 +205,17 @@ def own_parts():
     return {file.name: file for file in folder.iterdir() if file.suffix in (".css", ".js", ".html") and not file.name.startswith(".")} if folder.is_dir() else {}
 
 
-def icon_url():
-    """The page's icon as a data link: `icon.svg` or `icon.png` in the systems folder's own page/, or Systemizer's logo."""
+def own_icons():
+    """`icon.svg` or `icon.png` in the systems folder's own page/, when it has one."""
     own = [file for file in (register.home() / "page" / f"icon{ending}" for ending in ICONS) if file.is_file()]
     if len(own) > 1:
         sys.exit(f"{own[0].parent} holds two icons. Keep one of them.")
+    return own
+
+
+def icon_url():
+    """The page's icon as a data link: the setup's own, or Systemizer's logo."""
+    own = own_icons()
     file = own[0] if own else PAGES / "icon.svg"
     words = file.read_bytes()
     if len(words) > ICON_BYTES:
@@ -251,7 +257,7 @@ def page_html():
               "<!--NETWORK-->": network.network(systems, projects()), "<!--NETSIDE-->": network.summary_html(systems, projects()),
               "/*LIGHT*/": colors.css(), "/*DARK*/": colors.css(dark=True), "/*ROLES*/": colors.css_classes(),
               "<!--LINKS-->": str(len(network.pairs(systems))), "<!--BOXLINKS-->": box_links(systems),
-              "/*ICON*/": json.dumps(icon_url())}
+              "/*ICON*/": json.dumps(icon_url()), "/*ICON TILE*/": json.dumps(not own_icons())}
     if overview:
         values.update({"<!--STATS-->": facts_html(overview, overview), "<!--SWITCHES-->": switches(overview), "<!--OVERVIEW-->": plate(overview),
                        "<!--OVERVIEW NAME-->": html.escape(overview["name"])})
