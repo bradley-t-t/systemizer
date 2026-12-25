@@ -1,0 +1,129 @@
+"""Starts Systemizer itself and the owner's own agent, with nobody there to answer either."""
+import contextlib
+import json
+import os
+import pathlib
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.upkeep import UpkeepStateService as state
+
+PACKAGE = pathlib.Path(__file__).resolve().parents[2]
+CLAUDE = "claude"
+AGENT_SECONDS, PUBLISH_SECONDS, COMMAND_SECONDS = 2 * 3600, 900, 600
+LOOK_SECONDS = 3
+# Publishing is a few fixed steps, which a smaller model does as well for less.
+PUBLISH_MODEL = "sonnet"
+# What publishing needs and nothing more, with the files to read and the receipt to write: an Edit rule covers a new file too. Anything else the session tries is refused, because nobody is there to ask.
+PUBLISH_TOOLS = ("ToolSearch", "Artifact", "mcp__claude-artifacts")
+# A sign-in made for scripts has no artifact tools and hides the owner's own, which does.
+SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
+COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+class Failed(Exception):
+    """A job that did not do its work, with the reason in words."""
+
+
+def environment(**more):
+    """The owner's own PATH as `install` saw it, since a timer starts with almost none."""
+    path = (state.here() or {}).get("path")
+    return {**os.environ, **({"PATH": path} if path else {}), "SYSTEMIZER_ALONE": "1", **more}
+
+
+def itself(*words, at=None):
+    """Runs a command of this same copy of Systemizer and returns the finished process."""
+    env = environment(PYTHONPATH=os.pathsep.join(filter(None, [str(PACKAGE.parent), os.environ.get("PYTHONPATH")])))
+    return subprocess.run([sys.executable, "-m", "systemizer", *words, "--at", str(at or register.home())], capture_output=True, text=True,
+                          encoding="utf-8", cwd=register.repo(), env=env, stdin=subprocess.DEVNULL, timeout=COMMAND_SECONDS)
+
+
+def last_words(done):
+    said = COLORS.sub("", done.stderr.strip() or done.stdout.strip())
+    return " ".join(said[-300:].split()) or f"it ended with {done.returncode} and said nothing"
+
+
+def agent():
+    """The command that starts the owner's agent with a prompt on its standard input, or None when there is none."""
+    own = (state.here() or {}).get("agent")
+    if own:
+        return own
+    claude = shutil.which(CLAUDE, path=environment()["PATH"])
+    # Auto mode has each step reviewed in the owner's place.
+    return f"{shlex.quote(claude) if os.name != 'nt' else subprocess.list2cmdline([claude])} -p --permission-mode auto" if claude else None
+
+
+def run(prompt):
+    """One run of the owner's agent. Returns its report."""
+    command = agent()
+    if not command:
+        raise Failed("no agent was found; name yours with `systemizer install --agent '<command that reads a prompt on standard input>'`")
+    try:
+        done = subprocess.run(command, shell=True, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=register.repo(),
+                              env=environment(), timeout=AGENT_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise Failed(f"the agent was still working after {AGENT_SECONDS // 3600} hours and was stopped") from None
+    if done.returncode:
+        raise Failed(f"the agent stopped: {last_words(done)}")
+    return done.stdout.strip()
+
+
+def command(words, page):
+    """Runs the owner's own publish command, with the page's path where it says {page}."""
+    path = subprocess.list2cmdline([str(page)]) if os.name == "nt" else shlex.quote(str(page))
+    try:
+        done = subprocess.run(words.replace("{page}", path), shell=True, capture_output=True, text=True, encoding="utf-8", cwd=register.repo(),
+                              env=environment(), stdin=subprocess.DEVNULL, timeout=COMMAND_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise Failed(f"the publish command was still running after {COMMAND_SECONDS // 60} minutes and was stopped") from None
+    if done.returncode:
+        raise Failed(f"the publish command failed: {last_words(done)}")
+
+
+def claude(*words):
+    env = {name: value for name, value in environment().items() if name not in SCRIPT_SIGN_IN}
+    found = shutil.which(CLAUDE, path=env["PATH"])
+    if not found:
+        raise Failed("Claude Code is not on this computer, and only it can publish to a Claude artifact")
+    return subprocess.run([found, *words], capture_output=True, text=True, encoding="utf-8", cwd=register.repo(), env=env,
+                          stdin=subprocess.DEVNULL, timeout=120)
+
+
+def to_artifact(prompt, folder, values):
+    """Has Claude Code publish files of a folder as the next version of one artifact and returns the receipt it wrote. `claude -p` has no
+    artifact tools, so this is a background session, and the receipt file is how it says that it is done."""
+    if claude("auth", "status").returncode:
+        # A session would start all the same and wait at its sign-in message until the time ran out.
+        raise Failed("Claude Code is not signed in on this computer; run `claude auth login` once")
+    with tempfile.TemporaryDirectory(prefix="systemizer-") as work:
+        result = pathlib.Path(work).resolve() / "receipt.json"
+        for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
+            prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
+        begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--permission-mode", "dontAsk", "--add-dir",
+                       str(result.parent), str(folder), "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
+        started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
+        if begun.returncode or not started:
+            raise Failed(f"Claude Code did not start: {last_words(begun)}")
+        try:
+            return receipt(result)
+        finally:
+            for word in ("stop", "rm"):
+                with contextlib.suppress(Failed, subprocess.TimeoutExpired):
+                    claude(word, started[1])
+
+
+def receipt(path):
+    ended = time.monotonic() + PUBLISH_SECONDS
+    while time.monotonic() < ended:
+        time.sleep(LOOK_SECONDS)
+        with contextlib.suppress(OSError, ValueError):
+            held = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(held, dict):
+                return held
+    raise Failed(f"Claude Code did not say within {PUBLISH_SECONDS // 60} minutes that it had published the page")

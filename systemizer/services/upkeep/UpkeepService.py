@@ -1,0 +1,155 @@
+"""Runs the systems Systemizer comes with, each when it has something to do. A timer starts this every few minutes, so it ends at once
+when nothing is due, and no agent starts for nothing."""
+import datetime
+import sys
+import time
+
+from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.DefaultListService import slugs
+from systemizer.services.registers.SystemEntryService import load
+from systemizer.services.upkeep import AgentRunService as agents
+from systemizer.services.upkeep import IndexSyncService as index
+from systemizer.services.upkeep import UpkeepStateService as state
+from systemizer.services.upkeep.AgentRunService import Failed
+from systemizer.services.upkeep.DefaultSystemService import running
+
+DAY = 24 * 3600
+# A chart this many days past its last reading is read again, well before `check` counts it as unchecked.
+READ_DAYS = 7
+# After this many failures in a row a job is tried once a day, and `check` says so.
+TRIES = 3
+# How long a timer may be silent, or a job wait for the owner's own work, before `check` says so.
+QUIET, WAITED = DAY, 7 * DAY
+REPORT_LENGTH = 20000
+ALONE = """
+
+# This run
+
+A timer started you in the owner's own checkout, and nobody is there. Bring the checkout up to date with its main branch first. Land what you change the way this repository lands any other work, and leave the checkout clean and on the branch you found it on. When you cannot land it, leave it on a branch of its own and say so."""
+
+
+class Waits(Exception):
+    """A job that is due and may not start yet, with the reason."""
+
+
+def ready():
+    """Refuses to start an agent on top of the owner's own unfinished work."""
+    if register.git_out("rev-parse", "HEAD") is None:
+        return
+    if (register.git_out("status", "--porcelain", at=register.repo()) or "").strip():
+        raise Waits("the repository holds work that is not committed")
+    branch = (register.git_out("rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    trunk = (register.git_out("rev-parse", "--abbrev-ref", "origin/HEAD") or "").strip().removeprefix("origin/")
+    if branch != trunk if trunk else branch not in ("main", "master"):
+        raise Waits(f"the repository is on the branch {branch}")
+
+
+def report(slug, words):
+    file = state.folder() / f"{state.key()}-{slug}.txt"
+    file.write_text(words[-REPORT_LENGTH:] + "\n", encoding="utf-8")
+    return file
+
+
+def with_agent(slug, prompt):
+    ready()
+    own = (state.here() or {}).get("command")
+    spelled = f" Where these words say `systemizer`, run `{own}` instead." if own else ""
+    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled))}"
+
+
+def review(again):
+    """Has every chart compared with its files, once a week at most and only when one is due."""
+    oldest = min((system.get("checked") or "" for system in load()), default="9999")
+    due = (datetime.date.today() - datetime.timedelta(days=READ_DAYS)).isoformat()
+    if not again and (oldest > due or time.time() - state.job("chart-review").get("ran", 0) < READ_DAYS * DAY):
+        return None
+    done = agents.itself("judge")
+    if done.returncode:
+        raise Failed(agents.last_words(done))
+    return with_agent("chart-review", done.stdout)
+
+
+def daily(slug, command, again):
+    """Hands an agent the prompt a command prints, once a day at most and only when something waits."""
+    if not again and time.time() - state.job(slug).get("ran", 0) < DAY:
+        return None
+    done = agents.itself(command)
+    if done.returncode:
+        # The same exit says that nothing waits and that the register is broken.
+        if "Nothing waits." in done.stderr:
+            state.note(slug, ran=time.time())
+            return None
+        raise Failed(agents.last_words(done))
+    return with_agent(slug, done.stdout)
+
+
+JOBS = {index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
+        "use-check": lambda again: daily("use-check", "use", again)}
+
+
+def resting(job):
+    return job.get("fails", 0) >= TRIES and time.time() - job.get("tried", 0) < DAY
+
+
+def carry_out(slug, again):
+    """Runs one job unless it is running already, and keeps how it went. Returns whether it is well."""
+    with state.only_one(slug) as mine:
+        job = state.job(slug)
+        if not mine or resting(job) and not again:
+            return True
+        now = time.time()
+        try:
+            did = JOBS[slug](again)
+        except Waits as why:
+            state.note(slug, waits=str(why), since=job.get("since", now))
+            print(f"{slug}: waits, because {why}")
+            return True
+        except (Failed, OSError, SystemExit, ValueError, agents.subprocess.SubprocessError) as why:
+            state.note(slug, ok=False, said=str(why), tried=now, fails=job.get("fails", 0) + 1)
+            print(f"{slug}: failed. {why}", file=sys.stderr)
+            return False
+        if did:
+            state.note(slug, ok=True, said=did, ran=now, tried=now, fails=None, waits=None, since=None)
+            print(f"{slug}: {did}")
+        elif job.get("fails") or job.get("waits"):
+            state.note(slug, ok=True, said="nothing left to do", fails=None, waits=None, since=None)
+        elif again:
+            print(f"{slug}: nothing to do")
+        return True
+
+
+def upkeep(only=None):
+    """Runs every default that is due, or one by name whether it is due or not. 1 when one failed."""
+    if only and only not in slugs():
+        sys.exit(f"{only} is not a default system. They are {', '.join(slugs())}.")
+    if state.here() is None:
+        sys.exit("No upkeep is set up for this systems folder on this computer. Run `systemizer install`.")
+    state.change(tick=time.time())
+    register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
+    mine = running()
+    if only and only not in mine:
+        sys.exit(f"{only} does not run on this computer. `systemizer install --with {only}` switches it on, and `--here` moves the upkeep here.")
+    return 0 if all([carry_out(slug, bool(only)) for slug in mine if only in (None, slug)]) else 1
+
+
+def faults():
+    """What is wrong with this computer's upkeep, one line each, or None when none is set up here."""
+    here = state.here()
+    mine = running() if here else []
+    if not mine:
+        return None
+    now, out = time.time(), []
+    if now - here.get("tick", here.get("set", now)) > QUIET:
+        out.append("the timer has not run for a day; run `systemizer install` to set it again")
+    for slug in mine:
+        job = state.job(slug)
+        if job.get("fails", 0) >= TRIES:
+            out.append(f"{slug} failed {job['fails']} times in a row: {job.get('said')}")
+        if job.get("waits") and now - job["since"] > WAITED:
+            out.append(f"{slug} has waited over a week, because {job['waits']}")
+    return out
+
+
+def syncs_here():
+    """Whether this computer keeps the published page in step on its own."""
+    return bool(state.here() and index.chosen() and index.SLUG in running())

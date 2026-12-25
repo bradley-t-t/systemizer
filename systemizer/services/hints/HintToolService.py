@@ -2,6 +2,7 @@
 from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import GateService as gates
 from systemizer.services.hints import HintAnswerService as answers
+from systemizer.services.hints import UseService as use
 from systemizer.services.notices.NoticeService import SYSTEM, TEXT, limited, shape
 
 CHANGE = {"type": "string", "description": "The change's id."}
@@ -38,6 +39,11 @@ TOOLS = {
                     shape(("id", "saw"), id=CHANGE, saw=listed("What you saw for each result, in the order the change lists them.", changes.MOST_RESULTS)), False),
     "undo_change": (changes.undo_change, "Put back every file a change touched. Call it as soon as one result is gone or worse.",
                     shape(("id", "why"), id=CHANGE, why=limited(changes.TEXT_LIMIT, "What went wrong.")), False),
+    "record_use": (use.record_use, "Record whether a system is really used, after comparing when it should have run with what it left behind. Rarely called is `used`. "
+                   "`bypassed` means that work went around it, `unused` that nothing starts it or needs it, `unknown` that you could not tell. `kept` is only for the owner's word that an unused one stays.",
+                   shape(("system", "finding", "why", "starts", "saw"), system=SYSTEM, finding={"type": "string", "enum": list(use.FINDINGS)},
+                         why=limited(use.TEXT_LIMIT, "The reason, in plain words the owner can read."), starts=limited(use.TEXT_LIMIT, "How it is meant to start, and whether that still works."),
+                         saw=limited(use.TEXT_LIMIT, "What it left behind, and the occasions you held it against."), change=CHANGE), False),
     "add_gate": (gates.add_gate, "Put an approval gate on a system, or on one box of it, when the owner asks to be asked before it is changed.",
                  shape(("system", "words"), system=SYSTEM, box=BOX, words=OWN_WORDS), False),
     "remove_gate": (gates.remove_gate, "Take an approval gate off, only when the owner asks for that. Never to get a change of your own through.",

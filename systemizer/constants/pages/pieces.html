@@ -1,0 +1,16 @@
+<script>
+(async () => {
+  const main = document.getElementById('main');
+  try {
+    const words = await Promise.all(/*PIECES*/.map(async name => {
+      const got = await fetch(name);
+      if (!got.ok) throw new Error(name);
+      return got.text();
+    }));
+    main.replaceChildren(document.createRange().createContextualFragment(words.join('')));
+    const app = document.createElement('script');
+    app.src = '/*APP*/';
+    document.body.append(app);
+  } catch (e) { main.textContent = 'The systems could not be loaded. Reload the page to try again.'; }
+})();
+</script>

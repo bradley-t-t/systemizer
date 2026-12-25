@@ -1,0 +1,119 @@
+{
+  "categories": [
+    ["Systemizer", ["Upkeep"]]
+  ],
+  "systems": [
+    {
+      "slug": "index-sync",
+      "name": "Index Sync",
+      "project": "Upkeep",
+      "goal": "Make sure the published index shows every system as it is now, with nobody having to publish it.",
+      "stock": "An unpublished change is an edit to the systems that has landed and that the published index does not show yet. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep index-sync`, started by the timer that `systemizer install` sets"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["edit", "Landed Edit\nA system is added, changed or\nremoved on the main branch.", 0, 0],
+          ["behind", "Unpublished Changes\nThey are edits the published\nindex does not show yet.", 1, 0, "stock"],
+          ["publish", "Publish\nThe new page replaces the old one\nat the address the owner chose.", 2, 0],
+          ["compare", "Page Check\nEvery ten minutes it looks for an\nedit since the last page went out.", 0, 1, "check"],
+          ["right", "Right Page Gate\nA page with its private systems missing, or\nfor an address nobody chose, stays here.", 1, 1, "gate"],
+          ["receipt", "Receipt\nA page counts as published only once its\naddress and version come back.", 2, 1, "check"],
+          ["limit", "Retry Limit\nAfter three failures in a row it tries once\na day, and the check reports it.", 3, 1, "check"]
+        ],
+        "edges": [
+          ["edit", "behind", "Lands"],
+          ["behind", "publish", "Goes out"],
+          ["compare", "behind", "Counts", "info"],
+          ["right", "behind>publish", "Holds", "info"],
+          ["receipt", "publish", "Repeats", "info"],
+          ["limit", "publish", "Slows", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "chart-review",
+      "name": "Chart Review",
+      "project": "Upkeep",
+      "goal": "Make sure every chart says what its system really does.",
+      "stock": "An unread chart is one that no second reader has compared with its files for a week. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep chart-review` and the prompt `systemizer judge` prints"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["age", "Time Passes\nThe files move on while\nthe chart stays as it was.", 0, 0],
+          ["unread", "Unread Charts\nThey are charts nobody has compared\nwith their files for a week.", 1, 0, "stock"],
+          ["reader", "Second Reader\nAn agent that made none of the edits\ncompares each chart with its files.", 2, 0],
+          ["dates", "Reading Dates\nEach chart carries the day\nit was last compared.", 0, 1, "check"],
+          ["clear", "Clean Checkout Gate\nNo run starts while the owner has\nunfinished work in the repository.", 1, 1, "gate"],
+          ["lessons", "Lessons\nWhat one reading learned is\nkept for the next.", 2, 1, "check"]
+        ],
+        "edges": [
+          ["age", "unread", "Goes stale"],
+          ["unread", "reader", "Is read"],
+          ["dates", "unread", "Counts", "info"],
+          ["clear", "unread>reader", "Holds", "info"],
+          ["reader", "lessons", "Leaves lessons", "info"],
+          ["lessons", "reader", "Is read first", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "streamlining",
+      "name": "Streamlining",
+      "project": "Upkeep",
+      "goal": "Keep the setup as small as it can be: no two systems do one job, and no part stays that stops no harm.",
+      "stock": "An open hint is a sign of overlap or waste that no agent has looked into yet. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep streamlining` and the prompt `systemizer streamline` prints"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["grow", "The Setup Grows\nA new or edited system starts to\noverlap with another.", 0, 0],
+          ["open", "Open Hints\nThey are signs of overlap or waste\nnobody has looked into.", 1, 0, "stock"],
+          ["settle", "Settling\nAn agent reads the files, then simplifies\nor says why nothing should change.", 2, 0],
+          ["search", "Hint Search\nOnce a day a script looks through every\nchart and file for signs.", 0, 1, "check"],
+          ["ask", "Approval Gate\nA system the owner protected is not\nchanged before their yes.", 1, 1, "gate"],
+          ["proof", "Proof Week\nEach change is watched for 7 days and put\nback when a result is gone.", 2, 1, "check"]
+        ],
+        "edges": [
+          ["grow", "open", "Overlaps"],
+          ["open", "settle", "Is settled"],
+          ["search", "open", "Counts", "info"],
+          ["ask", "open>settle", "Holds", "info"],
+          ["proof", "settle", "Puts back", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "use-check",
+      "name": "Use Check",
+      "project": "Upkeep",
+      "goal": "Make sure every system really runs when it should. One the work goes around is fixed, and one nothing needs is shown to the owner.",
+      "stock": "A silent system is one that nobody has looked into for signs of use. Being rarely called is not a fault, so what counts is whether it ran when it should have.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep use-check` and the prompt `systemizer use` prints"],
+      "checked": "2026-12-25",
+      "now": {
+        "nodes": [
+          ["quiet", "Weeks Go By\nA system may stop running,\nor work may go around it.", 0, 0],
+          ["silent", "Silent Systems\nThey are systems nobody has\nlooked into for signs of use.", 1, 0, "stock"],
+          ["look", "Investigation\nAn agent compares when each one should have\nrun with what it left behind.", 2, 0],
+          ["due", "Look Dates\nEach finding stands for a set number\nof days, then it is looked at again.", 0, 1, "check"],
+          ["repair", "Bypass Repair\nWhere work went around a system, the\ncause is fixed and watched for a week.", 2, 1, "check"],
+          ["flag", "Not in Use Note\nThe index tells the owner when nothing\nneeds a system. It is never removed.", 3, 1]
+        ],
+        "edges": [
+          ["quiet", "silent", "Goes quiet"],
+          ["silent", "look", "Is examined"],
+          ["due", "silent", "Counts", "info"],
+          ["look", "repair", "Finds a gap", "info"],
+          ["repair", "quiet", "Corrects", "info"],
+          ["look", "flag", "Flags", "info"]
+        ]
+      }
+    }
+  ]
+}

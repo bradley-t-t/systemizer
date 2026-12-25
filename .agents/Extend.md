@@ -35,7 +35,7 @@ The count joins the first line of `check`, and of `door` when `at_door` is true.
 
 ## Add to a prompt
 
-Put `judge.txt` or `streamline.txt` in the systems folder. `systemizer judge` and `systemizer streamline` print it after their own steps, under "What this setup adds". Say there where the logs and tickets are, how a fault is reported, how the work lands and which jobs may never be touched. Leave out what the prompt already says: a copied rule stays behind when the engine's own improves.
+Put `judge.txt`, `streamline.txt` or `use.txt` in the systems folder. `systemizer judge`, `systemizer streamline` and `systemizer use` print it after their own steps, under "What this setup adds". Say there where the logs and tickets are, how a fault is reported, how the work lands and which jobs may never be touched. Leave out what the prompt already says: a copied rule stays behind when the engine's own improves.
 
 ## Cover several repositories
 

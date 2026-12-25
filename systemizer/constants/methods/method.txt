@@ -48,7 +48,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 
 ## The register
 
-`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `repositories` names the repositories a setup covers (see `files`). `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. Each system has:
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `repositories` names the repositories a setup covers (see `files`). `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. `defaults` says which of the systems Systemizer comes with run, and the made-up id of the computer that runs them. Change it with `systemizer install`. Each system has:
 
 - `slug`, `name`, `project` (one of those in `categories`) and `goal`.
 - `stock`: one to three sentences that define the stock box.
@@ -163,9 +163,18 @@ An answer holds until the facts under the hint change. Then the hint comes back.
 6. Look at every result after the system has run. When one is gone or worse, call `undo_change` at once. It puts the files back, never over somebody's later work, and records why, so the same thing is not tried again.
 7. Once its days are over, 7 unless you say otherwise, and every result was seen, call `hold_change`. Then remove what was replaced, as Delete says. The copies stay.
 
-**What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. A schedule can run the same prompt with nobody there. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered. A `lessons` hint stops no pull request, so nothing learned waits on it.
+**What sets it off.** In Claude Code, the hook that `systemizer install` adds tells the agent, at the first session of a day in the owner's repository, when something waits. The agent does the owner's work first, then runs `systemizer streamline`, which prints the steps and what waits. The default system `streamlining` runs the same prompt on a timer with nobody there, and the hook then leaves the hints to it. With any agent, the pull request check stops a change that brings in a hint or edits a system that has one, until it is answered. A `lessons` hint stops no pull request, so nothing learned waits on it.
 
-**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, and the gates taken off. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+**The record** is `streamline.json` beside the register: the answers, the changes with what each had to keep, the gates taken off and what was found about each system's use. Commit it with the register. What names a private system goes in the private folder's own. Change it only through the tools.
+
+## Use
+
+A system can pass every check and still not be used. `systemizer use` prints the steps for an agent that finds out, with the systems due for a look, and the default system `use-check` runs it. What counts is whether a system ran when it should have, never how often it ran. `record_use` keeps one finding for each:
+
+- `used`: it is hooked up and ran when it should have. A system that is rarely needed is used, and so is one whose occasion has not come.
+- `bypassed`: an occasion came and it did not run, or the work was done another way. The flaw is in the setup, so find what let the work go around it and fix that, as a change that can be put back. Approval gates hold.
+- `unused`: nothing starts it, nothing is meant to, and nothing reads what it makes. The index shows the owner a note. An agent never removes it on its own: Delete it when the owner says so, or record `kept` when they want it to stay.
+- `unknown`: there was not enough to go on, and the record says what was missing.
 
 ## Understand
 
@@ -204,7 +213,7 @@ systemizer build
 systemizer check
 ```
 
-Every count but `untested` must be 0. Each fault prints on its own line with what is wrong. A register no chart can be drawn from stops every command first, with the entry and the fault named. In a pull request, `systemizer door` runs the counts a change can break. `systemizer page index.html` writes a page of every system, the private ones too. Where that page is published, publish it again after an edit: write it to a path no other session writes, publish that file and run `systemizer stamp <that file>`. It records the page that went out even when the register has been edited since, but a file written over in between would be recorded in its place.
+Every count but `untested` must be 0. Each fault prints on its own line with what is wrong. A register no chart can be drawn from stops every command first, with the entry and the fault named. In a pull request, `systemizer door` runs the counts a change can break. `systemizer page index.html` writes a page of every system, the private ones too. Where that page is published, the default system `index-sync` publishes it again once an edit lands. With that one off, publish it yourself: write it to a path no other session writes, publish that file and run `systemizer stamp <that file>`. It records the page that went out even when the register has been edited since, but a file written over in between would be recorded in its place.
 
 - `undrawn`: a chart in `drawings/` is missing or is not what the register gives. Run `build`.
 - `undated`, `unchecked`: a chart with no `checked` date, or one no second reader has compared in 15 days.
@@ -217,6 +226,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unlinked`: a link that leads nowhere, the overview's included, or two systems whose files name or share each other's with no box joining them.
 - `stale`: a path in `files` that is gone. With `repositories`, one that is neither on this computer nor in a checkout here is `untested`.
 - `unpublished`: the page as it builds now is not the one last stamped. Publish it, then run `stamp` with that same file.
+- `upkeep`: a system Systemizer comes with that keeps failing on this computer, has waited over a week, or whose timer has stopped. The line says why.
 - `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits, and never a `lessons` hint. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
 - `untested`: a line in `files` that no path can test. It never fails the check.
@@ -226,7 +236,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 
 A setup may add counts of its own in `ExtensionService.py` in the systems folder.
 
-These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. Run it as a separate agent, on a schedule, never in the session that made the edits.
+These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. The default system `chart-review` runs it every week. Otherwise run it as a separate agent, on a schedule, never in the session that made the edits.
 
 ## What this run learned
 

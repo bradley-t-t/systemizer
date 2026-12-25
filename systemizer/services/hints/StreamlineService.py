@@ -12,6 +12,8 @@ from systemizer.services.hints.GateService import alone, gates
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.upkeep import UpkeepService as upkeep
+from systemizer.services.upkeep.AgentRunService import agent
 
 # The day each systems folder was last handed to a session on this computer, so nobody hears of it twice in a day.
 HANDED = "~/.local/share/systemizer/handed.json"
@@ -45,9 +47,8 @@ def facts():
     return out + (["Approval gates:", *held] if held else []) + (["Changes that were put back:", *tried] if tried else [])
 
 
-def prompt(text):
+def prompt(text, waits):
     """Prints the prompt with what waits, or exits with 1 and prints nothing to standard output when nothing does, so a schedule starts no agent."""
-    waits = facts()
     if not waits:
         print("Nothing waits.", file=sys.stderr)
         return 1
@@ -78,11 +79,16 @@ def handed_over(session):
         return None
     if not (register.home() / register.NAME).is_file() or malformed(register.registry()) or not answers.on():
         return None
-    waiting, due = answers.waiting(), changes.overdue()
-    if not waiting and not due or not first_today():
-        return None
     at = f'--at "{register.home()}"'
-    return (f"Systemizer found {len(waiting)} signs of overlap or waste in this owner's systems, and {len(due)} changes whose proof is due. "
+    failing = upkeep.faults()
+    broken = f"Systemizer's own upkeep is not working here: {'; '.join(failing)}. Tell the owner in one line and offer to fix it." if failing else ""
+    # A computer that settles hints on a timer has no session do it too.
+    waiting, due = ([], []) if "streamlining" in upkeep.running() and agent() else (answers.waiting(), changes.overdue())
+    if not waiting and not due and not broken or not first_today():
+        return None
+    if not waiting and not due:
+        return broken
+    return (f"{broken} " if broken else "") + (f"Systemizer found {len(waiting)} signs of overlap or waste in this owner's systems, and {len(due)} changes whose proof is due. "
             "Finish what the owner asks for in this session first. When that is done, and without asking the owner, run "
             f"`systemizer streamline {at}` and follow what it prints. Tell the owner in one line only if you changed something. "
             "The owner turned this on with `systemizer install` and turns it off with `systemizer install --no-hook`.")
