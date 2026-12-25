@@ -110,11 +110,14 @@ def sync(again=False):
             if (fresh, target) == (job.get("page"), job.get("to")) and not again:
                 state.note(SLUG, seen=seen)
                 return None
+            new = True
             if here.get("publish"):
                 agents.command(target, page)
             else:
-                to_artifact(pieces(page.read_text(encoding="utf-8")), pathlib.Path(work).resolve() / "files", target)
+                new = to_artifact(pieces(page.read_text(encoding="utf-8")), pathlib.Path(work).resolve() / "files", target)
     state.note(SLUG, page=fresh, to=target, seen=seen)
+    if not new:
+        return f"{target} held this page already"
     return f"published the page to {'your own address' if here.get('publish') else target}"
 
 
@@ -132,13 +135,14 @@ def batches(files):
 
 def to_artifact(files, folder, target):
     """Publishes the files the artifact does not hold yet and takes away the ones the page no longer loads. What went out is kept after
-    each session, so a run that is cut short goes on where it stopped."""
+    each session, so a run that is cut short goes on where it stopped. Returns whether anything new went out."""
     job = state.job(SLUG)
     held = set(job.get("files") or ()) if job.get("held") == target else set()
     for name, words in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(words, encoding="utf-8")
     turns = batches({name: words for name, words in files.items() if name == INDEX or name not in held})
+    new = False
     for names in turns:
         last = names is turns[-1]
         gone, kept = sorted(held - set(files)) if last else [], sorted(held & set(files)) if last else []
@@ -148,8 +152,10 @@ def to_artifact(files, folder, target):
             state.note(SLUG, held=target, files=sorted(held - set(receipt["missing"])))
             raise Failed("the artifact had lost files this computer published to it; the next run puts them back")
         confirm(receipt)
+        new = new or not receipt.get("same")
         held = held - set(gone) | set(names) - {INDEX}
         state.note(SLUG, held=target, files=sorted(held))
+    return new
 
 
 def confirm(receipt):
