@@ -1,7 +1,7 @@
 /* Full screen: a stage the reader drags and zooms. It holds one chart, or the canvas: every system's chart at once, with a
    lane from each box that stands for another system to that system's chart. */
 const zoom = $('zoom'), stage = $('stage'), jump = $('zoom-go');
-let world = null, back = null, stepped = false;
+let world = null, big = null, back = null, stepped = false;  // big: the plate that was enlarged, or none for the canvas.
 const cam = { x: 0, y: 0, k: 1 }, FAR = 0.2, DEEP = 4;
 let least = 0.05, flight = 0, drawing = 0;
 function grower(plate) { const b = button('grow', 'Full Screen', 'maximize-2'); b.addEventListener('click', () => enlarge(plate, b)); return b; }

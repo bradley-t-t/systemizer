@@ -98,7 +98,7 @@ function fit(now) {
 }
 function enlarge(p, from) {
   const view = p && p.closest('.view'), every = !p || (isSystem(view) && !p.classList.contains('was'));
-  back = from; zoom.hidden = false; document.documentElement.style.overflow = 'hidden';
+  big = p; back = from; zoom.hidden = false; document.documentElement.style.overflow = 'hidden';
   all('.top, main').forEach(e => { e.inert = true; });
   $('zoom-pick').hidden = !every; $('zoom-name').classList.toggle('sr', every); $('zoom-fit').textContent = every ? 'See All' : 'Fit';
   if (every) world = canvas();
