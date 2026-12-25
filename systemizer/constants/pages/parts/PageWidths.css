@@ -52,6 +52,8 @@
   .nt-f { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .nt-f dd + dt { margin-top: 6px; }
   .nt-t li { grid-template-columns: minmax(0, 1fr); }
+  .nt-l li { grid-template-columns: minmax(0, 1fr); }
+  .nt-l .nt-d { text-align: left; }
   .nt-s a, .nt-t summary { min-height: 44px; margin-block: -10px; }
   .nt-s a, .conns button { position: relative; z-index: 1; }  /* The words beside them take no part of the tap. */
   .btn, .map, .grow, .play, .open, .chip, .fpill, .flip button, .change .see, .to-box, .nchip, .x, .nlist button { min-height: 44px; }

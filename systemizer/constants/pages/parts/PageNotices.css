@@ -42,9 +42,9 @@
 .nt-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; padding: 9px 16px; }
 .nt-l b { font-weight: 500; }
 .nt-l p { color: var(--quiet); font-size: 13px; line-height: 1.45; }
-.nt-l .nt-v { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.nt-l .nt-d { text-align: right; }
-.nt-d b { display: block; color: var(--ink); font-size: 14px; line-height: 21px; }
+.nt-l .nt-v { grid-column: 1 / -1; }
+.nt-l .nt-d { line-height: 21px; text-align: right; }
+.nt-d b { color: var(--ink); font-size: 14px; }
 .lost { margin-top: 12px; color: var(--bad); }
 .f-wait { color: var(--ink); font-weight: 500; }
 .card-row.live > rect { fill: var(--accent) !important; fill-opacity: 0.16 !important; }

@@ -54,9 +54,9 @@ function sheet(page, d) {
   sync(); return box;
 }
 function past(page, d) {
-  const v = d.v, li = say('li'), text = say('div'), answer = page === 'alerts' ? v.answer : v.decision === 'approved' ? 'Approved' : 'Declined';
-  text.append(say('b', '', titleOf(d)), say('p', 'nt-v', [nameOf(v.system), v.words && 'Your words: ' + v.words].filter(Boolean).join(' · ')));
-  const state = say('p', 'nt-d'); state.append(say('b', '', String(answer)), say('span', '', v.carried ? dayOf(v.answered || v.decided || v.carried) : 'Not acted on yet')); li.append(text, state); return li;
+  const v = d.v, li = say('li'), state = say('p', 'nt-d'), answer = page === 'alerts' ? v.answer : v.decision === 'approved' ? 'Approved' : 'Declined';
+  state.append(say('b', '', String(answer)), ' · ' + (v.carried ? dayOf(v.answered || v.decided || v.carried) : 'Not acted on yet'));
+  li.append(say('b', '', titleOf(d)), state, say('p', 'nt-v', [nameOf(v.system), v.words && 'Your words: ' + v.words].filter(Boolean).join(' · '))); return li;
 }
 function drawNotices(page) {
   const list = $('list-' + page), mine = d => !only[page] || ownersOf(d).includes(only[page]), open = waiting(page), shownNow = open.filter(mine), parts = [];
