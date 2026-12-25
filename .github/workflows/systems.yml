@@ -28,6 +28,7 @@ jobs:
       - run: python -m unittest discover systemizer/services/notices/__tests__
       - run: python -m unittest discover systemizer/services/registers/__tests__
       - run: python -m unittest discover systemizer/services/setups/__tests__
+      - run: python -m unittest discover systemizer/services/upkeep/__tests__
       # The installed command, not the checkout, so a package built without the skills fails here.
       - run: |
           systemizer install "$RUNNER_TEMP/skills"

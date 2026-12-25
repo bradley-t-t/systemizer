@@ -17,13 +17,20 @@ OURS = "systemizer"
 OFF = "hook.off"
 
 
-def command():
-    """The hook's command, spelled in full because a hook may run without the user's own PATH. None when Systemizer runs from
-    a folder of its own here and is not installed, since a session could not start it."""
+def starts():
+    """The words that start Systemizer, spelled in full because a hook or a timer may run without the user's own PATH. None when it
+    runs from a folder of its own here and is not installed, since nothing else could start it."""
     found = shutil.which("systemizer")
-    if not found and not importable():
+    if found:
+        return [found]
+    return [sys.executable, "-m", "systemizer"] if importable() else None
+
+
+def command():
+    """The hook's command, or None when a session could not start it."""
+    run = starts()
+    if not run:
         return None
-    run = [found] if found else [sys.executable, "-m", "systemizer"]
     words = [*run, "hook", "--at", str(register.home())]
     return " ".join(f'"{word}"' if " " in word else word for word in words) if os.name == "nt" else shlex.join(words)
 

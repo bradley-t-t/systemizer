@@ -1,0 +1,84 @@
+"""Sets up the systems Systemizer comes with: their entries and charts in the owner's register, and the timer that runs them."""
+import os
+import shlex
+import sys
+import time
+
+from systemizer.services.charts.SystemStoredChartService import draw_new
+from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.setups import HookSetupService as session_hook
+from systemizer.services.upkeep import AgentRunService as agents
+from systemizer.services.upkeep import DefaultSystemService as defaults
+from systemizer.services.upkeep import IndexSyncService as index_sync
+from systemizer.services.upkeep import TimerService as timer
+from systemizer.services.upkeep import UpkeepStateService as state
+
+NEED_AGENT = ("chart-review", "streamlining")
+
+
+def words(command):
+    """What the timer runs, as a list of words, or None when this computer has no command that starts Systemizer."""
+    if command:
+        start = shlex.split(command, posix=os.name != "nt")
+    else:
+        start = session_hook.starts()
+    return [*start, "upkeep", "--at", str(register.home())] if start else None
+
+
+def install(given, here=False):
+    """Adds what is new, sets what the owner asked for and says what runs. Done again, it changes nothing but what is asked."""
+    if not (register.home() / register.NAME).is_file():
+        print(f"default systems: not added, because {register.home()} holds no {register.NAME}. Run this again from the repository that holds your systems")
+        return
+    faults = malformed(register.registry())
+    if faults:
+        sys.exit("\n".join(["default systems: not added, because the register cannot be read:", *faults]))
+    turn_on, turn_off = defaults.chosen(given.get("with"), "--with"), defaults.chosen(given.get("without"), "--without")
+    added, lines = defaults.put(turn_on, turn_off, here)
+    if added:
+        draw_new(added)
+        print(f"default systems: added {', '.join(added)} to {register.home() / register.NAME}. Commit it with the drawings")
+    print(*lines, sep="\n", end="\n" * bool(lines))
+    keep(given)
+    run_them()
+
+
+def keep(given):
+    """Keeps what this computer needs to know, and never drops what it was told before."""
+    known = state.here() or {}
+    asked = {name: given[name] for name in ("agent", "publish", "command") if name in given}
+    state.change(path=os.environ.get("PATH", ""), set=time.time(), **{name: None if value == "off" else value for name, value in asked.items()})
+    # Naming an artifact as the index and running this is the owner's choice of where the page goes.
+    index_sync.adopt()
+    stamped = index_sync.published_before()
+    if stamped and "page" not in state.job(index_sync.SLUG) and not known:
+        state.note(index_sync.SLUG, page=stamped, to=index_sync.chosen())
+
+
+def run_them():
+    mine, held = defaults.running(), register.registry().get(defaults.FIELD, {})
+    on = [slug for slug in defaults.slugs() if held.get(slug) == "on"]
+    if not mine:
+        timer.place(None)
+        why = "none is switched on" if not on else "another computer runs them. `systemizer install --here` moves them to this one"
+        print(f"timer: not set, because {why}")
+        return
+    run = words((state.here() or {}).get("command"))
+    if not run:
+        print("timer: not set, because the systemizer command is not installed on this computer. Install it, then run this again")
+        return
+    fault = timer.place(run)
+    if fault:
+        print(f"timer: could not be set: {fault}. Have this run every {timer.MINUTES} minutes yourself: {shlex.join(run)}")
+    else:
+        print(f"timer: every {timer.MINUTES} minutes, for {', '.join(mine)}. `systemizer install --without <names>` switches any of them off")
+    if index_sync.SLUG in mine:
+        target = index_sync.chosen()
+        print(f"index-sync: publishes to {target}" if target else
+              "index-sync: publishes nothing until you publish the page once and run `systemizer stamp <file>`, or give `--publish <command>`")
+    need = [slug for slug in NEED_AGENT if slug in mine]
+    if need:
+        command = agents.agent()
+        print(f"{' and '.join(need)}: use your own AI plan, through `{command}`, only when something waits" if command else
+              f"{' and '.join(need)}: need an agent, and Claude Code is not on this computer. Name yours with `--agent <command>`")

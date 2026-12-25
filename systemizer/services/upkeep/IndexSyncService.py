@@ -1,0 +1,123 @@
+"""Keeps the published index in step with the systems: builds the page from what has landed, and when it is not the one last
+published, publishes it where the owner chose. With no page published anywhere, it does nothing."""
+import contextlib
+import hashlib
+import io
+import json
+import pathlib
+import subprocess
+import tarfile
+import tempfile
+
+from systemizer.services.pages.SystemPageService import page_hash
+from systemizer.services.pages.SystemPageService import published as published_file
+from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.SystemPlaceService import TRUNKS
+from systemizer.services.upkeep import AgentRunService as agents
+from systemizer.services.upkeep import UpkeepStateService as state
+from systemizer.services.upkeep.AgentRunService import Failed
+
+SLUG = "index-sync"
+PROMPT = agents.PACKAGE / "constants" / "methods" / "publish.prompt.txt"
+
+
+def chosen():
+    """Where the owner publishes the page, or None: their own command, or the artifact they last named to this computer. A register is
+    a file others can propose edits to, so its `index` alone never sends the page anywhere."""
+    here = state.here() or {}
+    return here.get("publish") or here.get("index")
+
+
+def adopt(page=None):
+    """Takes the artifact the register names as the owner's choice of where to publish. `page` is the page they have just published."""
+    index = register.registry().get("index")
+    state.change(index=index)
+    if page is not None:
+        state.note(SLUG, page=page_hash(page), to=chosen(), seen=None, ok=True, fails=None, said="published by hand")
+    return index
+
+
+def published_before():
+    """The page a stamp kept in the repository says was last published, or None."""
+    return published_file().read_text(encoding="utf-8").strip() if published_file().is_file() else None
+
+
+def landed():
+    """(the commit whose systems the page shows, the systems folder in it), or (None, None) with no repository. That is the main branch
+    when there is a remote: an edit still being made, or waiting in a pull request, is not published."""
+    if register.git_out("rev-parse", "HEAD") is None:
+        return None, None
+    folder = register.home().relative_to(register.repo()).as_posix()
+    for name in (*TRUNKS, "HEAD"):
+        commit = (register.git_out("rev-parse", "--verify", f"{name}^{{commit}}") or "").strip()
+        if commit and register.git_out("cat-file", "-e", f"{commit}:{folder}/{register.NAME}", at=register.repo()) is not None:
+            return commit, folder
+    raise Failed("the systems folder is in no commit yet")
+
+
+@contextlib.contextmanager
+def systems_folder(commit, folder):
+    """The systems folder as a commit holds it, in a place of its own, or the folder itself when it is in no repository."""
+    if commit is None:
+        yield register.home()
+        return
+    done = subprocess.run(["git", "-C", str(register.repo()), "archive", commit, "--", folder], capture_output=True, timeout=agents.COMMAND_SECONDS)
+    if done.returncode:
+        raise Failed("the systems folder could not be read from the repository")
+    with tempfile.TemporaryDirectory(prefix="systemizer-") as work:
+        with tarfile.open(fileobj=io.BytesIO(done.stdout)) as held:
+            held.extractall(work, filter="data")
+        yield pathlib.Path(work) / folder
+
+
+def facts(folder, target):
+    """One value that changes when anything the page is made from does: the systems folder, the private one, Systemizer and the address."""
+    data = json.loads((folder / register.NAME).read_text(encoding="utf-8"))
+    private = register.private_home(data)
+    if private and not (private / register.NAME).is_file():
+        raise Failed("the private systems folder is not on this computer, so the page would lose those systems")
+    files = [folder / register.NAME, *sorted((folder / "page").glob("*")), *([private / register.NAME] if private else [])]
+    files += sorted(path for path in agents.PACKAGE.rglob("*") if path.suffix in (".py", ".js", ".css", ".html") and "__tests__" not in path.parts)
+    seen = hashlib.sha256(target.encode())
+    for path in filter(pathlib.Path.is_file, files):
+        seen.update(hashlib.sha256(path.read_bytes()).digest())
+    return seen.hexdigest(), data.get("index")
+
+
+def sync(again=False):
+    """Publishes the page when it has changed. Returns what it did, or None when there was nothing to do."""
+    target = chosen()
+    if not target:
+        return None
+    here, job = state.here(), state.job(SLUG)
+    with systems_folder(*landed()) as folder:
+        seen, index = facts(folder, target)
+        if job.get("seen") == seen and job.get("ok") and not again:
+            return None
+        if not here.get("publish") and index != target:
+            raise Failed(f"the register now names {index or 'no artifact'} as the index, not the one you chose; publish the page there once and run "
+                         "`systemizer stamp <file>`, or run `systemizer install`, to use it")
+        with tempfile.TemporaryDirectory(prefix="systemizer-") as work:
+            page = pathlib.Path(work).resolve() / "index.html"
+            done = agents.itself("page", str(page), at=folder)
+            if done.returncode:
+                raise Failed(f"the page could not be built: {agents.last_words(done)}")
+            fresh = page_hash(page.read_text(encoding="utf-8"))
+            if (fresh, target) == (job.get("page"), job.get("to")) and not again:
+                state.note(SLUG, seen=seen)
+                return None
+            if here.get("publish"):
+                agents.command(target, page)
+            else:
+                confirm(agents.to_artifact(PROMPT.read_text(encoding="utf-8"), page, target))
+    state.note(SLUG, page=fresh, to=target, seen=seen)
+    return f"published the page to {'your own address' if here.get('publish') else target}"
+
+
+def confirm(receipt):
+    """Refuses a receipt that does not show a new version of the owner's artifact."""
+    if receipt.get("error"):
+        raise Failed(f"the page was not published: {str(receipt['error'])[:200]}")
+    version, before = receipt.get("version"), receipt.get("before")
+    if not version or version == before:
+        raise Failed("the artifact still has the version it had, so the page was not published")

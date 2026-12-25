@@ -73,6 +73,14 @@ def chart(name):
     return target.read_text(encoding="utf-8").strip()
 
 
+def draw_new(slugs):
+    """Writes the charts of systems just added and leaves every other chart as it is."""
+    public = public_charts()
+    for name in (f"{slug}.svg" for slug in slugs):
+        drawings().mkdir(parents=True, exist_ok=True)
+        (drawings() / name).write_text(draw(public[name]) + "\n", encoding="utf-8")
+
+
 def build():
     """Writes every chart and removes the ones the register no longer gives."""
     public = public_charts()

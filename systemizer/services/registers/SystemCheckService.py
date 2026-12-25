@@ -16,6 +16,7 @@ from systemizer.services.registers.SystemEntryService import drawings_of, load, 
 from systemizer.services.registers.SystemExtensionService import added
 from systemizer.services.registers.SystemPlaceService import stale_paths
 from systemizer.services.registers.SystemWordingService import undefined, wording_faults
+from systemizer.services.upkeep import UpkeepService as upkeep
 
 # Days a chart may go without a second reader comparing it with its files.
 CHECK_DAYS = 15
@@ -82,7 +83,11 @@ def counts(at_door=False):
         return with_added(found, systems, at_door)
     today = datetime.date.today()
     found["unchecked"] = [s["slug"] for s in charts if read_date(s) and (today - read_date(s)).days > CHECK_DAYS]
-    if published().exists():
+    failing = upkeep.faults()
+    if failing is not None:
+        found["upkeep"] = failing
+    # A computer that publishes the page itself knows when that fails, which `upkeep` counts.
+    if published().exists() and not upkeep.syncs_here():
         same = published().read_text(encoding="utf-8").strip() == page_hash(page_html())
         found["unpublished"] = [] if same else ["the page as it builds now is not the one last published"]
     found["unanswered"] = [told(hint) for hint in answers.waiting()]

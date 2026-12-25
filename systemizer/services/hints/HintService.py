@@ -11,6 +11,7 @@ import statistics
 
 import systemizer.services.registers.SystemRegistryService as register
 from systemizer.services.charts import SystemNetworkService as network
+from systemizer.services.registers.DefaultListService import slugs as defaults
 from systemizer.services.registers.SystemLinkService import QUIET, owned_files
 
 # How alike the words of two goals with their stocks must be, and of two boxes, from 0 to 1.
@@ -126,7 +127,8 @@ def idle_loops(systems):
 
 def all_goals(systems):
     """The one hint no word count can give: whether two systems do one job in different words. It opens again when the set of systems changes."""
-    names = sorted(s["slug"] for s in systems)
+    # The ones Systemizer comes with were read side by side before they were shipped, so adding them opens nothing.
+    names = sorted(s["slug"] for s in systems if s["slug"] not in defaults())
     return [hint("goals", [], f"{len(names)} systems have goals nobody has read side by side since the last one was added or removed", names)] * (len(names) > 1)
 
 
@@ -176,4 +178,5 @@ def hints(systems, tracked, read):
     tracked = [path for path in tracked if "/drawings/" not in path and os.path.basename(path) not in QUIET]
     found = (all_goals(systems) + same_goal(systems) + same_step(systems) + same_files(systems) + idle_loops(systems) + far_bigger(systems)
              + same_lines(systems, tracked, read))
-    return sorted(found, key=lambda one: one["id"])
+    shipped = lambda one: one["systems"] and set(one["systems"]) <= set(defaults())
+    return sorted((one for one in found if not shipped(one)), key=lambda one: one["id"])

@@ -4,7 +4,7 @@
 
 Read these when the task needs them:
 
-- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `page`, `stamp` or `private`.
+- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `page`, `stamp`, `upkeep`, `private` or a default system.
 - `Extend.md`: before adding to one setup's page, counts, prompts, repositories or labels, or changing what a setup may add.
 - `Connector.md`: before raising an alert or asking for an approval, or changing `services/notices/`, `connector` or `serve`.
 - `systemizer/constants/methods/method.txt`: before drawing, judging or changing a system or its chart. It holds the register's fields, what every color and shape means, and each count.
@@ -15,7 +15,8 @@ Read these when the task needs them:
 - `.skills/` holds the `/systems` and `/system` skills, the only copy there is, each as `SKILL.txt`. `setup.py` carries them into the package and `systemizer install` writes each out as `SKILL.md`. Keep the line that says so in each one: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
 - `systemizer/constants/examples/` is a whole systems folder. `systemizer init` copies it.
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
-- `services/hints/` finds the signs of overlap and waste, keeps the answers and changes in `streamline.json`, guards the approval gates and hands what waits to an agent. `streamline.prompt.txt` is that agent's prompt. `services/setups/` writes the skills and the session hook.
+- `services/hints/` finds the signs of overlap and waste, keeps the answers and changes in `streamline.json`, guards the approval gates and hands what waits to an agent. `streamline.prompt.txt` is that agent's prompt. `services/setups/` writes the skills and the session hook, and puts the default systems in place.
+- `systemizer/constants/defaults/systems.json` holds the default systems, in the shape of any register. `services/upkeep/` adds them, sets the timer and runs them. What one computer knows, such as where it may publish, is in `~/.local/share/systemizer/upkeep.json`. `publish.prompt.txt` is the prompt for publishing to a Claude artifact.
 - `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`.
 
 ## Commands
@@ -28,6 +29,7 @@ python3 -m unittest discover systemizer/services/hints/__tests__
 python3 -m unittest discover systemizer/services/notices/__tests__
 python3 -m unittest discover systemizer/services/registers/__tests__
 python3 -m unittest discover systemizer/services/setups/__tests__
+python3 -m unittest discover systemizer/services/upkeep/__tests__
 ```
 
 Run `build` after any change to how a chart is drawn and commit the drawings, or `door` counts them as `undrawn`. Look at a chart too, in light and dark, and watch it run on the page: the counts read the layout, not the picture.
@@ -44,12 +46,14 @@ Raise `version` in `pyproject.toml` to release. `release.yml` publishes each ver
 - Work out what the animation does in `parts/FlowModel.js`, which draws nothing, and draw it in `parts/ChartFlow.js`. Show only what the entry says. Change what it means in `method.txt` at the same time. Keep the reader's pause for the next visit, and start paused where the computer is set to reduce motion.
 - Take a color from `SystemColorService.py`, which works it out from the arrows and `keep`, never from an entry.
 - Add a new field, or a new kind of box or arrow, to `SystemShapeService.py` too: it refuses a register the other code cannot read.
-- Send no part of a register anywhere. The only thing `png` and `svg` reach for is the main branch, for a newer chart, when the checkout has a remote.
+- Send no part of a register anywhere, except the page, by `index-sync`, to the one place the owner chose on that computer. What a repository says never chooses it. The only thing `png` and `svg` reach for is the main branch, for a newer chart, when the checkout has a remote.
 - Leave `.github/workflows/ci.yml` as it is: the maintainer shares that check across repositories.
 - Put only made-up systems in the examples, and nothing about one user's setup in this repository. What one setup needs goes through its own `page/`, `ExtensionService.py`, `judge.txt`, `streamline.txt`, `repositories`, `private` or `labels`.
 - Setups run off a fixed commit of this repository. Keep the commands, the register's fields, the names of the slots and parts, and the functions `ExtensionService.py` may define working, or say in the pull request what a setup has to change.
 - Keep a hint a fact that reads the same in every setup, and never let one change anything. Try a new kind, or a new limit, on a real register first: a hint that is usually wrong teaches agents to answer without reading.
 - Let the session hook run only for the folder its command names, and never let it fail or hold up a session.
+- Add a default system as an entry in `constants/defaults/systems.json` and a job in `UpkeepService.py`. It must do nothing until something waits, stay out of the owner's unfinished work, stop retrying, and be counted by `check` when it fails. Its loops have been carried by a real run before it ships.
+- Never let `install` change an entry that is already in a register, or bring one back.
 - Use in a page part only what every setup has. A script may use what an earlier part defines.
 - Change `Start.md`, `Extend.md` and `Connector.md` with any command they name.
 

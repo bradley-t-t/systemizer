@@ -12,13 +12,13 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
 
    Without `uv`, give `pipx install` the same address.
 2. Run `systemizer init` from the top of the repository that holds the setup. It writes `systems/` with three worked examples.
-3. Give the agent the method. For Claude Code, run `systemizer install` in the same place. It writes the `/systems` skill and its short name `/system` into `~/.claude/skills/`, and adds one hook to `~/.claude/settings.json` ([Keep systems simple](#keep-systems-simple-on-their-own)). Tell the owner about the hook. What only this owner needs goes in a `SETUP.md` beside `systems/SKILL.md`, which the skill reads first and no install touches. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
+3. Give the agent the method. For Claude Code, run `systemizer install` in the same place. It writes the `/systems` skill and its short name `/system` into `~/.claude/skills/`, adds one hook to `~/.claude/settings.json` ([Keep systems simple](#keep-systems-simple-on-their-own)) and sets up the [default systems](#default-systems). Tell the owner about the hook and the timer. What only this owner needs goes in a `SETUP.md` beside `systems/SKILL.md`, which the skill reads first and no install touches. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
 4. Look at an example before drawing anything: `systemizer build`, then `systemizer png nightly-backup`. The picture needs Chrome, Chromium or Edge; the `.svg` files in `systems/drawings/` do not.
 5. Run `systemizer method` and read all of it.
 6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the examples have. Name its `project` in `categories`.
 7. Delete the three examples. In `overview`, keep only links to systems the register still holds, or leave `overview` out.
 8. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
-9. Run the second reader on a schedule, in the repository that holds the register and never in the session that made the edits. What it needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)). With Claude Code: `claude -p "$(systemizer judge)"`.
+9. Commit, then run `systemizer install` again if step 3 ran before the systems folder held a register. It adds the systems Systemizer comes with and starts them ([Default systems](#default-systems)). Tell the owner what they do, that two of them use their AI plan, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
 10. Run the door on every pull request, with the full history checked out so it can see what changed:
 
     ```yaml
@@ -36,6 +36,33 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
 
 Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for another one. Run `systemizer` alone to list them all.
 
+## Default systems
+
+`systemizer install` adds these to `systems.json`, each with its chart, under the project Upkeep. They are entries like any other, so the owner can read, edit or remove them. A second install or an update adds only a default that is new, and never changes an entry or brings back one that was removed.
+
+| System | What it does | When | Costs AI usage |
+| --- | --- | --- | --- |
+| `index-sync` | Publishes the index page again after a change to the systems has landed on the main branch | Looks every 10 minutes | Only to publish to a Claude artifact |
+| `chart-review` | Has a second reader compare every chart with the real files | Once a week, when a chart was last read over 7 days ago | Yes |
+| `streamlining` | Has an agent settle signs of overlap and waste | Once a day, when something waits | Yes |
+
+One timer on the computer starts them all: `systemizer upkeep`, through launchd on a Mac, cron on Linux or Task Scheduler on Windows. It ends at once when nothing is due. The computer has to be on.
+
+**Switch them** by name, or `all`:
+
+```bash
+systemizer install --without chart-review,streamlining
+systemizer install --with chart-review
+```
+
+**One computer runs them.** The first one to install does, and `defaults` in `systems.json` records it by a made-up id. `systemizer install --here` moves them to the computer it is run on, once that change has landed.
+
+**The agent** is Claude Code in auto mode when it is on this computer. For any other, name a command that reads a prompt on standard input: `systemizer install --agent '<command>'`. An agent never starts while the repository has uncommitted work or is on another branch than main. Its last report is in `~/.local/share/systemizer/`.
+
+**When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
+
+**A pinned setup** that starts Systemizer another way says how: `systemizer install --command 'uvx --from git+https://github.com/bradley-t-t/systemizer@v0.8.0 systemizer'`.
+
 ## Keep systems simple on their own
 
 Systemizer looks for systems that do one job twice and for parts that do nothing, and the owner's own agent fixes them. The method's Streamline section holds the rules. This is what runs, and when:
@@ -51,7 +78,7 @@ The agent does not ask the owner. Each change is copied first, watched for 7 day
 
 **Look first.** On a setup with systems already in it, run `systemizer hints` and read what it finds before the first change is made.
 
-**Run it on a schedule too,** when sessions in the repository are rare. The prompt is printed only when something waits, so a quiet day starts no agent. `SYSTEMIZER_ALONE` says that no owner is there: the run can then neither quote a yes nor take a gate off.
+**It also runs on a schedule,** as the default system `streamlining`. While that is on, the hook leaves the hints to it. `SYSTEMIZER_ALONE`, which the timer sets, says that no owner is there: the run can then neither quote a yes nor take a gate off. A schedule of the owner's own sets it too:
 
 ```bash
 export SYSTEMIZER_ALONE=1
@@ -62,7 +89,7 @@ prompt="$(systemizer streamline)" && claude -p "$prompt"
 
 **Turn it off.** `systemizer install --no-hook` takes the hook out, and it stays out through updates until `systemizer install --hook`. `"streamline": "off"` in `systems.json` turns off the hints, the hook and their part of the check for everyone who uses the register. Approval gates still hold.
 
-Limits to tell the owner about: the hook works in Claude Code only, and only for the repository where `install` was run. An agent that is never used does nothing. The script misses overlap that shows in no goal, step or file. A gate is a rule agents follow and a pull request check, not a lock on the files.
+Limits to tell the owner about: the hook works in Claude Code only, and only for the repository where `install` was run. With `streamlining` switched off, an agent that is never used does nothing. The script misses overlap that shows in no goal, step or file. A gate is a rule agents follow and a pull request check, not a lock on the files.
 
 ## Keep some systems private
 
@@ -86,7 +113,18 @@ To let a private entry's `files` name private files, end the private folder in t
 
 1. Run `systemizer page <file>` on a computer that has the private folder, if there is one. Give each run a path of its own when several sessions publish, because `stamp` records what the file holds when it runs.
 2. Put that one file on any web host, or open it from disk. It holds every system the computer can see, the private ones too, so publish it only where the right people can read it. Its font and icons come from the web, and it works without them.
-3. Run `systemizer stamp <file>` with the file you published, so an edit made in the meantime still counts. From then on `check` counts `unpublished` when the page has changed since.
+3. For a Claude artifact, put its link in `systems.json` as `index` and commit it.
+4. Run `systemizer stamp <file>` with the file you published, on the computer that runs the [default systems](#default-systems).
+
+From then on `index-sync` publishes the page there whenever a change lands. For any other web host, skip the steps above and give the command that puts the file there. It then publishes the first page too:
+
+```bash
+systemizer install --publish 'scp {page} me@example.com:/var/www/systems/index.html'
+```
+
+Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. An artifact with a public link needs a person's yes for every change, so publish that one by hand.
+
+With `index-sync` off, publish and stamp by hand after each change. `stamp` then writes `published.txt`, and `check` counts `unpublished` when the page has changed since. Remove that file once `index-sync` is on, because other computers cannot see what it has published.
 
 To show the page with live alerts and approvals, choose where they are kept in [Connector.md](Connector.md) first.
 
@@ -99,4 +137,4 @@ systemizer build
 systemizer check
 ```
 
-Commit the charts with the update, because a new version may draw them differently. To hold a setup at one version, install its [release](https://github.com/bradley-t-t/systemizer/releases), `git+https://github.com/bradley-t-t/systemizer@v<version>`, and use the same one in the pull request workflow.
+`install` also adds any default system that is new. Commit the charts with the update, because a new version may draw them differently. To hold a setup at one version, install its [release](https://github.com/bradley-t-t/systemizer/releases), `git+https://github.com/bradley-t-t/systemizer@v<version>`, and use the same one in the pull request workflow.

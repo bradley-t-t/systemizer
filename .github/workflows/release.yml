@@ -50,6 +50,7 @@ jobs:
           cd "$RUNNER_TEMP"
           clean/bin/systemizer init
           clean/bin/systemizer build
+          clean/bin/systemizer install skills --without all
           clean/bin/systemizer connector check_systems
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
