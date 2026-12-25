@@ -17,6 +17,7 @@ Put files in `systems/page/`:
 | `Styles.css`, `Widths.css` | after the page's styles, and after its rules for narrow screens |
 | `Scripts.js` | after the page's scripts, inside the same block |
 
+- To give the page an icon of its own, add `icon.svg` or `icon.png`, square and up to 256 KB. It is the picture of the browser tab and of the [installed app](Start.md#install-the-page-as-an-app), used as drawn: neither rounds its corners. Without one it is the Systemizer logo.
 - To replace one of the engine's own parts, such as `PageTheme.css` for the colors and the font, give a file its name. The parts are in `systemizer/constants/pages/parts/`.
 - To split a large file, name the pieces in it, one to a line: `/*PART Clock.js*/`.
 - Name every file somewhere. One that nothing names stops the build, so none is left behind unused.

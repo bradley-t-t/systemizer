@@ -81,7 +81,7 @@ def facts(folder, target):
     if private and not (private / register.NAME).is_file():
         raise Failed("the private systems folder is not on this computer, so the page would lose those systems")
     files = [held / name for held in filter(None, (folder, private)) for name in (register.NAME, RECORD)] + sorted((folder / "page").glob("*"))
-    files += sorted(path for path in agents.PACKAGE.rglob("*") if path.suffix in (".py", ".js", ".css", ".html") and "__tests__" not in path.parts)
+    files += sorted(path for path in agents.PACKAGE.rglob("*") if path.suffix in (".py", ".js", ".css", ".html", ".svg") and "__tests__" not in path.parts)
     seen = hashlib.sha256(target.encode())
     for path in filter(pathlib.Path.is_file, files):
         seen.update(hashlib.sha256(path.read_bytes()).digest())
