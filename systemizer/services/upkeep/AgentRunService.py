@@ -24,6 +24,9 @@ PUBLISH_MODEL = "sonnet"
 PUBLISH_TOOLS = ("ToolSearch", "Artifact", "mcp__claude-artifacts")
 # A sign-in made for scripts has no artifact tools and hides the owner's own, which does.
 SCRIPT_SIGN_IN = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
+# A publish session keeps no conversation, so none is left in the owner's list of sessions. Claude Code reads this from its settings only.
+UNLISTED = json.dumps({"env": {"CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1"}})
+LOG_LENGTH = 20000
 COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -105,17 +108,33 @@ def to_artifact(prompt, folder, values):
         result = pathlib.Path(work).resolve() / "receipt.json"
         for name, value in {**values, "FOLDER": folder, "RESULT": result}.items():
             prompt = prompt.replace(f"{{{{{name}}}}}", str(value))
-        begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--permission-mode", "dontAsk", "--add-dir",
+        begun = claude("--bg", "--name", "systemizer-index-sync", "--model", PUBLISH_MODEL, "--settings", UNLISTED, "--permission-mode", "dontAsk", "--add-dir",
                        str(result.parent), str(folder), "--allowedTools", ",".join([*PUBLISH_TOOLS, f"Read(/{folder}/**)", f"Edit(/{result})"]), "--", prompt)
         started = re.search(r"backgrounded\W+([0-9a-f]{6,})", COLORS.sub("", begun.stdout))
         if begun.returncode or not started:
             raise Failed(f"Claude Code did not start: {last_words(begun)}")
+        said = None
         try:
-            return receipt(result)
+            said = receipt(result)
+            return said
         finally:
+            if not said or "version" not in said:
+                # Nothing is left of the session after this, so what it did is kept for whoever looks into the failure.
+                keep_log(started[1])
             for word in ("stop", "rm"):
                 with contextlib.suppress(Failed, subprocess.TimeoutExpired):
                     claude(word, started[1])
+
+
+def keep_log(session):
+    with contextlib.suppress(Failed, OSError, subprocess.TimeoutExpired):
+        words = COLORS.sub("", claude("logs", session).stdout)
+        log_file().write_text(words[-LOG_LENGTH:], encoding="utf-8")
+
+
+def log_file():
+    """What the last publish session that failed did."""
+    return state.folder() / f"{state.key()}-publish-failed.txt"
 
 
 def receipt(path):

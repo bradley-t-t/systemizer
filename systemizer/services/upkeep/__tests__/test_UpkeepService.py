@@ -243,6 +243,28 @@ class UpkeepTest(unittest.TestCase):
             self.assertEqual(0, self.upkeep())
             whole()
 
+    def test_a_publish_session_is_not_listed_and_a_failed_one_leaves_its_log(self):
+        self.install()
+        calls, says = [], {}
+
+        def claude(*words):
+            calls.append(words)
+            if words[0] == "--bg":
+                at = re.search(r"to (\S+receipt\.json)", words[-1])[1]
+                pathlib.Path(at).write_text(json.dumps(says), encoding="utf-8")
+            return subprocess.CompletedProcess(words, 0, "backgrounded · abc1234\n" if words[0] == "--bg" else "what it did", "")
+
+        with mock.patch.object(agents, "claude", side_effect=claude), mock.patch.object(agents, "LOOK_SECONDS", 0):
+            for held, log in (({"version": "2"}, False), ({"error": "refused"}, True)):
+                calls.clear()
+                says.clear()
+                says.update(held)
+                self.assertEqual(held, agents.to_artifact("Write to {{RESULT}}: it.", self.top, {}))
+                begun = next(words for words in calls if words[0] == "--bg")
+                self.assertIn("SKIP_PROMPT_HISTORY", begun[begun.index("--settings") + 1])
+                self.assertEqual([("stop", "abc1234"), ("rm", "abc1234")], calls[-2:])
+                self.assertEqual(log, agents.log_file().is_file())
+
     def test_the_pieces_hold_the_whole_page(self):
         page = page_html()
         files = pieces(page)
@@ -310,6 +332,11 @@ class UpkeepTest(unittest.TestCase):
             use.record_use({"system": "nightly-backup", "finding": "bypassed", "change": "never-begun", **look})
 
     def test_the_defaults_open_no_hint_of_their_own(self):
+        def grow(data):
+            data["systems"][0]["now"]["nodes"] += [[f"more-{n}", f"More {n}\nA box.", 5, n] for n in range(17 - len(data["systems"][0]["now"]["nodes"]))]
+            for system in data["systems"][1:]:
+                system["now"]["nodes"] += [[f"more-{n}", f"More {n}\nA box.", 5, n] for n in range(10 - len(system["now"]["nodes"]))]
+        self.edit(grow)
         before = {hint["id"]: hint["seen"] for hint in answers.found()}
         self.install()
         self.assertEqual(before, {hint["id"]: hint["seen"] for hint in answers.found()})

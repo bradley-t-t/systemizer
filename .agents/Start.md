@@ -62,7 +62,7 @@ systemizer install --with chart-review
 
 **When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
 
-**A pinned setup** that starts Systemizer another way says how: `systemizer install --command 'uvx --from git+https://github.com/bradley-t-t/systemizer@v0.8.1 systemizer'`.
+**A pinned setup** that starts Systemizer another way says how: `systemizer install --command 'uvx --from git+https://github.com/bradley-t-t/systemizer@v0.8.2 systemizer'`.
 
 ## Keep systems simple on their own
 
@@ -123,7 +123,7 @@ From then on `index-sync` publishes the page there whenever a change lands. For 
 systemizer install --publish 'scp {page} me@example.com:/var/www/systems/index.html'
 ```
 
-Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. To a Claude artifact it publishes the page in pieces: a small `index.html`, and a file for each system, the lists, the styles and the script. A change then sends only the pieces it touched, which matters because Claude reads every file it publishes. The first time, and after an update that changes how charts are drawn, it sends all of them, a few at a time, and the page switches over with the last. With about 60 systems that is some 4 MB in under 20 short sessions; a change to one system is about 200 KB in one. Sonnet does this work.
+Index sync publishes only where the owner chose on that computer. When somebody changes `index` in the repository, it stops and says so. It also stops when the private folder is missing, because the page would lose those systems. To a Claude artifact it publishes the page in pieces: a small `index.html`, and a file for each system, the lists, the styles and the script. A change then sends only the pieces it touched, which matters because Claude reads every file it publishes. The first time, and after an update that changes how charts are drawn, it sends all of them, a few at a time, and the page switches over with the last. With about 60 systems that is some 4 MB in under 20 short sessions; a change to one system is about 200 KB in one. Sonnet does this work. Each session is removed when it is done and leaves nothing in your list of sessions; what a failed one did is kept as `<id>-publish-failed.txt` in `~/.local/share/systemizer`.
 
 An artifact with a public link needs a person's yes for every change, so publish that one by hand.
 
