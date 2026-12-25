@@ -18,6 +18,10 @@ PACKAGE = pathlib.Path(__file__).resolve().parents[2]
 CLAUDE = "claude"
 AGENT_SECONDS, PUBLISH_SECONDS, COMMAND_SECONDS = 2 * 3600, 900, 600
 LOOK_SECONDS = 3
+# How often the caller has a turn while an agent works.
+TURN_SECONDS = 600
+# Claude Code stops helpers ten minutes after a printed run's last message, which cuts long work off half done. 0 leaves AGENT_SECONDS as the only limit.
+HELPERS_FINISH = {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"}
 # Publishing is a few fixed steps, which a smaller model does as well for less.
 PUBLISH_MODEL = "sonnet"
 # What publishing needs and nothing more, with the files to read and the receipt to write: an Edit rule covers a new file too. Anything else the session tries is refused, because nobody is there to ask.
@@ -65,16 +69,28 @@ def agent():
     return f"{shlex.quote(claude) if os.name != 'nt' else subprocess.list2cmdline([claude])} -p --permission-mode auto" if claude else None
 
 
-def run(prompt):
-    """One run of the owner's agent. Returns its report."""
+def run(prompt, meanwhile=lambda: None):
+    """One run of the owner's agent. `meanwhile` is called every few minutes until it ends. Returns its report."""
     command = agent()
     if not command:
         raise Failed("no agent was found; name yours with `systemizer install --agent '<command that reads a prompt on standard input>'`")
-    try:
-        done = subprocess.run(command, shell=True, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=register.repo(),
-                              env=environment(), timeout=AGENT_SECONDS)
-    except subprocess.TimeoutExpired:
-        raise Failed(f"the agent was still working after {AGENT_SECONDS // 3600} hours and was stopped") from None
+    ends = time.monotonic() + AGENT_SECONDS
+    with subprocess.Popen(command, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                          cwd=register.repo(), env=environment(**HELPERS_FINISH)) as agents_own:
+        said, words = None, prompt
+        while said is None:
+            try:
+                said = agents_own.communicate(words, timeout=max(1, min(TURN_SECONDS, ends - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                if time.monotonic() >= ends:
+                    agents_own.kill()
+                    raise Failed(f"the agent was still working after {AGENT_SECONDS // 3600} hours and was stopped") from None
+                words = None
+                meanwhile()
+            except BaseException:
+                agents_own.kill()
+                raise
+        done = subprocess.CompletedProcess(command, agents_own.returncode, *said)
     if done.returncode:
         raise Failed(f"the agent stopped: {last_words(done)}")
     return done.stdout.strip()

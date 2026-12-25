@@ -1,5 +1,6 @@
 """Runs the systems Systemizer comes with, each when it has something to do. A timer starts this every few minutes, so it ends at once
 when nothing is due, and no agent starts for nothing."""
+import contextlib
 import datetime
 import sys
 import time
@@ -11,9 +12,10 @@ from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import IndexSyncService as index
 from systemizer.services.upkeep import UpkeepStateService as state
 from systemizer.services.upkeep.AgentRunService import Failed
-from systemizer.services.upkeep.DefaultSystemService import running
+from systemizer.services.upkeep.DefaultSystemService import hours, running
 
-DAY = 24 * 3600
+HOUR = 3600
+DAY = 24 * HOUR
 # A chart this many days past its last reading is read again, well before `check` counts it as unchecked.
 READ_DAYS = 7
 # After this many failures in a row a job is tried once a day, and `check` says so.
@@ -50,18 +52,34 @@ def report(slug, words):
     return file
 
 
+def meanwhile():
+    """Keeps the published index in step while an agent works, which can take hours and holds up the timer's next start."""
+    # Whatever goes wrong here, the agent's work goes on and the timer's next start tries again.
+    with contextlib.suppress(Exception, SystemExit):
+        state.change(tick=time.time())
+        register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
+        if index.SLUG in running():
+            carry_out(index.SLUG, False)
+
+
+def due(slug, usual):
+    """Whether it is time to run a default again: at the owner's own pace when they set one."""
+    own = hours(slug)
+    return time.time() - state.job(slug).get("ran", 0) >= (own * HOUR if own else usual)
+
+
 def with_agent(slug, prompt):
     ready()
     own = (state.here() or {}).get("command")
     spelled = f" Where these words say `systemizer`, run `{own}` instead." if own else ""
-    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled))}"
+    return f"done; its report is in {report(slug, agents.run(prompt + ALONE + spelled, meanwhile))}"
 
 
 def review(again):
-    """Has every chart compared with its files, once a week at most and only when one is due."""
+    """Has every chart compared with its files: at the owner's own pace, or once a week at most and only when one is due."""
     oldest = min((system.get("checked") or "" for system in load()), default="9999")
-    due = (datetime.date.today() - datetime.timedelta(days=READ_DAYS)).isoformat()
-    if not again and (oldest > due or time.time() - state.job("chart-review").get("ran", 0) < READ_DAYS * DAY):
+    late = (datetime.date.today() - datetime.timedelta(days=READ_DAYS)).isoformat()
+    if not again and (oldest > late and not hours("chart-review") or not due("chart-review", READ_DAYS * DAY)):
         return None
     done = agents.itself("judge")
     if done.returncode:
@@ -70,8 +88,8 @@ def review(again):
 
 
 def daily(slug, command, again):
-    """Hands an agent the prompt a command prints, once a day at most and only when something waits."""
-    if not again and time.time() - state.job(slug).get("ran", 0) < DAY:
+    """Hands an agent the prompt a command prints, once a day at most, or at the owner's own pace, and only when something waits."""
+    if not again and not due(slug, DAY):
         return None
     done = agents.itself(command)
     if done.returncode:

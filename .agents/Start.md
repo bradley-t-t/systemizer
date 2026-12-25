@@ -53,7 +53,10 @@ One timer on the computer starts them all: `systemizer upkeep`, through launchd 
 ```bash
 systemizer install --without chart-review,streamlining,use-check
 systemizer install --with chart-review
+systemizer install --hours chart-review=12
 ```
+
+`--hours` sets the pace of one that uses an agent, in hours between two runs, and `chart-review=usual` goes back to the table. At a pace of its own `chart-review` runs whatever the dates on the charts say. While an agent works, `index-sync` still looks every 10 minutes.
 
 **One computer runs them.** The first one to install does, and `defaults` in `systems.json` records it by a made-up id. `systemizer install --here` moves them to the computer it is run on, once that change has landed. In a git worktree `install` adds the entries and sets no timer, so run it again in the repository's own folder after the change has landed.
 

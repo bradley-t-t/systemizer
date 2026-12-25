@@ -1,7 +1,7 @@
 """Puts the systems Systemizer comes with in the owner's register, each once, and says which of them run and on which computer.
 
-`defaults` in the register is {"computer": the id of the one that runs them, <slug>: "on" or "off"}. A default it does not name is
-new to this register. One it names is never added again, so an entry the owner edited or removed stays as they left it."""
+`defaults` in the register is {"computer": the id of the one that runs them, <slug>: "on" or "off"}, with
+"hours": {<slug>: a number} for one the owner runs at a pace of their own. A default it does not name is new to this register. One it names is never added again, so an entry the owner edited or removed stays as they left it."""
 import datetime
 import functools
 import json
@@ -16,7 +16,8 @@ from systemizer.services.registers.SystemPlaceService import TRUNKS
 from systemizer.services.registers.SystemShapeService import malformed
 from systemizer.services.upkeep import UpkeepStateService as state
 
-FIELD, COMPUTER = "defaults", "computer"
+FIELD, COMPUTER, HOURS = "defaults", "computer", "hours"
+USUAL = "usual"
 SPACE = re.compile(r"[\s,:]*")
 
 
@@ -70,7 +71,23 @@ def chosen(words, flag):
     return names
 
 
-def settled(data, turn_on, turn_off, here):
+def paces(words):
+    """{slug: hours between two runs, or None for the usual pace} from words such as `chart-review=12`."""
+    asked = dict(pair.partition("=")[::2] for pair in (words or "").split(",") if pair)
+    chosen(",".join(asked), "--hours")
+    # The index is looked at each time the timer runs, and publishes only what changed.
+    wrong = [f"{slug}={hours}" for slug, hours in asked.items() if slug == "index-sync" or hours != USUAL and not re.fullmatch(r"[1-9]\d{0,3}", hours)]
+    if wrong:
+        sys.exit(f"--hours cannot take {', '.join(wrong)}. Give whole hours between two runs, such as chart-review=12, or chart-review={USUAL}.")
+    return {slug: None if hours == USUAL else int(hours) for slug, hours in asked.items()}
+
+
+def hours(slug):
+    """The owner's own pace for one default, in hours, or None for the usual one."""
+    return register.registry().get(FIELD, {}).get(HOURS, {}).get(slug)
+
+
+def settled(data, turn_on, turn_off, here, pace):
     """(`defaults` as it should be, the slugs whose entry is missing and should be added, lines for the owner)."""
     was, have = data.get(FIELD, {}), {system["slug"] for system in data["systems"]}
     now, add, lines = dict(was), [], []
@@ -88,16 +105,20 @@ def settled(data, turn_on, turn_off, here):
                 lines.append(f"{slug}: left off, because you have a system of that name. `systemizer install --with {slug}` runs Systemizer's too")
     if here or COMPUTER not in was:
         now[COMPUTER] = state.computer()
+    if pace:
+        kept = {slug: own for slug, own in {**was.get(HOURS, {}), **pace}.items() if own}
+        now.pop(HOURS, None)
+        now.update({HOURS: kept} if kept else {})
     return now, add, lines
 
 
-def put(turn_on=(), turn_off=(), here=False):
+def put(turn_on=(), turn_off=(), here=False, pace=None):
     """Brings the register's `defaults` in line and adds the entries that are missing. Returns (the slugs added, lines to print)."""
     path = register.home() / register.NAME
     with store.locked(path):
         text = path.read_text(encoding="utf-8")
         data = json.loads(text)
-        now, add, lines = settled(data, turn_on, turn_off, here)
+        now, add, lines = settled(data, turn_on, turn_off, here, pace)
         if now == data.get(FIELD) and not add:
             return [], lines
         entries, category = shipped()
