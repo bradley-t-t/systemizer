@@ -40,8 +40,17 @@ def install(given, here=False):
         draw_new(added)
         print(f"default systems: added {', '.join(added)} to {register.home() / register.NAME}. Commit it with the drawings")
     print(*lines, sep="\n", end="\n" * bool(lines))
+    if worktree():
+        print("timer: not set, because this is a worktree for one change. Once it has landed, run this again in the repository's own folder")
+        return
     keep(given)
     run_them()
+
+
+def worktree():
+    """Whether the systems folder is in a linked worktree, which is gone after its change and would leave its timer behind."""
+    own, shared = (register.git_out("rev-parse", "--path-format=absolute", which, at=register.repo()) for which in ("--git-dir", "--git-common-dir"))
+    return own != shared
 
 
 def keep(given):

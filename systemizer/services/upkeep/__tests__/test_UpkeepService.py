@@ -143,6 +143,14 @@ class UpkeepTest(unittest.TestCase):
         self.install(here=True)
         self.assertEqual(state.computer(), self.data()["defaults"]["computer"])
 
+    def test_a_worktree_gets_the_entries_and_no_timer(self):
+        self.git("worktree", "add", "-q", "-b", "a-change", str(self.top / "tree"))
+        register.use(self.top / "tree" / "systems")
+        self.install()
+        self.assertIn("index-sync", self.held())
+        self.assertIsNone(state.here())
+        self.timer.assert_not_called()
+
     def test_nothing_is_published_until_the_owner_chose_where(self):
         self.install(without="chart-review,streamlining,use-check")
         self.commit()
