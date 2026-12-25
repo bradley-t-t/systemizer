@@ -15,7 +15,7 @@
 .railed > .view { width: 100%; }
 .railed > .rail { position: sticky; top: var(--bar); display: flex; flex-direction: column; align-self: start; height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); margin: -32px 0 -72px; border-right: 1px solid var(--line); background: var(--ground); }
 .rail-h { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 12px var(--gap); border-bottom: 1px solid var(--line); }
-.rail-h .ftext { flex: none; width: 100%; margin: 0; }
+.rail-h .ftext { flex: none; width: 100%; max-width: none; margin: 0; }
 .rail-t { display: flex; gap: 8px; }
 .rail-t .fpill { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
 .rail-s { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
