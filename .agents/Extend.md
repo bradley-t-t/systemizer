@@ -53,7 +53,7 @@ A `files` line such as `website:jobs/report.py` is then looked for on that repos
 Give a box that means the same thing on every chart its labels in `systems.json`:
 
 ```json
-"labels": {"Failed Jobs": ["Fails", "Repairs"]}
+"labels": {"Lessons": ["Leaves lessons", "Is read first"]}
 ```
 
-Every arrow into a box with that heading must then say "Fails", and the arrow back says "Repairs".
+Every arrow into a box with that heading must then say "Leaves lessons", and the arrow back says "Is read first".

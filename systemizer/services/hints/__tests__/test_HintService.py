@@ -21,10 +21,10 @@ from systemizer.services.hints.HintToolService import TOOLS
 from systemizer.services.notices import NoticeService as notices
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.DefaultListService import SOURCE
 from systemizer.services.registers.SystemChangeService import base_register
 from systemizer.services.registers.SystemShapeService import malformed
 from systemizer.services.setups import HookSetupService as hook
-from systemizer.services.setups.SkillSetupService import EXAMPLES
 
 SCRIPT = "\n".join(f"step_{n} = work(number={n})" for n in range(20)) + "\n"
 
@@ -35,13 +35,14 @@ class Case(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.top, ignore_errors=True)
         self.repo = self.top / "repo"
         self.path = self.repo / "systems" / register.NAME
-        shutil.copytree(EXAMPLES, self.repo / "systems")
+        shutil.copytree(SOURCE.parent, self.repo / "systems")
         for name in ("jobs/copy.py", "jobs/repair.py"):
             (self.repo / name).parent.mkdir(exist_ok=True)
             (self.repo / name).write_text(f"# {name}\n{name.count('r')}\n", encoding="utf-8")
         self.edit(lambda data: data.update(kept=str(self.top / "kept")))
-        self.edit(lambda data: self.system(data, "nightly-backup").update(files=["jobs/copy.py"]))
-        self.edit(lambda data: self.system(data, "failed-jobs").update(files=["jobs/repair.py"]))
+        # Under a name of its own a default system counts as the owner's, which hints read and Systemizer's own they pass over.
+        self.edit(lambda data: self.system(data, "index-sync").update(slug="page-copy", files=["jobs/copy.py"]))
+        self.edit(lambda data: self.system(data, "chart-review").update(files=["jobs/repair.py"]))
         self.git("init", "-q", "-b", "main")
         self.commit()
         for name, value in (("SYSTEMIZER_BASE", self.git("rev-parse", "HEAD").strip()), ("SYSTEMIZER_ALONE", ""), ("CLAUDE_CODE_ENTRYPOINT", "cli")):
@@ -78,30 +79,30 @@ class Case(unittest.TestCase):
         return [hint["id"] for hint in answers.waiting()]
 
     def start(self, **values):
-        return self.call("start_change", **{"id": "one-copy", "systems": ["nightly-backup"], "does": "Copies once.", "results": ["A copy that opens"],
+        return self.call("start_change", **{"id": "one-copy", "systems": ["page-copy"], "does": "Copies once.", "results": ["A copy that opens"],
                                             "files": ["jobs/copy.py", "jobs/new.py"], "undo": "Files only", **values})
 
-    def twin(self, slug="second-backup"):
+    def twin(self, slug="second-copy"):
         def change(data):
-            new = copy.deepcopy(self.system(data, "nightly-backup"))
-            new.update(slug=slug, name="Second Backup", prior=[], files=["jobs/copy.py"])
+            new = copy.deepcopy(self.system(data, "page-copy"))
+            new.update(slug=slug, name="Second Copy", prior=[], files=["jobs/copy.py"])
             data["systems"].append(new)
         self.edit(change)
 
 
 class Hints(Case):
-    def test_the_examples_wait_for_nothing(self):
+    def test_a_new_setup_waits_for_nothing(self):
         self.assertEqual(self.ids(), [])
 
     def test_two_systems_alike_are_found_in_every_way(self):
         self.twin()
-        pair = "nightly-backup+second-backup"
+        pair = "page-copy+second-copy"
         self.assertEqual(self.ids(), [f"goal:{pair}", "goals", f"step:{pair}"])
 
     def test_lines_copied_between_two_systems_are_found(self):
         for name in ("jobs/copy.py", "jobs/repair.py"):
             (self.repo / name).write_text(f"# {name}\n{SCRIPT}", encoding="utf-8")
-        self.assertEqual(self.ids(), ["copy:failed-jobs+nightly-backup"])
+        self.assertEqual(self.ids(), ["copy:chart-review+page-copy"])
 
     def test_lessons_that_repeat_each_other_are_found_however_many_there_are(self):
         path = self.repo / "skills" / "lessons.txt"
@@ -117,14 +118,14 @@ class Hints(Case):
         self.assertEqual(self.ids(), [])
 
     def test_a_loop_that_corrects_nothing_is_found(self):
-        self.edit(lambda data: self.system(data, "nightly-backup")["now"]["edges"].remove(["restore", "copy", "Reruns", "info"]))
-        self.assertEqual(self.ids(), ["idle:nightly-backup:restore"])
+        self.edit(lambda data: self.system(data, "page-copy")["now"]["edges"].remove(["receipt", "publish", "Repeats", "info"]))
+        self.assertEqual(self.ids(), ["idle:page-copy:receipt"])
 
     def test_an_answer_holds_until_the_facts_change(self):
         self.twin()
         self.call("answer_hint", id="goals", answer="keep", why="They copy to two disks.", read=["systems.json"])
         self.assertNotIn("goals", self.ids())
-        self.twin("third-backup")
+        self.twin("third-copy")
         self.assertIn("goals", self.ids())
 
     def test_an_answer_names_real_files(self):
@@ -144,17 +145,17 @@ class Hints(Case):
     def test_what_names_a_private_system_stays_private(self):
         private = self.top / "private"
         private.mkdir()
-        secret = copy.deepcopy(self.system(json.loads(self.path.read_text(encoding="utf-8")), "nightly-backup"))
-        secret.update(slug="secret-backup", name="Secret Backup", prior=[])
+        secret = copy.deepcopy(self.system(json.loads(self.path.read_text(encoding="utf-8")), "page-copy"))
+        secret.update(slug="secret-copy", name="Secret Copy", prior=[])
         (private / register.NAME).write_text(json.dumps({"systems": [secret]}), encoding="utf-8")
         self.edit(lambda data: data.update(private=str(private)))
         self.assertTrue(self.ids() and all(name.startswith("private:") for name in self.ids()))
         for name in self.ids():
             self.call("answer_hint", id=name, answer="keep", why="The secret one goes elsewhere.", read=["systems.json"])
-        self.start(systems=["secret-backup"])
+        self.start(systems=["secret-copy"])
         self.assertEqual(self.ids(), [])
-        self.assertNotIn("secret", (self.repo / "systems" / log.NAME).read_text(encoding="utf-8"))
-        self.assertIn("secret-backup", (private / log.NAME).read_text(encoding="utf-8"))
+        self.assertFalse((self.repo / "systems" / log.NAME).exists())
+        self.assertIn("secret-copy", (private / log.NAME).read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--short").split(), ["M", "systems/systems.json"])
         # One reading of every goal, private ones too, answers for the public ones, and leaves its words behind.
         self.twin()
@@ -169,7 +170,7 @@ class Changes(Case):
     def test_an_undo_puts_everything_back(self):
         self.twin()
         before = (self.repo / "jobs/copy.py").read_text(encoding="utf-8")
-        self.start(systems=["nightly-backup", "second-backup"])
+        self.start(systems=["page-copy", "second-copy"])
         (self.repo / "jobs/copy.py").unlink()
         (self.repo / "jobs/new.py").write_text("new", encoding="utf-8")
         self.call("seal_change", id="one-copy")
@@ -178,7 +179,7 @@ class Changes(Case):
         done = self.call("undo_change", id="one-copy", why="The copy did not open.")
         self.assertEqual((self.repo / "jobs/copy.py").read_text(encoding="utf-8"), before)
         self.assertFalse((self.repo / "jobs/new.py").exists())
-        self.assertIn("second-backup", json.loads(pathlib.Path(done["entries"]).read_text(encoding="utf-8")))
+        self.assertIn("second-copy", json.loads(pathlib.Path(done["entries"]).read_text(encoding="utf-8")))
         self.assertIn("put back", log.whole()["answers"]["goals"]["why"])
         self.assertNotIn("goals", self.ids())
 
@@ -194,7 +195,7 @@ class Changes(Case):
         self.start()
         with self.assertRaisesRegex(Refused, "still proving"):
             self.start(id="two")
-        self.start(id="three", systems=["failed-jobs"], files=["jobs/repair.py"])
+        self.start(id="three", systems=["chart-review"], files=["jobs/repair.py"])
         self.assertFalse((self.top / "kept" / "two").exists())
 
     def test_a_change_holds_only_when_its_days_are_over_and_every_result_was_seen(self):
@@ -217,10 +218,10 @@ class Changes(Case):
 
 
 class Gates(Case):
-    WORDS = "Ask me before you change my backup."
+    WORDS = "Ask me before you change my page."
 
     def gate(self, **values):
-        self.call("add_gate", system="nightly-backup", words=self.WORDS, **values)
+        self.call("add_gate", system="page-copy", words=self.WORDS, **values)
 
     def judged(self):
         register.use(self.repo / "systems", private=False)
@@ -233,22 +234,22 @@ class Gates(Case):
         os.environ["SYSTEMIZER_BASE"] = self.git("rev-parse", "HEAD").strip()
 
     def test_a_gate_goes_on_and_off_and_changes_nothing_else(self):
-        for text in (self.path.read_text(encoding="utf-8"), (EXAMPLES / register.NAME).read_text(encoding="utf-8")):
+        for text in (self.path.read_text(encoding="utf-8"), SOURCE.read_text(encoding="utf-8").replace('"slug": "index-sync"', '"slug": "page-copy"')):
             self.path.write_text(text, encoding="utf-8")
             register.use(self.repo / "systems")
             self.gate()
-            self.gate(box="copy")
-            self.assertEqual([row[0] for row in self.system(register.registry(), "nightly-backup")["ask_first"]], ["system", "copy"])
-            self.call("remove_gate", system="nightly-backup", box="copy", words="Not that one.")
-            self.call("remove_gate", system="nightly-backup", words="Go ahead from now on.")
+            self.gate(box="publish")
+            self.assertEqual([row[0] for row in self.system(register.registry(), "page-copy")["ask_first"]], ["system", "publish"])
+            self.call("remove_gate", system="page-copy", box="publish", words="Not that one.")
+            self.call("remove_gate", system="page-copy", words="Go ahead from now on.")
             self.assertEqual(self.path.read_text(encoding="utf-8"), text)
-        self.refused("no box", "add_gate", system="nightly-backup", box="nothing", words="x")
+        self.refused("no box", "add_gate", system="page-copy", box="nothing", words="x")
 
     def test_nothing_starts_behind_a_gate_without_a_yes(self):
         self.gate()
         with self.assertRaisesRegex(Refused, "approval gate"):
             self.start()
-        asked = notices.call("ask_approval", {"system": "nightly-backup", "id": "one-copy", "title": "Copy once", "does": "One copy.", "why": "Two do one job."})["asked"]
+        asked = notices.call("ask_approval", {"system": "page-copy", "id": "one-copy", "title": "Copy once", "does": "One copy.", "why": "Two do one job."})["asked"]
         with self.assertRaisesRegex(Refused, "has not approved"):
             self.start(approval="one-copy")
         notices.answer({"page": "approvals", "id": "one-copy", "asked": asked, "answer": "approved"})
@@ -257,7 +258,7 @@ class Gates(Case):
     def test_a_run_alone_can_neither_quote_the_owner_nor_take_a_gate_off(self):
         self.gate()
         with mock.patch.dict(os.environ, {"SYSTEMIZER_ALONE": "1"}):
-            self.refused("Only the owner", "remove_gate", system="nightly-backup", words="Yes")
+            self.refused("Only the owner", "remove_gate", system="page-copy", words="Yes")
             with self.assertRaisesRegex(Refused, "approval gate"):
                 self.start(words="Yes, do it.")
         self.start(words="Yes, do it.")
@@ -272,21 +273,21 @@ class Gates(Case):
         self.assertEqual(self.judged()[1], [])
 
     def test_a_gate_on_one_box_guards_that_box(self):
-        self.gate(box="copy")
+        self.gate(box="publish")
         self.rebase()
-        self.edit(lambda data: self.system(data, "nightly-backup")["now"]["edges"].remove(["count", "unsaved", "Counts", "info"]))
+        self.edit(lambda data: self.system(data, "page-copy")["now"]["edges"].remove(["compare", "behind", "Counts", "info"]))
         self.assertEqual(self.judged()[1], [])
-        self.edit(lambda data: self.system(data, "nightly-backup")["now"]["edges"].remove(["unsaved", "copy", "Is copied"]))
+        self.edit(lambda data: self.system(data, "page-copy")["now"]["edges"].remove(["behind", "publish", "Goes out"]))
         self.assertEqual(len(self.judged()[1]), 1)
 
     def test_a_gate_cannot_go_quietly_or_with_a_change(self):
         self.gate()
         self.rebase()
-        self.edit(lambda data: self.system(data, "nightly-backup").pop("ask_first"))
+        self.edit(lambda data: self.system(data, "page-copy").pop("ask_first"))
         self.assertIn("no word from the owner", self.judged()[1][0])
         self.git("checkout", "-q", ".")
         register.use(self.repo / "systems")
-        self.call("remove_gate", system="nightly-backup", words="Go ahead from now on.")
+        self.call("remove_gate", system="page-copy", words="Go ahead from now on.")
         self.assertEqual(self.judged()[1], [])
         (self.repo / "jobs/copy.py").write_text("changed", encoding="utf-8")
         self.assertIn("pull request of its own", self.judged()[1][0])
@@ -294,7 +295,7 @@ class Gates(Case):
     def test_removing_a_gated_system_needs_a_yes(self):
         self.gate()
         self.rebase()
-        self.edit(lambda data: data["systems"].remove(self.system(data, "nightly-backup")))
+        self.edit(lambda data: data["systems"].remove(self.system(data, "page-copy")))
         self.assertEqual(len(self.judged()[1]), 1)
 
     def test_the_door_asks_only_about_what_a_change_brings_in(self):
@@ -302,9 +303,9 @@ class Gates(Case):
         self.assertEqual(len(self.judged()[0]), 3)
         self.rebase()
         self.assertEqual(self.judged()[0], [])
-        self.edit(lambda data: self.system(data, "second-backup").update(checked="2026-12-24"))
+        self.edit(lambda data: self.system(data, "second-copy").update(checked="2026-12-24"))
         self.assertEqual(self.judged()[0], [])
-        self.edit(lambda data: self.system(data, "second-backup").update(keep="moving"))
+        self.edit(lambda data: self.system(data, "second-copy").update(keep="moving"))
         self.assertEqual(len(self.judged()[0]), 2)
 
 

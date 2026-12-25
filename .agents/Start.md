@@ -11,15 +11,14 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
    ```
 
    Without `uv`, give `pipx install` the same address.
-2. Run `systemizer init` from the top of the repository that holds the setup. It writes `systems/` with three worked examples.
-3. Give the agent the method. For Claude Code, run `systemizer install` in the same place. It writes the `/systems` skill and its short name `/system` into `~/.claude/skills/`, adds one hook to `~/.claude/settings.json` ([Keep systems simple](#keep-systems-simple-on-their-own)) and sets up the [default systems](#default-systems). Tell the owner about the hook and the timer. What only this owner needs goes in a `SETUP.md` beside `systems/SKILL.md`, which the skill reads first and no install touches. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
-4. Look at an example before drawing anything: `systemizer build`, then `systemizer png nightly-backup`. The picture needs Chrome, Chromium or Edge; the `.svg` files in `systems/drawings/` do not.
+2. Run `systemizer init` from the top of the repository that holds the setup. It writes `systems/` with the [default systems](#default-systems), which are also the examples to learn from.
+3. Give the agent the method. For Claude Code, run `systemizer install` in the same place. It writes the `/systems` skill and its short name `/system` into `~/.claude/skills/`, adds one hook to `~/.claude/settings.json` ([Keep systems simple](#keep-systems-simple-on-their-own)) and starts the default systems. Tell the owner about the hook and the timer. What only this owner needs goes in a `SETUP.md` beside `systems/SKILL.md`, which the skill reads first and no install touches. For an agent that reads skills from another folder, name it: `systemizer install <folder>`. For an agent with no skills, add a line to its instruction file: "Before building or changing anything that runs more than once, run `systemizer method` and follow it."
+4. Look at a default system before drawing anything: `systemizer build`, then `systemizer png index-sync`. The picture needs Chrome, Chromium or Edge; the `.svg` files in `systems/drawings/` do not.
 5. Run `systemizer method` and read all of it.
-6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the examples have. Name its `project` in `categories`.
-7. Delete the three examples. In `overview`, keep only links to systems the register still holds, or leave `overview` out.
-8. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
-9. Commit, then run `systemizer install` again if step 3 ran before the systems folder held a register. It adds the systems Systemizer comes with and starts them ([Default systems](#default-systems)). Tell the owner what they do, that three of them use their AI plan, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
-10. Run the door on every pull request, with the full history checked out so it can see what changed:
+6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the default systems have. Name its `project` in `categories`, and leave the default systems in place. When the owner wants one gone, take its link out of `overview` too.
+7. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
+8. Commit, then tell the owner what the [default systems](#default-systems) do, that three of them use their AI plan, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
+9. Run the door on every pull request, with the full history checked out so it can see what changed:
 
     ```yaml
     - uses: actions/checkout@v4
@@ -32,13 +31,13 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
     - run: systemizer door
     ```
 
-11. Offer to connect the agent to the owner's Alerts and Approvals pages, as [Connector.md](Connector.md) says.
+10. Offer to connect the agent to the owner's Alerts and Approvals pages, as [Connector.md](Connector.md) says.
 
 Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for another one. Run `systemizer` alone to list them all.
 
 ## Default systems
 
-`systemizer install` adds these to `systems.json`, each with its chart, under the project Upkeep. They are entries like any other, so the owner can read, edit or remove them. A second install or an update adds only a default that is new, and never changes an entry or brings back one that was removed.
+`systemizer init` starts a new `systems.json` with these, each with its chart, under the project Upkeep. `systemizer install` starts them, and adds them to a register that does not have them. They are entries like any other, so the owner can read, edit or remove them. A second install or an update adds only a default that is new, and never changes an entry or brings back one that was removed.
 
 | System | What it does | When | Costs AI usage |
 | --- | --- | --- | --- |

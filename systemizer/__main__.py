@@ -14,7 +14,7 @@
   systemizer streamline         print the prompt for an agent that settles them, with what waits; exit 1 when nothing does
   systemizer use                print the prompt for an agent that finds systems the work goes around, and ones nothing needs; exit 1
                                 when none is due for a look
-  systemizer init               start a systems folder with three worked examples
+  systemizer init               start a systems folder with the systems Systemizer comes with
   systemizer list               every system and its goal
   systemizer build              draw every chart in systems.json to drawings/
   systemizer check              count what is out of date or against the rules; exit 1 above 0

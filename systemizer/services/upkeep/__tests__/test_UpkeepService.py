@@ -81,6 +81,19 @@ class UpkeepTest(unittest.TestCase):
         self.path().write_text(json.dumps(data, indent=2), encoding="utf-8")
         register.held.cache_clear()
 
+    def with_systems_of_their_own(self):
+        """A register that was there before Systemizer's own systems were: three of the owner's, and nothing about the defaults."""
+        def own(thing, does):
+            return {"slug": thing, "name": thing.title(), "project": "House", "goal": f"Make sure {does}.", "stock": f"The {thing} still waiting.",
+                    "keep": "low", "files": [f"other: the {thing} list"], "checked": "2026-12-25",
+                    "now": {"nodes": [["in", f"New {thing.title()}\nThey arrive.", 0, 0], ["held", f"Waiting {thing.title()}\nNobody took them yet.", 1, 0, "stock"],
+                                      ["out", f"Finished {thing.title()}\nThey leave.", 2, 0], ["count", f"Tally of {thing.title()}\nA number is read.", 0, 1, "check"]],
+                            "edges": [["in", "held", "Comes in"], ["held", "out", "Goes out"], ["count", "held", "Counts", "info"]]}}
+        data = {"categories": [["Home", ["House"]]],
+                "systems": [own("dishes", "supper starts with clean plates"), own("letters", "post gets a reply"), own("plants", "no leaf dries out")]}
+        self.path().write_text(json.dumps(data, indent=2), encoding="utf-8")
+        register.held.cache_clear()
+
     def held(self):
         return [system["slug"] for system in self.data()["systems"]]
 
@@ -88,7 +101,14 @@ class UpkeepTest(unittest.TestCase):
         self.install(publish=f"cp {{page}} '{self.out}'", without="chart-review,streamlining,use-check")
         self.commit()
 
+    def test_install_starts_every_default_a_new_setup_holds(self):
+        self.install()
+        self.assertEqual(list(slugs()), self.held())
+        self.assertEqual(list(slugs()), upkeep.running())
+        self.assertEqual({}, {name: lines for name, lines in counts().items() if lines and name != "untested"})
+
     def test_install_adds_every_default_once_and_leaves_a_clean_check(self):
+        self.with_systems_of_their_own()
         before = self.path().read_text(encoding="utf-8")
         self.install()
         self.assertEqual(list(slugs()), self.held()[3:])
@@ -97,8 +117,9 @@ class UpkeepTest(unittest.TestCase):
         self.assertLess(len(set(before.splitlines()) - lines), 4)
         for slug in slugs():
             self.assertTrue((register.home() / "drawings" / f"{slug}.svg").is_file())
+        # The owner's own three wait for a first reading of their goals, with the defaults there or not.
         found = counts()
-        self.assertEqual({}, {name: lines for name, lines in found.items() if lines and name not in ("untested", "undrawn")})
+        self.assertEqual({}, {name: lines for name, lines in found.items() if lines and name not in ("untested", "undrawn", "unanswered")})
         self.assertFalse([line for line in found["undrawn"] if any(slug in line for slug in slugs())])
         once = self.path().read_text(encoding="utf-8")
         self.install()
@@ -114,6 +135,7 @@ class UpkeepTest(unittest.TestCase):
         self.assertNotIn(slugs()[-1], upkeep.running())
 
     def test_a_system_of_the_owners_own_with_the_same_name_is_not_taken_over(self):
+        self.with_systems_of_their_own()
         self.edit(lambda data: data["systems"][0].update(slug="index-sync"))
         self.install()
         self.assertEqual(1, self.held().count("index-sync"))
@@ -327,21 +349,24 @@ class UpkeepTest(unittest.TestCase):
             self.assertEqual(1, run.call_count)
 
     def test_only_a_system_nothing_needs_is_flagged(self):
+        self.with_systems_of_their_own()
         look = {"why": "Nothing starts it.", "starts": "By hand.", "saw": "No output."}
         self.assertEqual(3, len(use.due()))
-        for slug, finding in (("nightly-backup", "used"), ("failed-jobs", "unknown"), ("agent-lessons", "unused")):
+        for slug, finding in (("dishes", "used"), ("letters", "unknown"), ("plants", "unused")):
             use.record_use({"system": slug, "finding": finding, **look})
         self.assertEqual([], use.due())
-        self.assertEqual(["agent-lessons"], list(use.unused()))
+        self.assertEqual(["plants"], list(use.unused()))
         self.assertEqual(1, page_html().count("</i>Not in Use"))
         with mock.patch.dict(os.environ, {"SYSTEMIZER_ALONE": "1"}), self.assertRaises(Refused):
-            use.record_use({"system": "agent-lessons", "finding": "kept", **look})
-        use.record_use({"system": "agent-lessons", "finding": "kept", **look})
+            use.record_use({"system": "plants", "finding": "kept", **look})
+        use.record_use({"system": "plants", "finding": "kept", **look})
         self.assertEqual(0, page_html().count("</i>Not in Use"))
         with self.assertRaises(Refused):
-            use.record_use({"system": "nightly-backup", "finding": "bypassed", "change": "never-begun", **look})
+            use.record_use({"system": "dishes", "finding": "bypassed", "change": "never-begun", **look})
 
     def test_the_defaults_open_no_hint_of_their_own(self):
+        self.with_systems_of_their_own()
+
         def grow(data):
             data["systems"][0]["now"]["nodes"] += [[f"more-{n}", f"More {n}\nA box.", 5, n] for n in range(17 - len(data["systems"][0]["now"]["nodes"]))]
             for system in data["systems"][1:]:
