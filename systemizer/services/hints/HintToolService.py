@@ -3,10 +3,12 @@ from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import GateService as gates
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.hints import UseService as use
+from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices.NoticeService import SYSTEM, TEXT, limited, shape
 
 CHANGE = {"type": "string", "description": "The change's id."}
 BOX = {"type": "string", "description": "The id of the box the gate covers. Leave it out for the whole system."}
+LOOP = {"type": "string", "description": "The id of the missing loop's box on the chart."}
 OWN_WORDS = limited(gates.WORDS_LIMIT, "What the owner said, word for word.")
 
 
@@ -44,6 +46,18 @@ TOOLS = {
                    shape(("system", "finding", "why", "starts", "saw"), system=SYSTEM, finding={"type": "string", "enum": list(use.FINDINGS)},
                          why=limited(use.TEXT_LIMIT, "The reason, in plain words the owner can read."), starts=limited(use.TEXT_LIMIT, "How it is meant to start, and whether that still works."),
                          saw=limited(use.TEXT_LIMIT, "What it left behind, and the occasions you held it against."), change=CHANGE), False),
+    "record_loop": (loops.record_loop, "Say what you did about a missing loop: `built` with the change that built it, `declined` when it should not be built, `asked` when it "
+                    "waits for the owner's yes. Its box stays a miss: a second reader rules on it.",
+                    shape(("system", "box", "state", "why"), system=SYSTEM, box=LOOP, state={"type": "string", "enum": list(loops.RECORDS)},
+                          why=limited(loops.TEXT_LIMIT, "What was built and the harm it stops, or why it is not built."), change=CHANGE,
+                          shows=limited(loops.TEXT_LIMIT, "With `built`: what a run that proves the loop leaves behind, and where to read it."),
+                          ready={"type": "string", "description": "With `built`: the first day that can be read, such as 2027-01-31."},
+                          approval={"type": "string", "description": "With `asked`: the id you gave ask_approval."}), False),
+    "rule_loop": (loops.rule_loop, "Rule on a loop another agent built or turned down, after bringing its chart in line. Never for one you built.",
+                  shape(("system", "box", "ruling", "why", "saw"), system=SYSTEM, box=LOOP, ruling={"type": "string", "enum": list(loops.RULINGS),
+                        "description": "`proven`: a real run carried it. `waiting`: no such run yet. `returned`: build it, or build it again. `dropped`: it is off the chart."},
+                        why=limited(loops.TEXT_LIMIT, "The reason."), saw=limited(loops.TEXT_LIMIT, "What you read in what the runs left behind."),
+                        ready={"type": "string", "description": "With `waiting`: the next day its proof can be read."}), False),
     "add_gate": (gates.add_gate, "Put an approval gate on a system, or on one box of it, when the owner asks to be asked before it is changed.",
                  shape(("system", "words"), system=SYSTEM, box=BOX, words=OWN_WORDS), False),
     "remove_gate": (gates.remove_gate, "Take an approval gate off, only when the owner asks for that. Never to get a change of your own through.",

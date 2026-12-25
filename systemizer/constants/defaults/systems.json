@@ -18,7 +18,8 @@
       ["lessons", "Lessons\nEach run writes down\nwhat it learned.", 3, 0, "check"],
       ["door", "Routine Failure Door\nIt finds a job that failed, never\nstarted or went quiet.", 0, 2, "check", "routine-failure-door"],
       ["owner", "Owner Corrections\nIt finds what the owner had to\ncriticize in any chat.", 1, 2, "check", "owner-corrections"],
-      ["skill", "Skill Lessons\nIt finds what became of the\nwork a skill did.", 3, 2, "check", "skill-lessons"]
+      ["skill", "Skill Lessons\nIt finds what became of the\nwork a skill did.", 3, 2, "check", "skill-lessons"],
+      ["loops", "Loop Builder\nIt builds the loops the\ncharts say are missing.", 2, 2, "check", "loop-builder"]
     ],
     "edges": [
       ["run", "open", "Goes wrong"],
@@ -31,7 +32,8 @@
       ["lessons", "run", "Is read first", "info"],
       ["door", "open", "Finds failures", "info"],
       ["owner", "open", "Finds mistakes", "info"],
-      ["skill", "lessons", "Adds lessons", "info"]
+      ["skill", "lessons", "Adds lessons", "info"],
+      ["loops", "open", "Closes gaps", "info"]
     ]
   },
   "systems": [
@@ -228,6 +230,38 @@
           ["count", "unread", "Counts", "info"],
           ["read", "lessons", "Leaves lessons", "info"],
           ["lessons", "use", "Is read first", "info"]
+        ]
+      }
+    },
+    {
+      "slug": "loop-builder",
+      "name": "Loop Builder",
+      "project": "Upkeep",
+      "goal": "Make sure every feedback loop the charts say is missing gets built, worst first, without the builder ever judging its own work.",
+      "stock": "A missing loop is a dashed box on a chart: a gap that lets a harm through and that nothing closes yet. The system wants none.",
+      "keep": "low",
+      "files": ["other: Systemizer's own code for `systemizer upkeep loop-builder` and the prompts `systemizer loops` and `systemizer prove` print"],
+      "checked": "2026-12-25",
+      "now": {
+        "cards": [["approvals", "ask"]],
+        "nodes": [
+          ["gap", "A Gap Is Drawn\nA second reader finds a loop a system\nlacks and can name its harm.", 0, 0],
+          ["missing", "Missing Loops\nThey are gaps on a chart that\nnothing closes yet.", 1, 0, "stock"],
+          ["closed", "A Working Loop\nAn agent builds the loop in a way that\ncan be undone, and a real run proves it.", 2, 0],
+          ["count", "Loop Count\nEvery day a script counts what is missing,\nand an agent takes the worst first.", 0, 1, "check"],
+          ["ask", "Approval Gate\nA loop that would contact anyone\nwaits for the owner's yes.", 1, 1, "gate"],
+          ["judge", "Second Reader Gate\nAn agent that built none of it lets a loop\npass only once a real run proves it.", 2, 1, "gate"],
+          ["worth", "Worth Check\nA loop that costs more than its harm is\nturned down, and the second reader rules.", 0, 2, "check"],
+          ["limit", "Try Limit\nA loop that fails three times rests for a\nmonth, and the check reports it.", 2, 2, "check"]
+        ],
+        "edges": [
+          ["gap", "missing", "Is found"],
+          ["missing", "closed", "Is closed"],
+          ["count", "missing", "Counts", "info"],
+          ["ask", "missing>closed", "Holds", "info"],
+          ["judge", "missing>closed", "Sends back", "info"],
+          ["worth", "gap", "Removes", "info"],
+          ["limit", "closed", "Pauses", "info"]
         ]
       }
     }

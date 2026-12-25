@@ -17,6 +17,8 @@
   systemizer streamline         print the prompt for an agent that settles them, with what waits; exit 1 when nothing does
   systemizer use                print the prompt for an agent that finds systems the work goes around, and ones nothing needs; exit 1
                                 when none is due for a look
+  systemizer loops              print the prompt for an agent that builds the loops the charts say are missing; exit 1 when none waits
+  systemizer prove              print the prompt for the second reader of what it built; exit 1 when nothing waits for one
   systemizer init               start a systems folder with the systems Systemizer comes with
   systemizer list               every system and its goal
   systemizer build              draw every chart in systems.json to drawings/
@@ -41,6 +43,7 @@ from systemizer.services.charts import SystemPictureService as pictures
 from systemizer.services.charts.SystemStoredChartService import build, chart, lay_out_all
 from systemizer.services.hints import StreamlineService as streamline
 from systemizer.services.hints import UseService as use
+from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices import ConnectorService as connector
 from systemizer.services.notices import IndexServerService as index_server
 from systemizer.services.pages.SystemPageService import page_hash, page_html, published
@@ -108,7 +111,7 @@ def main(words=None):
         sys.exit("Only `systemizer install` takes these options.")
     # A pull request is judged on what the repository alone holds.
     register.use(folder, private=command != "door")
-    if command in ("list", "hints", "streamline", "use", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep", "routines"):
+    if command in ("list", "hints", "streamline", "use", "loops", "prove", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep", "routines"):
         faults = malformed(register.registry())
         if faults:
             sys.exit("\n".join([f"{register.home() / register.NAME} cannot be read as a register:", *faults]))
@@ -132,6 +135,10 @@ def main(words=None):
             sys.exit(streamline.prompt(setup.prompt(command), streamline.facts()))
         case "use", []:
             sys.exit(streamline.prompt(setup.prompt(command), use.facts()))
+        case "loops", []:
+            sys.exit(streamline.prompt(setup.prompt(command), loops.facts()))
+        case "prove", []:
+            sys.exit(streamline.prompt(setup.prompt(command), loops.proof_facts()))
         case "hook", []:
             streamline.hook()
         case "init", []:

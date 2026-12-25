@@ -17,7 +17,7 @@ Set Systemizer up for the owner, the person its systems work for, then keep the 
 5. Run `systemizer method` and read all of it.
 6. List what the owner runs more than once: scheduled jobs, timers, hooks, skills, workflows. Read the files of the one that matters most and write its entry in `systems/systems.json`, in the shape the default systems have. Name its `project` in `categories`, and leave the default systems in place. When the owner wants one gone, take its link out of `overview` too.
 7. Run `systemizer build` and `systemizer check` until every count but `untested` is 0. For `unanswered`, read the files behind each hint and answer it with `systemizer connector answer_hint`, as the method's Streamline section says.
-8. Commit, then tell the owner what the [default systems](#default-systems) do, that six of them use their AI plan, that two read their Claude Code chats on this computer, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
+8. Commit, then tell the owner what the [default systems](#default-systems) do, that seven of them use their AI plan, that two read their Claude Code chats on this computer, that `loop-builder` writes new code in the repository, and how to switch any of them off. When the owner already runs `systemizer judge` or `systemizer streamline` on a schedule of their own, switch that default off or remove the schedule, so nothing runs twice. What the second reader needs to know about this setup goes in `judge.txt` ([Extend.md](Extend.md#add-to-a-prompt)).
 9. Run the door on every pull request, with the full history checked out so it can see what changed:
 
     ```yaml
@@ -48,6 +48,7 @@ Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for
 | `routine-failure-door` | Reads the schedule this computer keeps and finds each of the owner's jobs that failed, never started or leaves no word of how it ended. An agent repairs it, and it closes only when the schedule shows a clean run. After three repairs that did not hold, the owner gets an alert | Looks every 10 minutes | Only for a repair |
 | `owner-corrections` | Has an agent read what the owner typed in their Claude Code chats, and change the system behind each criticism so it is not needed twice | Once a day, when there are new messages | Yes |
 | `skill-lessons` | Has an agent look at what came of each run of the owner's skills. It writes what a run showed in `lessons.md` beside the skill, and makes a rule in the skill of a lesson seen on two days | Once a day, when a run is over a day old | Yes |
+| `loop-builder` | Has an agent build the feedback loops the charts say are missing, worst first. A second agent rules on each one, and a loop counts as working only once a real run has shown it | Each of the two once a day, when a loop waits for it | Yes |
 
 One timer on the computer starts them all: `systemizer upkeep`, through launchd on a Mac, cron on Linux or Task Scheduler on Windows. It ends at once when nothing is due. The computer has to be on.
 
@@ -65,11 +66,11 @@ systemizer install --hours chart-review=12
 
 **The agent** is Claude Code in auto mode when it is on this computer. For any other, name a command that reads a prompt on standard input: `systemizer install --agent '<command>'`. Claude Code has to be signed in, and the owner has to have opened it once in the repository and trusted it. An agent never starts while the repository has uncommitted work or is on another branch than main. Its last report is in `~/.local/share/systemizer/`.
 
-**Jobs it watches.** `routine-failure-door` reads launchd on a Mac, cron and systemd on Linux and Task Scheduler on Windows. It watches a job that runs a script or program of the owner's, or that an entry's `files` name, and leaves those that programs set up for themselves. `systemizer routines` lists them with how each last ended. Cron keeps no record of that, so the first repair adds an ending to each crontab line, after the command, which runs as before: `0 2 * * * /home/me/backup.sh ; systemizer ran backup $?`
-
-It sees only the computer it runs on, and no job kept by a web service. A repair never sends, pays or deletes to try a job out.
+**Jobs it watches.** `routine-failure-door` reads launchd on a Mac, cron and systemd on Linux and Task Scheduler on Windows. It watches a job that runs a script or program of the owner's, or that an entry's `files` name, and leaves those that programs set up for themselves. `systemizer routines` lists them with how each last ended. Cron keeps no record of that, so the first repair adds an ending to each crontab line, after the command, which runs as before: `0 2 * * * /home/me/backup.sh ; systemizer ran backup $?`. This sees only the computer it runs on, and no job kept by a web service. A repair never sends, pays or deletes to try a job out.
 
 **Chats it reads.** `owner-corrections` and `skill-lessons` read `~/.claude/projects` on this computer: what the owner typed over the last 7 days, and the skills that ran over the last 14. They go to the owner's own agent and nowhere else. The rulings, with the words of a criticism that led to a change, stay in `~/.local/share/systemizer/`, outside every repository. Other agents keep their chats elsewhere, so with them these two find nothing to do. Only skills in `~/.claude/skills` and in the repository's `.claude/skills` are changed, never a plugin's, and a copy is kept first.
+
+**Loops it builds.** `chart-review` draws a loop a system lacks as a dashed box, and `loop-builder` takes the worst of them, at most two in a run. Each is a [change that can be put back](Connector.md#change-a-system-safely), and it lands the way the repository lands any other work. A loop that would contact anyone waits for a yes on the Approvals page. One that costs more than the harm it stops is turned down, and the second agent can overrule that. After three tries that did not work a loop rests for 30 days, and `check` says so. To have the charts drawn and nothing built, use `systemizer install --without loop-builder`. A register that already has a system named `loop-builder` keeps its own, and the default stays off.
 
 **When something fails,** it is tried again, and after three failures in a row only once a day. `systemizer check` then counts `upkeep` and says why, and the session hook tells the agent. The same count shows a timer that has stopped.
 
@@ -105,9 +106,7 @@ Limits to tell the owner about: the hook works in Claude Code only, and only for
 
 ## Keep some systems private
 
-Keep secrets, names of people and names of clients out of a register that others can read. Put the systems nobody else should see in a folder outside the repository, and name it in `systems.json`, as `"private": "~/.config/systems"`.
-
-That path is public, so give the folder a name that says nothing. Put a `systems.json` of the same shape there, with only what is private:
+Keep secrets, names of people and names of clients out of a register that others can read. Put the systems nobody else should see in a folder outside the repository, and name it in `systems.json`, as `"private": "~/.config/systems"`. That path is public, so give the folder a name that says nothing. Put a `systems.json` of the same shape there, with only what is private:
 
 - a whole entry, for a system nobody else should know of;
 - a category or project of its own, for those entries;

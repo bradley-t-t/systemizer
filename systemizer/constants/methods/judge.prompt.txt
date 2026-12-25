@@ -12,6 +12,7 @@ Run `systemizer method` and follow its chart and wording rules. Read `lessons.tx
    - a link between systems that do not work together, or no link between two that do;
    - an `apart` line for two systems that do work together. Take it out, and never add one;
    - words that break the wording rules. `unworded` reads only part of them, so read each box and label yourself.
+   When `streamline.json` holds a missing loop under `loops`, somebody built it or turned it down. Rule on it with `systemizer connector rule_loop` once its chart is right, or leave its box as it is.
 3. Ask the harm of every loop. Take out a `miss` box whose harm you cannot name. Report a feedback loop that stops no harm, so its code can go.
 4. Tell a gate from a check. A gate stands on a flow, acts before the thing passes and can refuse it, send it back or hold it. Anything less is a `check`.
 5. Read results as well as code: the logs, records and tickets the runs left. A job that fails, never starts or misses its goal is a finding about the system. Report it once, by its cause, with every system it reaches. Look too for a retry or a daily finding that comes back unchanged with no limit.
