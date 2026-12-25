@@ -1,3 +1,3 @@
 # Lessons
 
-At most 20 lines. Each is one thing a run showed, with the evidence. Past 20, a new line replaces the weakest.
+Each is one thing a run showed, what to do about it and the evidence, as long as it needs to be. Before adding one, read them all: when one covers the same thing, add to it. One leaves when it is no longer true or a check has taken it over, never to make room.

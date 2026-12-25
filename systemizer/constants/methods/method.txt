@@ -21,7 +21,7 @@ These are the ten tests every mode uses.
 3. **A count that says done.** A number a script can read, so the system knows it is finished without the owner. When the count only stands in for the goal, say so and add a check on the goal itself.
 4. **Closed loops.** What a run learns reaches the next run, and what happens in the real world afterward comes back too. When the owner is the one who notices a problem, a loop is missing. A lesson a run prints for a later run waits on a list a script keeps until it is written down or dropped with a reason.
 5. **A check at the door.** A problem is stopped where it gets in, not only cleaned up where it piles up. A list kept by hand of things that live somewhere else is compared by a script with what is live on every run, and a thing on one side only is raised.
-6. **A way to shrink.** Whatever can grow (rules, lessons, files, rows) has a cap, and a new line replaces a weaker one.
+6. **A way to shrink.** Whatever can grow (files, rows, records) has a cap, and what is past it goes. What a system has learned, its rules and lessons, has no cap on how many there are or how long one is: each stays for as long as it is true and useful, and is said once (see What this run learned).
 7. **A separate judge.** The system does not grade itself. Whoever sets an exemption is not the one who checks it.
 8. **A watcher.** When it stops running, something other than the owner notices. A step that fails while the run goes on is told too, on every run until it is fixed, because a finding that is only logged is told to nobody. A job that only sends a request is watched on the answer, not on having sent it. A job that gives something up while the rest of its run goes well says so on every run until it is put right. A watcher reads what the run said last, not only its exit, and every run since its own last look, not only the newest.
 9. **Data that stays true.** A system that keeps records also finds the ones the world has moved past and corrects them, such as a fixed problem that still shows open, a duplicate or a status newer news contradicts, and it reads back every record it changes. Left wrong, somebody acts on it.
@@ -140,6 +140,7 @@ Systems gather overlap and dead parts, and nobody notices, because each one stil
 - `copy`: two files hold the same run of 12 lines or more.
 - `idle`: a feedback loop whose entry never says what it corrects.
 - `size`: a chart far bigger than the rest.
+- `lessons`: two lessons in one `lessons.txt` or `lessons.md` read as one. Every file of that name in the repository is read, a skill's own too.
 - `goals`: a system was added or removed, so every goal has to be read side by side. Only a reader can tell that "unpaid invoices" and "late client payments" are one job.
 
 **An agent answers each one** with `answer_hint`, after reading the real files behind it:
@@ -147,6 +148,8 @@ Systems gather overlap and dead parts, and nobody notices, because each one stil
 - `keep`: leave it as it is, with the reason and the files read. This is the answer when nothing is wrong and when you are not sure.
 - `fix`: a change is being made for it. It counts only while that change is being proved.
 - `ask`: an approval gate stands in the way and the owner has been asked.
+
+Folding two lessons into one, as What this run learned says, needs no answer and no `start_change`: the hint goes when they no longer repeat each other.
 
 An answer holds until the facts under the hint change. Then the hint comes back.
 
@@ -227,4 +230,11 @@ These counts say the charts are in step with the register. They do not say a cha
 
 ## What this run learned
 
-Something the next run should know goes in `lessons.txt`: one line for one thing a run showed, with the evidence. Keep at most 20. Past that, a new line replaces the weakest. A lesson a script could check, seen twice, becomes a check, and its line is deleted.
+Something the next run should know goes in `lessons.txt`: one thing a run showed, what to do about it and the evidence. Each lesson starts with a dash, and more lines may follow under it. There is no limit on how many there are or how long one is. A lesson with many parts keeps all of them. Any other list of lessons a system keeps follows the same rules, and a line in one that still sets a limit is out of date: take it out.
+
+- **Useful.** It would change what a later run does. What the files, the method or a rule already say is not a lesson.
+- **Said once.** Read the whole file before adding to it. When a lesson there covers the same thing, add to that one what is new. Two that say the same become one that keeps every fact, every exception and all the evidence of both. Two that only share a subject stay two.
+- **True.** Correct one the world has moved past, and delete one whose subject is gone.
+- **Turned into a check.** A lesson a script could check, seen twice, becomes a check, and is deleted once the check runs.
+
+A lesson leaves for one of these reasons and never to make room.

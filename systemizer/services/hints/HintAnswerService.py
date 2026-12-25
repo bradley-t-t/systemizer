@@ -34,7 +34,7 @@ def found():
     names = {system["slug"] for system in register.registry(private=False)["systems"]}
     told = {one["id"] for one in public}
     return public + [dict(one, id=PRIVATE + one["id"]) for one in hints(load(), register.tracked(), register.read)
-                     if one["id"] not in told or not one["systems"] or set(one["systems"]) - names]
+                     if one["id"] not in told or one["id"] == EVERY or set(one["systems"]) - names]
 
 
 def answered(hint, kept):

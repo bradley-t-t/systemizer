@@ -112,32 +112,55 @@
       "slug": "agent-lessons",
       "name": "Agent Lessons",
       "project": "Agents",
-      "goal": "Make every agent run start with what earlier runs learned, without the list growing past what a run can use.",
-      "stock": "A lesson is one line that says what a run showed and the evidence for it. Each one should be used, then replaced or turned into a check.",
+      "goal": "Make every agent run start with what earlier runs learned, with each lesson true, useful and said once.",
+      "stock": "A lesson is one thing a run showed, with the evidence for it. Each one should be used until it stops being true or a check takes it over.",
       "keep": "moving",
       "files": ["other: lessons.txt beside this register"],
       "checked": "2026-12-23",
       "now": {
         "nodes": [
           ["run", "An Agent Run\nIt ends by saying what\nthe next run should know.", 0, 0],
-          ["list", "Lessons\nThe file holds at\nmost 20 lines.", 1, 0, "stock"],
-          ["gone", "Retired Lessons\nThe weakest line goes when\na better one arrives.", 2, 0],
+          ["list", "Lessons\nEach says one thing a run\nshowed, in as many words\nas it needs.", 1, 0, "stock"],
+          ["gone", "Retired Lessons\nOne goes when it is no longer\ntrue, never to make room.", 2, 0],
           ["proof", "Evidence Rule\nA line with no evidence\nfrom a real run is refused.", 0, 1, "gate"],
           ["read", "Read First\nEvery run reads the whole\nfile before it starts.", 1, 1, "check"],
           ["script", "Turned Into a Check\nA lesson seen twice becomes a script,\nso it no longer relies on memory.", 2, 1],
-          ["stale", "Old Lessons\nNo one rereads old lines, so a run\nfollows advice that is no longer true.", 3, 0, "miss"]
+          ["reader", "Second Reader\nIt corrects what is no longer true\nand folds two that say the same\ninto one.", 3, 0, "check"]
         ],
         "edges": [
-          ["run", "list", "Adds a line"],
-          ["list", "gone", "Is replaced"],
+          ["run", "list", "Adds one"],
+          ["list", "gone", "Is retired"],
           ["proof", "run>list", "Refuses", "info"],
           ["read", "run", "Is read first", "info"],
           ["list", "read", "Is loaded", "info"],
           ["list", "script", "Is scripted"],
-          ["stale", "list", "Not reviewed", "miss"]
+          ["list", "reader", "Is reread", "info"],
+          ["reader", "list", "Corrects", "info"]
         ]
       },
       "prior": [
+        {
+          "until": "2026-12-25",
+          "why": "The list has no limit now and a second reader keeps it true, because a full list pushed out lessons that still held, so a run no longer repeats an old mistake.",
+          "nodes": [
+            ["run", "An Agent Run\nIt ends by saying what\nthe next run should know.", 0, 0],
+            ["list", "Lessons\nThe file holds at\nmost 20 lines.", 1, 0, "stock"],
+            ["gone", "Retired Lessons\nThe weakest line goes when\na better one arrives.", 2, 0],
+            ["proof", "Evidence Rule\nA line with no evidence\nfrom a real run is refused.", 0, 1, "gate"],
+            ["read", "Read First\nEvery run reads the whole\nfile before it starts.", 1, 1, "check"],
+            ["script", "Turned Into a Check\nA lesson seen twice becomes a script,\nso it no longer relies on memory.", 2, 1],
+            ["stale", "Old Lessons\nNo one rereads old lines, so a run\nfollows advice that is no longer true.", 3, 0, "miss"]
+          ],
+          "edges": [
+            ["run", "list", "Adds a line"],
+            ["list", "gone", "Is replaced"],
+            ["proof", "run>list", "Refuses", "info"],
+            ["read", "run", "Is read first", "info"],
+            ["list", "read", "Is loaded", "info"],
+            ["list", "script", "Is scripted"],
+            ["stale", "list", "Not reviewed", "miss"]
+          ]
+        },
         {
           "until": "2026-12-24",
           "why": "A lesson now leaves the list once a script checks it, because the list kept both, so a run no longer spends room on what a script already stops.",
