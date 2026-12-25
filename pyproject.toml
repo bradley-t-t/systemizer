@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systemizer"
-version = "0.10.2"
+version = "0.11.0"
 description = "An automated and adaptive AI systems charting index and manager"
 dynamic = ["readme"]
 requires-python = ">=3.11"

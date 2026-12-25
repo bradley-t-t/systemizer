@@ -35,7 +35,7 @@ def install(given, here=False):
     if faults:
         sys.exit("\n".join(["default systems: not added, because the register cannot be read:", *faults]))
     turn_on, turn_off = defaults.chosen(given.get("with"), "--with"), defaults.chosen(given.get("without"), "--without")
-    added, lines = defaults.put(turn_on, turn_off, here)
+    added, lines = defaults.put(turn_on, turn_off, here, defaults.paces(given.get("hours")))
     if added:
         draw_new(added)
         print(f"default systems: added {', '.join(added)} to {register.home() / register.NAME}. Commit it with the drawings")

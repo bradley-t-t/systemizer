@@ -48,7 +48,7 @@ Every folder and file a system keeps belongs to that system and is named for wha
 
 ## The register
 
-`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `repositories` names the repositories a setup covers (see `files`). `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. `defaults` says which of the systems Systemizer comes with run, and the made-up id of the computer that runs them. Change it with `systemizer install`. Each system has:
+`systems.json` holds `categories`, a list of `[category, [projects]]`, and `systems`. It may hold `overview`, one more chart of how all the systems are watched, `private`, the path of a folder with a register of its own that is laid over this one, and `labels`, the fixed arrow labels of a box by its heading: `{heading: [into it, back from it]}`. `repositories` names the repositories a setup covers (see `files`). `notices` may name the folder that alerts and approvals are kept in, `index` the Claude artifact the index is published as, and `kept` the folder that copies of changed files go to. `"streamline": "off"` turns the whole of Streamline off. `defaults` says which of the systems Systemizer comes with run, the made-up id of the computer that runs them, and in `hours` the pace of any the owner runs more or less often than usual. Change it with `systemizer install`. Each system has:
 
 - `slug`, `name`, `project` (one of those in `categories`) and `goal`.
 - `stock`: one to three sentences that define the stock box.
@@ -237,7 +237,7 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 
 A setup may add counts of its own in `ExtensionService.py` in the systems folder.
 
-These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. The default system `chart-review` runs it every week. Otherwise run it as a separate agent, on a schedule, never in the session that made the edits.
+These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. The default system `chart-review` runs it every week, or as often as the owner chose. Otherwise run it as a separate agent, on a schedule, never in the session that made the edits.
 
 ## What this run learned
 

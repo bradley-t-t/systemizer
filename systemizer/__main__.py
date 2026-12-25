@@ -4,8 +4,9 @@
                                 Code, the hook that hands it what `hints` finds; --no-hook turns the hook off, --hook on again.
                                 In a repository with a systems folder it also adds the systems Systemizer comes with and sets
                                 the timer that runs them. --without <names> and --with <names> switch them, by slug with commas
-                                between or `all`; --here moves them to this computer; --agent <command> names an agent other
-                                than Claude Code; --publish <command> names how the page goes out, with {page} for its file, and
+                                between or `all`; --here moves them to this computer; --hours chart-review=12 runs one at a pace
+                                of your own, and =usual at its own again; --agent <command> names an agent other than Claude
+                                Code; --publish <command> names how the page goes out, with {page} for its file, and
                                 --publish off drops it; --command <command> says how this computer starts Systemizer
   systemizer method             print the method an agent follows
   systemizer upkeep [name]      run the systems Systemizer comes with that are due, or one now; the timer starts this
@@ -51,7 +52,7 @@ from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import UpkeepService as upkeep
 
 # What `install` takes with a value after it.
-INSTALL_VALUES = ("--with", "--without", "--agent", "--publish", "--command")
+INSTALL_VALUES = ("--with", "--without", "--hours", "--agent", "--publish", "--command")
 
 
 def list_systems():

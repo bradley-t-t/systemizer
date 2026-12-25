@@ -138,8 +138,10 @@ def malformed(data):
     found += ["the register's `kept` is not the path of a folder"] * ("kept" in data and not words(data["kept"]))
     found += ["the register's `repositories` is not {name: [folders]}"] * (
         "repositories" in data and not (isinstance(data["repositories"], dict) and all(texts(folders) for folders in data["repositories"].values())))
-    found += ["the register's `defaults` is not {\"computer\": id, <slug>: \"on\" or \"off\"}"] * ("defaults" in data and not (
-        isinstance(data["defaults"], dict) and all(words(value) if name == "computer" else value in ("on", "off") for name, value in data["defaults"].items())))
+    pace = lambda held: isinstance(held, dict) and all(type(hours) is int and hours > 0 for hours in held.values())
+    found += ["the register's `defaults` is not {\"computer\": id, <slug>: \"on\" or \"off\", \"hours\": {<slug>: whole hours}}"] * ("defaults" in data and not (
+        isinstance(data["defaults"], dict) and all(
+            words(value) if name == "computer" else pace(value) if name == "hours" else value in ("on", "off") for name, value in data["defaults"].items())))
     labels = data.get("labels", {})
     found += ["the register's `labels` is not {heading: [the label into it, the label back]}"] * (
         not isinstance(labels, dict) or not all(texts(pair) and len(pair) == 2 for pair in labels.values()))
