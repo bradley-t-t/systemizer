@@ -81,12 +81,14 @@ def main(words=None):
     match command, rest:
         case "install", [] | [_]:
             setup.install(*rest, hook=hook)
-        case ("method" | "judge"), []:
+        case "method", []:
             print(setup.text(command))
+        case "judge", []:
+            print(setup.prompt(command))
         case "hints", []:
             sys.exit(streamline.list_waiting())
         case "streamline", []:
-            sys.exit(streamline.prompt(setup.text(command)))
+            sys.exit(streamline.prompt(setup.prompt(command)))
         case "hook", []:
             streamline.hook()
         case "init", []:

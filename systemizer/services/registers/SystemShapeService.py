@@ -136,6 +136,8 @@ def malformed(data):
         "index" in data and not (words(data["index"]) and data["index"].startswith("https://")))
     found += [f'the register\'s `streamline` is "{data.get("streamline")}", not "on" or "off"'] * (data.get("streamline", "on") not in ("on", "off"))
     found += ["the register's `kept` is not the path of a folder"] * ("kept" in data and not words(data["kept"]))
+    found += ["the register's `repositories` is not {name: [folders]}"] * (
+        "repositories" in data and not (isinstance(data["repositories"], dict) and all(texts(folders) for folders in data["repositories"].values())))
     labels = data.get("labels", {})
     found += ["the register's `labels` is not {heading: [the label into it, the label back]}"] * (
         not isinstance(labels, dict) or not all(texts(pair) and len(pair) == 2 for pair in labels.values()))

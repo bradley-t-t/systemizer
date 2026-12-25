@@ -54,6 +54,13 @@ class SkillSetupTest(unittest.TestCase):
             self.install()
         self.assertFalse(former.parent.exists())
 
+    def test_a_prompt_carries_what_the_setup_adds(self):
+        with mock.patch.dict(setup.register.AT, {"home": self.home}):
+            self.assertEqual(setup.text("judge"), setup.prompt("judge"))
+            (self.home / "judge.txt").write_text("Report faults to the owner's list.\n", encoding="utf-8")
+            self.assertTrue(setup.prompt("judge").startswith(setup.text("judge")))
+            self.assertTrue(setup.prompt("judge").endswith("# What this setup adds\n\nReport faults to the owner's list."))
+
 
 if __name__ == "__main__":
     unittest.main()

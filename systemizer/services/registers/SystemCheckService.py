@@ -1,7 +1,6 @@
 """Counts what is out of date or against the rules in the register and its charts."""
 import datetime
 import itertools
-import os
 
 import systemizer.services.registers.SystemRegistryService as register
 import systemizer.services.registers.SystemLinkService as link_rules
@@ -15,6 +14,7 @@ from systemizer.services.pages.SystemPageService import page_hash, page_html, pa
 from systemizer.services.registers.SystemChangeService import base_register, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
 from systemizer.services.registers.SystemExtensionService import added
+from systemizer.services.registers.SystemPlaceService import stale_paths
 from systemizer.services.registers.SystemWordingService import undefined, wording_faults
 
 # Days a chart may go without a second reader comparing it with its files.
@@ -22,21 +22,6 @@ CHECK_DAYS = 15
 MAX_PRIOR, MAX_APART = 3, 2
 # The most of each kind one chart may hold, so a new one replaces the weakest rather than piling up beside it.
 MOST = {"check": 8, "gate": 4}
-# A `files` line for something no path can name, and the note on a path that a run writes, so it may not exist yet.
-IN_WORDS, RUN_MADE = "other:", " (made by a run)"
-
-
-def stale_paths(systems):
-    """(stale, untested): the `files` paths that are gone, and the lines no path can test."""
-    stale, untested, tops = [], [], register.tops()
-    for system in systems:
-        for name in system["files"]:
-            line = f'{system["slug"]} {name}'
-            if name.startswith(IN_WORDS) or name.endswith(RUN_MADE):
-                untested.append(line)
-            elif not any((top / os.path.expanduser(name)).exists() for top in tops):
-                stale.append(line)
-    return stale, untested
 
 
 def read_date(system):

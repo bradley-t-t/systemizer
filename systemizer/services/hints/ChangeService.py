@@ -14,6 +14,7 @@ from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.notices.NoticeService import said, system_of
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
+from systemizer.services.registers.SystemPlaceService import own
 
 # Where copies go unless the register's `kept` names a folder. It is outside every repository, so no copy is ever committed.
 KEPT = "~/.local/share/systemizer/kept"
@@ -28,6 +29,7 @@ def kept_folder(name):
 
 def on_disk(name):
     """The file a path in the register's own words stands for: from the repository's top, or from `~/` or `/`."""
+    name = own(name) or name
     found = pathlib.Path(name).expanduser()
     if found.is_absolute():
         return found

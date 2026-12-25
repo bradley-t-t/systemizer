@@ -6,6 +6,7 @@ import re
 import systemizer.services.charts.SystemNetworkService as network
 import systemizer.services.registers.SystemRegistryService as register
 from systemizer.services.registers.SystemExtensionService import added
+from systemizer.services.registers.SystemPlaceService import own
 
 # Files that talk about every system, so a name in them is not a connection.
 QUIET = (register.NAME, "lessons.txt", "published.txt", "streamline.json")
@@ -13,7 +14,7 @@ QUIET = (register.NAME, "lessons.txt", "published.txt", "streamline.json")
 
 def owned_files(systems, tracked):
     """slug -> the tracked files its entry names, by their own path or by a folder's."""
-    path_of = added("own_path") or (lambda name: name)
+    path_of = added("own_path") or own
     return {s["slug"]: {f for name in filter(None, map(path_of, s["files"])) for f in tracked
                         if f == name or name.endswith("/") and f.startswith(name)} for s in systems}
 

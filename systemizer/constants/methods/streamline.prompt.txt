@@ -18,7 +18,7 @@ What waits is at the end of this prompt. Do it in this order.
 
 Never do any of these:
 
-- Never make a change you cannot put back, or one whose results you cannot see. Leave it, and answer `keep` with that reason.
+- Never make a change you cannot put back, or one whose results you cannot see. Leave it, answer `keep` with that reason, and report what should be joined.
 - Never drop a result to make something simpler. Fewer parts, never fewer results.
 - Never run anything that sends, charges, publishes, books or deletes, to try a change out.
 - Never remove or go round an approval gate, a check, a watcher's alarm or a safety limit.
