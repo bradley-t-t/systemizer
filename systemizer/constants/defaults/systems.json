@@ -83,7 +83,7 @@
           ["unread", "Unread Charts\nThey are new, went three days unread\nor have a box whose proof changed.", 1, 0, "stock"],
           ["reader", "Second Reader\nAn agent that made none of the edits\ncompares the words with the files.", 2, 0],
           ["watch", "Proof Watch\nEvery twelve hours a script looks for\nchanged lines under each box.", 0, 1, "check"],
-          ["dates", "Reading Dates\nEach chart carries the day\nit was last read whole.", 0, 2, "check"],
+          ["dates", "Reading Dates\nEach chart carries the day a\nreader last found it right.", 0, 2, "check"],
           ["clear", "Clean Checkout Gate\nNo run starts while the owner has\nunfinished work in the repository.", 1, 1, "gate"],
           ["lessons", "Lessons\nWhat one reading learned is\nkept for the next.", 2, 1, "check"]
         ],
