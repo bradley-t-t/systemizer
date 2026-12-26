@@ -12,6 +12,7 @@ import tempfile
 import time
 
 from systemizer.services.agents import AgentListService as listed
+from systemizer.services.loops import LoopService as loops
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.upkeep import UpkeepStateService as state
 
@@ -39,6 +40,8 @@ LOG_LENGTH = 20000
 ALONE = {"SYSTEMIZER_ALONE": "1", "SYSTEMIZER_CARRIES": "1"}
 WORK, UNTRACKED, RECEIPT = ".systemizer-", "*\n", "receipt.json"
 COLORS = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# The first line of every prompt, naming the run, which is how a count of what each scheduled job spends tells one run from another.
+MARK = "[SCHEDULED TASK {}]\n"
 
 
 class Failed(Exception):
@@ -93,7 +96,8 @@ def run(prompt, meanwhile=lambda: None, **told):
     command = agent()
     if not command:
         raise Failed("no agent was found; name yours with `systemizer install --agent <name or command>`. `systemizer agents` lists the names")
-    with prompt_file(command, prompt) as (started, words):
+    name = re.sub(r"[^\w-]", "-", told.get(loops.RUN) or "systemizer")
+    with prompt_file(command, MARK.format(name) + prompt) as (started, words):
         return finished(started, words, meanwhile, told)
 
 
