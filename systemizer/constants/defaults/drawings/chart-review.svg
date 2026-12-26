@@ -49,8 +49,8 @@
 <circle cx="444.3" cy="388.0" r="9.0" style="fill:var(--loop)"/><g transform="translate(439.1 382.8) scale(0.431)" style="fill:none;stroke:var(--label);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></g>
 <text x="460.3" y="391.9" style="font-size:11px;fill:var(--loop);font-weight:600">Loop 2 · A Feedback Loop</text>
 <text x="435.3" y="418.0" style="font-size:14px;fill:var(--text);font-weight:600">Reading Dates</text>
-<text x="435.3" y="438.0" style="font-size:12px;fill:var(--soft)">Each chart carries the day it was</text>
-<text x="435.3" y="454.5" style="font-size:12px;fill:var(--soft)">last read whole.</text>
+<text x="435.3" y="438.0" style="font-size:12px;fill:var(--soft)">Each chart carries the day a reader</text>
+<text x="435.3" y="454.5" style="font-size:12px;fill:var(--soft)">last found it right.</text>
 <path class="hex" d="M47.7 585.6Q50.0 579.0 57.0 579.0L287.0 579.0Q294.0 579.0 296.3 585.6L309.7 625.4Q312.0 632.0 309.7 638.6L296.3 678.4Q294.0 685.0 287.0 685.0L57.0 685.0Q50.0 685.0 47.7 678.4L34.3 638.6Q32.0 632.0 34.3 625.4Z" style="fill:var(--tint);stroke:var(--loop);stroke-width:1.8"/>
 <circle cx="75.0" cy="600.0" r="9.0" style="fill:var(--loop)"/><g transform="translate(69.8 594.8) scale(0.431)" style="fill:none;stroke:var(--label);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 21V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16"/><path d="M2 21h20"/><path d="M15 12v.01"/></g>
 <text x="91.0" y="603.9" style="font-size:11px;fill:var(--loop);font-weight:600">A Gate</text>

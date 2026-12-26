@@ -9,7 +9,7 @@ from systemizer.services.registers.SystemExtensionService import added
 from systemizer.services.registers.SystemPlaceService import own
 
 # Files that talk about every system, so a name in them is not a connection.
-QUIET = (register.NAME, "lessons.txt", "published.txt", "streamline.json")
+QUIET = (register.NAME, "lessons.txt", "published.txt", "streamline.json", "proof.json")
 
 
 def owned_files(systems, tracked):
