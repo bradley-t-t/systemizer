@@ -13,6 +13,7 @@ from systemizer.services.upkeep.DefaultSystemService import with_map
 
 CONSTANTS = pathlib.Path(__file__).resolve().parents[2] / "constants"
 TEXTS = {"method": CONSTANTS / "methods" / "method.txt", "judge": CONSTANTS / "methods" / "judge.prompt.txt",
+         "recheck": CONSTANTS / "methods" / "recheck.prompt.txt",
          "streamline": CONSTANTS / "methods" / "streamline.prompt.txt", "use": CONSTANTS / "methods" / "use.prompt.txt",
          "failures": CONSTANTS / "methods" / "failures.prompt.txt", "corrections": CONSTANTS / "methods" / "corrections.prompt.txt",
          "skills": CONSTANTS / "methods" / "skills.prompt.txt",

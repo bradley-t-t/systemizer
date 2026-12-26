@@ -12,6 +12,7 @@ from systemizer.services.hints import DoorService as door
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.loops import LoopService as loops
 from systemizer.services.pages.SystemPageService import page_hash, page_html, page_template, published
+from systemizer.services.proofs.ProofService import unsourced
 from systemizer.services.registers.SystemChangeService import base_register, overreach, self_checked, unrecorded
 from systemizer.services.registers.SystemEntryService import drawings_of, load, misordered, overview_drawing, projects, public_charts, stored
 from systemizer.services.registers.SystemExtensionService import added
@@ -83,6 +84,7 @@ def counts(at_door=False):
         found["unrecorded"] = [] if fault else unrecorded(base)
         unanswered, found["ungated"] = ([], []) if fault else door.judged(base)
         found["unruled"] = [] if fault else door.unruled(base)
+        found["unsourced"] = [] if fault else unsourced(base)
         found["unanswered"] = [told(hint) for hint in unanswered]
         return with_added(found, systems, at_door)
     today = datetime.date.today()
@@ -98,6 +100,8 @@ def counts(at_door=False):
     found["unanswered"] = [told(hint) for hint in answers.waiting()]
     found["unproven"] = changes.overdue()
     found["unruled"] = loops.unruled()
+    base, fault = base_register()
+    found["unsourced"] = [] if fault else unsourced(base)
     found["stale"], found["untested"] = (added("stale") or stale_paths)(systems)
     return with_added(found, systems, at_door)
 

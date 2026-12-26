@@ -8,6 +8,7 @@ from systemizer.services.chats import CorrectionService as corrections
 from systemizer.services.chats import SkillLessonService as skill_lessons
 from systemizer.services.hints import HintToolService as hint_tools
 from systemizer.services.notices import NoticeService as notices
+from systemizer.services.proofs import ProofToolService as proof_tools
 from systemizer.services.registers import RegisterToolService as register_tools
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemShapeService import malformed
@@ -18,7 +19,7 @@ STATELESS, OLDER = ("2026-07-28",), ("2025-11-25", "2025-06-18", "2025-03-26", "
 META = "io.modelcontextprotocol/"
 PARSE, REQUEST, METHOD, PARAMS, VERSION = -32700, -32600, -32601, -32602, -32022
 CACHE_MS = 300000
-TOOLS = {**register_tools.TOOLS, **notices.TOOLS, **hint_tools.TOOLS, **corrections.TOOLS, **skill_lessons.TOOLS, **results.TOOLS}
+TOOLS = {**register_tools.TOOLS, **notices.TOOLS, **hint_tools.TOOLS, **proof_tools.TOOLS, **corrections.TOOLS, **skill_lessons.TOOLS, **results.TOOLS}
 INSTRUCTIONS = ("Reads the register of systems and checks its charts. Puts alerts and approval requests in front of the owner on their Systems Index, and "
                 "brings their answers back. Call read_answers at the start of a run. An owner's answer is theirs alone: never write one yourself.")
 

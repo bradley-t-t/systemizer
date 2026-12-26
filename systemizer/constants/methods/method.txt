@@ -104,6 +104,19 @@ Wording, the same on every chart:
 
 The terms, wherever a system is written about: a *chart* is the picture of one system, made of *boxes* and *arrows*. A *feedback loop* notices something, decides whether it is wrong and pushes it back. A *tool* does a job and decides nothing. A name says what the system is, and its commands belong in `files`.
 
+## Proof
+
+Every box and arrow has proof: the lines of the real files that show it is true. `proof.json` beside the register keeps them, and only the tools write it.
+
+- **Compare first.** Read the lines, then the words, part by part: the order, the numbers, how much it covers and when it applies. Correct the words until the lines bear all of them out, then call `record_proof` with those lines word for word. Nothing goes on a chart without it.
+- **Choose the lines that decide it:** the condition, the limit, the call or the schedule, never a comment that only repeats the words. One to four are enough. An arrow rests on the line where one side hands over to the other.
+- **`unseen`** is for a box no file can show, such as a step only a person takes, with the reason. A box or arrow of kind `miss` needs no proof.
+- **A file is named as `files` names it.** One the entry does not list yet goes in `files` too.
+- **A script watches the lines.** `systemizer proof` lists each box whose line has changed or gone, whose words are new, or that only its writer has compared. `systemizer recheck` hands those to a second reader, and the default system `chart-review` does so within twelve hours. A file this computer cannot read is left to the next reading of the whole chart.
+- **Proof cannot see what is missing,** or words that say slightly more than their lines. So `record_reading` keeps each reading of a whole chart that found it right: two for a chart that is new or drawn again, by two readers at least three hours apart, then one every three days.
+
+The file holds fingerprints of the lines and never their words. `systemizer proof <system>` prints the lines as the files hold them now.
+
 Show only stored charts. Run `systemizer build`, then `systemizer png <slug>`, and show the picture it prints. A design that has no entry yet is described in words.
 
 ## Notification cards
@@ -212,15 +225,15 @@ Read the files, then run the ten tests. Give each one pass or fail in one plain 
 2. Design against the ten tests before writing code: the stock, the goal, the count, each loop, the door, the cap, the judge and the watcher. Say the design in words. When the design asked for fails a test, say which, give the better one and what it costs.
 3. A system that would contact anyone (an email, a text, a call, a post) is built only once the owner says yes to that contact. Without the owner there to ask, ask through an `approvals` card.
 4. Build it, then prove its count on a real run, and look at the result from outside the system: what a person would see when it worked.
-5. Add its entry, dated today, with a `result` that says what you looked at. Answer the `goals` hint a new system opens, and any other it brings in. Go to After every edit.
+5. Add its entry, dated today, with a `result` that says what you looked at, and record the proof of each box and arrow. Answer the `goals` hint a new system opens, and any other it brings in. Go to After every edit.
 
 ## Change
 
 1. Show the chart as it is, and say in words what the change will do. Look for approval gates and do what Approval gates says. When the change joins, cuts or simplifies, or the system has a gate, call `start_change` first and follow Streamline.
 2. Make the change everywhere the system lives.
 3. When what the system does changed, copy `now` to the front of `prior` with `until` and `why`, then edit `now`. Keep 3. Write `why` as "did this, because of this, so it means this", in at most two sentences and 200 characters, about the system and never about the chart. It holds the words "because" and "so", and names no file, ticket or commit. New wording, a moved box or a feedback arrow corrected to a flow between the same two boxes adds no prior; reword the same box in the newest prior too.
-4. Bring `goal`, `stock`, `files` and the links up to date.
-5. Never set `checked` on an entry you edited. Go to After every edit.
+4. Bring `goal`, `stock`, `files` and the links up to date, and record the proof of each box and arrow you added or reworded.
+5. Never set `checked` on an entry you edited, or call `record_reading` for it. Go to After every edit.
 
 ## Delete
 
@@ -253,15 +266,16 @@ Every count but `untested` must be 0. Each fault prints on its own line with wha
 - `unanswered`: a hint nobody has answered. At the door, only one that the change brings in or whose system it edits, and never a `lessons` hint. A new `checked` date alone is not an edit.
 - `unproven`: a change whose days are over and that nobody has held or undone.
 - `unruled`: a loop recorded as built or turned down whose box no longer says it is missing, while no second reader has ruled on it. At the door also a change that both builds a missing loop and draws it as working.
+- `unsourced`: a box or arrow this change adds or rewords and that has no proof for its words. It counts once the setup keeps any proof.
 - `untested`: a line in `files` that no path can test. It never fails the check.
 - `selfchecked`, at the door: a chart the change both edits and dates.
-- `overreach`, at the door: a change that dates a chart as read and also changes what charts are judged by: a workflow, or a file in the systems folder other than the register, the drawings, `lessons.txt` and `streamline.json`. Setting two systems apart counts too. Make that change in a pull request of its own.
+- `overreach`, at the door: a change that dates a chart as read and also changes what charts are judged by: a workflow, or a file in the systems folder other than the register, the drawings, `lessons.txt`, `proof.json` and `streamline.json`. Setting two systems apart counts too. Make that change in a pull request of its own.
 - `ungated`, at the door: something behind an approval gate changed with no yes on record, or a gate taken off without the owner's word.
 - `unrecorded`, at the door: a system that works differently with no new prior, or a box reworded in `now` and not in the newest prior.
 
 A setup may add counts of its own in `ExtensionService.py` in the systems folder.
 
-These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one, with what `judge.txt` in the systems folder adds. `streamline.txt` does the same for `systemizer streamline`. The default system `chart-review` runs it every week, or as often as the owner chose. Otherwise run it as a separate agent, on a schedule, never in the session that made the edits.
+These counts say the charts are in step with the register. They do not say a chart is true. That takes a second reader: `systemizer judge` prints the prompt for one that reads every chart, with what `judge.txt` in the systems folder adds, and `systemizer recheck` for one that reads only what Proof found, with what `recheck.txt` adds. `streamline.txt` does the same for `systemizer streamline`. The default system `chart-review` runs the first every three days and the second in between, when something waits. Otherwise run it as a separate agent, on a schedule, never in the session that made the edits.
 
 ## What this run learned
 

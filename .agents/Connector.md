@@ -83,6 +83,8 @@ The method's Streamline and Approval gates sections say when to use each of thes
 | `record_result` | Records whether what a system left behind is right. Only the reader that `result-check` starts can call it |
 | `record_loop` | Records what the builder did about a missing loop: built, declined, or waiting on the owner |
 | `rule_loop` | Records what a second reader found about that loop. The run that builds loops is refused |
+| `record_proof` | Keeps the lines that show a box or an arrow is true, after checking that the files hold them |
+| `record_reading` | Records that a second reader compared a whole chart with its files and found it right |
 | `add_gate`, `remove_gate` | Puts an approval gate on a system or one box, or takes it off, in the owner's words |
 
 A change from start to end:

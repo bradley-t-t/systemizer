@@ -4,6 +4,8 @@ It may define any of these functions:
   counts(systems, at_door)   {count: [a line for each fault]}, added to `check`, and to `door` when `at_door` is true; lines under a
                              count the engine has join it
   stale(systems)             (gone, untested) lines for the `files` paths, in place of the engine's own look
+  texts(names)               {`files` line: the file's text, "" when it is gone, or None when it could not be asked} for the files the engine
+                             cannot reach, such as another computer's; a proof that rests on them is watched only with this
   own_path(name)             the repository path a `files` line stands for, or None
   other_names()              {repository path: another name its file goes by}, such as where it is installed
   judged_by()                more repository paths that say how charts are judged, which a review of them may not change
@@ -15,7 +17,7 @@ import sys
 from systemizer.services.registers import SystemRegistryService as register
 
 NAME = "ExtensionService.py"
-WAYS = ("counts", "stale", "own_path", "other_names", "judged_by", "unlinked")
+WAYS = ("counts", "stale", "texts", "own_path", "other_names", "judged_by", "unlinked")
 
 
 @functools.lru_cache(maxsize=None)
