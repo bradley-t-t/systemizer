@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 
+from systemizer.services.agents import AgentListService as listed
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.upkeep import UpkeepStateService as state
 
@@ -18,6 +19,7 @@ PACKAGE = pathlib.Path(__file__).resolve().parents[2]
 CLAUDE = "claude"
 AGENT_SECONDS, PUBLISH_SECONDS, COMMAND_SECONDS = 2 * 3600, 900, 600
 LOOK_SECONDS = 3
+PROMPT = "{prompt}"
 # How often the caller has a turn while an agent works.
 TURN_SECONDS = 600
 # Claude Code stops helpers ten minutes after a printed run's last message, which cuts long work off half done. 0 leaves AGENT_SECONDS as the only limit.
@@ -45,13 +47,18 @@ class Failed(Exception):
 
 def environment(**more):
     """The owner's own PATH as `install` saw it, since a timer starts with almost none."""
-    path = (state.here() or {}).get("path")
-    return {**os.environ, **({"PATH": path} if path else {}), **ALONE, **more}
+    here = state.here() or {}
+    return {**os.environ, **here.get("homes", {}), **({"PATH": here["path"]} if here.get("path") else {}), **ALONE, **more}
+
+
+def search_path():
+    """Where Python finds this same copy of Systemizer, from any folder."""
+    return os.pathsep.join(filter(None, [str(PACKAGE.parent), os.environ.get("PYTHONPATH")]))
 
 
 def itself(*words, at=None):
     """Runs a command of this same copy of Systemizer and returns the finished process."""
-    env = environment(PYTHONPATH=os.pathsep.join(filter(None, [str(PACKAGE.parent), os.environ.get("PYTHONPATH")])))
+    env = environment(PYTHONPATH=search_path())
     return subprocess.run([sys.executable, "-m", "systemizer", *words, "--at", str(at or register.home())], capture_output=True, text=True,
                           encoding="utf-8", cwd=register.repo(), env=env, stdin=subprocess.DEVNULL, timeout=COMMAND_SECONDS)
 
@@ -61,25 +68,53 @@ def last_words(done):
     return " ".join(said[-300:].split()) or f"it ended with {done.returncode} and said nothing"
 
 
+def quoted(path):
+    return subprocess.list2cmdline([str(path)]) if os.name == "nt" else shlex.quote(str(path))
+
+
+def start_of(one):
+    """The command that starts a known agent with nobody there, or None when this computer has no such program. It has each step reviewed
+    in the owner's place where the agent can do that."""
+    found = listed.on_path(one, environment()["PATH"])
+    return f'{quoted(found)} {one["run"].replace("{kept}", str(state.folder()))}' if found else None
+
+
 def agent():
-    """The command that starts the owner's agent with a prompt on its standard input, or None when there is none."""
+    """The command that starts the owner's agent, or None when there is none. The prompt goes in on its standard input, or in a file whose
+    path takes the place of {prompt}."""
     own = (state.here() or {}).get("agent")
     if own:
-        return own
-    claude = shutil.which(CLAUDE, path=environment()["PATH"])
-    # Auto mode has each step reviewed in the owner's place.
-    return f"{shlex.quote(claude) if os.name != 'nt' else subprocess.list2cmdline([claude])} -p --permission-mode auto" if claude else None
+        return start_of(listed.named(own)) if listed.named(own) else own
+    return next(filter(None, map(start_of, listed.known())), None)
 
 
 def run(prompt, meanwhile=lambda: None, **told):
     """One run of the owner's agent, with `told` in its environment. `meanwhile` is called every few minutes until it ends. Returns its report."""
     command = agent()
     if not command:
-        raise Failed("no agent was found; name yours with `systemizer install --agent '<command that reads a prompt on standard input>'`")
+        raise Failed("no agent was found; name yours with `systemizer install --agent <name or command>`. `systemizer agents` lists the names")
+    with prompt_file(command, prompt) as (started, words):
+        return finished(started, words, meanwhile, told)
+
+
+@contextlib.contextmanager
+def prompt_file(command, prompt):
+    """The command and what goes in on its standard input, with the prompt in a file while it runs when the command asks for one."""
+    if PROMPT not in command:
+        yield command, prompt
+        return
+    state.folder().mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="prompt-", dir=state.folder()) as place:
+        file = pathlib.Path(place) / "prompt.md"
+        file.write_text(prompt, encoding="utf-8")
+        yield command.replace(PROMPT, str(file)), ""
+
+
+def finished(command, words, meanwhile, told):
     ends = time.monotonic() + AGENT_SECONDS
     with subprocess.Popen(command, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                           cwd=register.repo(), env=environment(**HELPERS_FINISH, **told)) as agents_own:
-        said, words = None, prompt
+        said = None
         while said is None:
             try:
                 said = agents_own.communicate(words, timeout=max(1, min(TURN_SECONDS, ends - time.monotonic())))
@@ -100,9 +135,8 @@ def run(prompt, meanwhile=lambda: None, **told):
 
 def command(words, page):
     """Runs the owner's own publish command, with the page's path where it says {page}."""
-    path = subprocess.list2cmdline([str(page)]) if os.name == "nt" else shlex.quote(str(page))
     try:
-        done = subprocess.run(words.replace("{page}", path), shell=True, capture_output=True, text=True, encoding="utf-8", cwd=register.repo(),
+        done = subprocess.run(words.replace("{page}", quoted(page)), shell=True, capture_output=True, text=True, encoding="utf-8", cwd=register.repo(),
                               env=environment(), stdin=subprocess.DEVNULL, timeout=COMMAND_SECONDS)
     except subprocess.TimeoutExpired:
         raise Failed(f"the publish command was still running after {COMMAND_SECONDS // 60} minutes and was stopped") from None

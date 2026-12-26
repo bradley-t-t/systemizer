@@ -1,4 +1,4 @@
-"""Reads the owner's own Claude Code chats on this computer: what they typed, and the skills that ran. Nothing read here leaves the
+"""Reads the owner's own chats with their agents on this computer: what they typed, and the skills that ran. Nothing read here leaves the
 computer except to the owner's own agent, and a chat that a program started is left out."""
 import datetime
 import hashlib
@@ -7,7 +7,9 @@ import pathlib
 import re
 import time
 
-CHATS = "~/.claude/projects"
+from systemizer.services.agents import AgentListService as listed
+from systemizer.services.chats import ChatFormService as forms
+
 DAY = 24 * 3600
 # A chat is read once nobody has written in it for this long, so a fault put right in the same chat is seen with its fix.
 QUIET = 3600
@@ -16,6 +18,10 @@ SAID, BEFORE = 3000, 900
 PROGRAM = "sdk"
 TAGGED = re.compile(r"<([a-z_-]+)\b[^>]*>.*?</\1\b[^>]*>|<[a-z_-]+\b[^>]*/>", re.S)
 COMMAND = re.compile(r"<command-name>/?([^<]+)</command-name>")
+# A skill the owner starts by name, and the words they gave it.
+CALL = re.compile(r"[/$](?:skill:)?([a-z][\w:.-]*)(?:\s+(.*))?", re.S)
+# How Systemizer tells an agent it started that nobody is there. A chat that opens so is none of the owner's.
+STARTED = "A timer started you"
 # In a project's thread the owner's words come wrapped with what they answer, and only the one marked is new and theirs.
 WRAPPED = re.compile(r'<message\b(?=[^>]*\btrigger="true")(?=[^>]*\bfrom="human")(?=[^>]*\btrust="principal")[^>]*>(.*?)</message>', re.S)
 
@@ -65,7 +71,7 @@ def mark(*parts):
 
 
 def chat(file, since):
-    """One chat as {"file", "title", "said": [what the owner typed], "skills": [the skills that ran]}."""
+    """One Claude Code chat as {"file", "title", "said": [what the owner typed], "skills": [the skills that ran]}."""
     before, found, last = "", {"file": str(file), "title": "", "said": [], "skills": []}, None
     with open(file, encoding="utf-8", errors="replace") as lines:
         for line in lines:
@@ -100,13 +106,59 @@ def chat(file, since):
     return found
 
 
+def gathered(file, rows, since):
+    """A chat of any other agent, in the same shape, from the rows its form gives."""
+    before, found, last = "", {"file": str(file), "title": "", "said": [], "skills": []}, None
+    for kind, at, text in rows:
+        words = text.strip()
+        if kind == "title":
+            found["title"] = words
+        elif kind == "answer":
+            before = words or before
+            if last and not last["after"]:
+                last["ended"] = before[-BEFORE:]
+        else:
+            called = CALL.fullmatch(words) if kind == "said" else None
+            name, words = (called[1], own_words(called[2] or "")) if called else (words, "") if kind == "skill" else (None, own_words(words))
+            if name and at >= since and not (last and last["skill"] == name and not last["after"] and not last["ended"]):
+                last = {"id": mark(at, name), "at": at, "skill": name, "after": [], "ended": ""}
+                found["skills"].append(last)
+            if words and at >= since:
+                found["said"].append({"id": mark(at, words), "at": at, "said": words[:SAID], "before": before[-BEFORE:]})
+                if last and not name:
+                    last["after"].append(words[:BEFORE])
+    found["title"] = found["title"] or next((row["said"][:80] for row in found["said"]), "")
+    return found
+
+
+def files(one):
+    """The files one agent keeps its chats in."""
+    kept = one.get("chats")
+    top = pathlib.Path(kept["in"]).expanduser() if kept and "in" in kept else listed.home(one)
+    return sorted(top.glob(kept["files"])) if kept else []
+
+
+def read(form, file, since, floor):
+    """The chats in one file of any other agent, without those a program started."""
+    found = forms.opencode(file, floor) if form == "opencode" else [(None, forms.FORMS[form](file))]
+    for name, rows in found:
+        if rows and not any(kind == "said" and STARTED in text for kind, _, text in rows):
+            yield gathered(f"{file}#{name}" if name else file, rows, since)
+
+
 def chats(days):
     """The chats somebody wrote in over the last so many days and that are quiet now."""
     now = time.time()
-    since = datetime.datetime.fromtimestamp(now - days * DAY, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
-    for file in sorted(pathlib.Path(CHATS).expanduser().glob("*/*.jsonl")):
-        try:
-            if now - days * DAY < file.stat().st_mtime < now - QUIET:
-                yield chat(file, since)
-        except OSError:
-            continue
+    floor = now - days * DAY
+    since, quiet = (datetime.datetime.fromtimestamp(at, datetime.timezone.utc).strftime(forms.STAMP) for at in (floor, now - QUIET))
+    for one in listed.known():
+        for file in files(one):
+            form = one["chats"]["form"]
+            try:
+                # One database holds every chat of OpenCode, so its own age says nothing about any of them.
+                if form == "opencode":
+                    yield from (held for held in read(form, file, since, floor) if all(row["at"] < quiet for row in held["said"]))
+                elif floor < file.stat().st_mtime < now - QUIET:
+                    yield from [chat(file, since)] if form == "claude" else read(form, file, since, floor)
+            except OSError:
+                continue

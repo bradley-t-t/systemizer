@@ -1,15 +1,17 @@
 """Sets up the systems Systemizer comes with: their entries and charts in the owner's register, and the timer that runs them."""
 import os
-import pathlib
 import shlex
 import sys
 import time
 
+from systemizer.services.agents import AgentListService as listed
 from systemizer.services.charts.SystemStoredChartService import draw_new
+from systemizer.services.chats import ChatReadService as reader
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemShapeService import malformed
 from systemizer.services.upkeep import AgentRunService as agents
 from systemizer.services.upkeep import DefaultSystemService as defaults
+from systemizer.services.upkeep import IndexPageService as index_page
 from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import TimerService as timer
 from systemizer.services.upkeep import UpkeepStateService as state
@@ -51,7 +53,8 @@ def keep(given):
     """Keeps what this computer needs to know, and never drops what it was told before."""
     known = state.here() or {}
     asked = {name: given[name] for name in ("agent", "publish", "command") if name in given}
-    state.change(path=os.environ.get("PATH", ""), set=time.time(), **{name: None if value == "off" else value for name, value in asked.items()})
+    shown = index_page.chosen(given.get("page"), given.get("also-at"))
+    state.change(path=os.environ.get("PATH", ""), set=time.time(), homes=listed.moved() or None, **shown, **{name: None if value == "off" else value for name, value in asked.items()})
     # Whoever installs again may have fixed what made a job rest.
     for slug in (state.here() or {}).get("jobs", {}):
         state.note(slug, fails=None)
@@ -69,6 +72,7 @@ def run_them():
         # The watch goes first, or it would set the timer again.
         watch.place(None)
         timer.place(None)
+        show()
         why = "none is switched on" if not on else "another computer runs them. `systemizer install --here` moves them to this one"
         print(f"timer: not set, because {why}")
         return
@@ -85,21 +89,34 @@ def run_them():
     state.change(watched=time.time(), unwatched=unwatched)
     print(f"watch: could not be set: {unwatched}. Nothing on this computer would notice the timer stopping" if unwatched else
           "watch: every hour, on a timer of its own. It starts the upkeep again when it has stopped, and tells you when it cannot")
-    if index_sync.SLUG in mine:
-        target = index_sync.chosen()
-        print(f"index-sync: publishes to {target}" if target else
-              "index-sync: publishes nothing until you publish the page once and run `systemizer stamp <file>`, or give `--publish <command>`")
+    show()
+    target = index_sync.chosen()
+    if index_sync.SLUG in mine and target:
+        print(f"index-sync: publishes to {target}")
     need = [slug for slug in NEED_AGENT if slug in mine]
     if need:
         command = agents.agent()
-        print(f"{', '.join(need)}: run on your own AI plan, through `{command}`, only when something waits" if command else
-              f"{', '.join(need)}: need an agent, and Claude Code is not on this computer. Name yours with `--agent <command>`")
-    read = [slug for slug in READ_CHATS if slug in mine]
-    if read and has_chats():
-        print(f"{', '.join(read)}: read your Claude Code chats on this computer. What they keep stays outside every repository. "
+        print(f"{', '.join(need)}: run on your own AI plan or model, through `{command}`, only when something waits" if command else
+              f"{', '.join(need)}: need an agent, and none was found. Name yours with `--agent <name or command>`. `systemizer agents` lists the names")
+        one = listed.of(command)
+        if one and not one["approves"]:
+            print(f"{one['name']}: has no review of its own for a run with nobody there, so it carries out every step it decides on")
+    read, chats = [slug for slug in READ_CHATS if slug in mine], [one["name"] for one in listed.known() if reader.files(one)]
+    if read and chats:
+        print(f"{', '.join(read)}: read your {', '.join(chats)} chats on this computer. What they keep stays outside every repository. "
               f"`systemizer install --without {','.join(read)}` switches them off")
 
 
-def has_chats():
-    """Whether there are chats here to read."""
-    return pathlib.Path("~/.claude/projects").expanduser().is_dir()
+def show():
+    """Opens the index on this computer, or closes it, and says where it is."""
+    try:
+        with state.only_one(index_page.SLUG) as mine:
+            if mine:
+                index_page.keep(again=True)
+    except agents.Failed as why:
+        print(f"index: not open, because {why}")
+        return
+    if index_page.address():
+        also = (state.here() or {}).get("also")
+        print(f"index: {index_page.address()}{f', and https://{also}' if also else ''}. Your systems, alerts and approvals are there, and it stays open. "
+              "`systemizer install --page off` closes it")

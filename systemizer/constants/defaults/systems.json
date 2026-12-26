@@ -271,7 +271,7 @@
       "goal": "Make sure the owner never has to give the same criticism twice.",
       "stock": "An unread message is one the owner typed to an agent that nobody has checked for criticism yet. The system wants none.",
       "keep": "low",
-      "files": ["other: Systemizer's own code for `systemizer upkeep owner-corrections`, and the owner's Claude Code chats on this computer"],
+      "files": ["other: Systemizer's own code for `systemizer upkeep owner-corrections`, and the owner's chats with their agents on this computer"],
       "checked": "2026-12-25",
       "now": {
         "nodes": [

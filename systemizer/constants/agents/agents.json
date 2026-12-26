@@ -1,0 +1,110 @@
+[
+  {
+    "slug": "claude", "name": "Claude Code", "maker": "Anthropic", "command": "claude",
+    "home": {"env": null, "usual": "~/.claude"},
+    "run": "-p --permission-mode auto",
+    "approves": "its own review of each step",
+    "skills": "~/.claude/skills", "call": "/systems",
+    "hook": {"file": "settings.json", "at": ["hooks", "SessionStart"], "entry": {"matcher": "startup", "hooks": [{"type": "command", "command": "{hook}", "timeout": 60}]}},
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "chats": {"files": "projects/*/*.jsonl", "form": "claude"},
+    "tried": "account"
+  },
+  {
+    "slug": "codex", "name": "Codex", "maker": "OpenAI", "command": "codex",
+    "home": {"env": "CODEX_HOME", "usual": "~/.codex"},
+    "run": "exec --approve-for-me --add-dir \"{kept}\" -",
+    "approves": "its own review of each step that leaves its sandbox",
+    "skills": "~/.agents/skills", "call": "$systems",
+    "hook": {"file": "hooks.json", "at": ["hooks", "SessionStart"], "entry": {"matcher": "startup", "hooks": [{"type": "command", "command": "{hook}", "timeout": 60}]},
+             "note": "Codex skips a new hook until the owner opens /hooks in Codex and trusts it"},
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "chats": {"files": "sessions/*/*/*/rollout-*.jsonl", "form": "codex"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "antigravity", "name": "Antigravity CLI", "maker": "Google", "command": "agy",
+    "home": {"env": null, "usual": "~/.gemini"},
+    "run": "--mode=auto -p \"Read the file {prompt} and do everything it says.\"",
+    "approves": "its own review of each step, where the account has auto mode",
+    "skills": "~/.agents/skills", "call": "/systems",
+    "hook": {"file": "config/hooks.json", "at": ["systemizer", "SessionStart"], "entry": {"type": "command", "command": "{hook}", "timeout": 60},
+             "says": {"injectSteps": [{"systemMessage": {"systemMessage": "{words}"}}]}},
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "tried": "documentation"
+  },
+  {
+    "slug": "gemini", "name": "Gemini CLI", "maker": "Google", "command": "gemini",
+    "home": {"env": null, "usual": "~/.gemini"},
+    "run": "--approval-mode yolo --skip-trust",
+    "approves": null,
+    "skills": "~/.agents/skills", "call": "/systems",
+    "hook": {"file": "settings.json", "at": ["hooks", "SessionStart"], "entry": {"matcher": "startup", "hooks": [{"type": "command", "command": "{hook}", "timeout": 60000}]}},
+    "connect": ["mcp", "add", "--scope", "user", "systemizer", "{server}"], "disconnect": ["mcp", "remove", "--scope", "user", "systemizer"],
+    "chats": {"files": "tmp/*/chats/session-*.jsonl", "form": "gemini"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "copilot", "name": "GitHub Copilot CLI", "maker": "GitHub", "command": "copilot",
+    "home": {"env": "COPILOT_HOME", "usual": "~/.copilot"},
+    "run": "-s --no-ask-user --assisted-approval",
+    "approves": "its own review of each step",
+    "skills": "~/.agents/skills", "call": "/systems",
+    "hook": {"file": "hooks/systemizer.json", "at": ["hooks", "sessionStart"], "new": {"version": 1}, "entry": {"type": "command", "command": "{hook}", "timeoutSec": 60},
+             "says": {"additionalContext": "{words}"}},
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "chats": {"files": "session-state/*/events.jsonl", "form": "copilot"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "grok", "name": "Grok Build", "maker": "xAI", "command": "grok",
+    "home": {"env": "GROK_HOME", "usual": "~/.grok"},
+    "run": "--prompt-file \"{prompt}\" --permission-mode auto",
+    "approves": "its own review of each step",
+    "skills": "~/.agents/skills", "call": "/systems",
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "chats": {"files": "sessions/*/*/updates.jsonl", "form": "grok"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "qwen", "name": "Qwen Code", "maker": "Alibaba", "command": "qwen",
+    "home": {"env": null, "usual": "~/.qwen"},
+    "run": "--approval-mode auto --allowed-tools run_shell_command,edit,write_file",
+    "approves": "its own review of each step",
+    "skills": "~/.agents/skills", "call": "/systems",
+    "hook": {"file": "settings.json", "at": ["hooks", "SessionStart"], "entry": {"matcher": "startup", "hooks": [{"type": "command", "command": "{hook}", "timeout": 60}]}},
+    "connect": ["mcp", "add", "--scope", "user", "systemizer", "{server}"], "disconnect": ["mcp", "remove", "--scope", "user", "systemizer"],
+    "chats": {"files": "projects/*/chats/*.jsonl", "form": "qwen"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "kimi", "name": "Kimi Code", "maker": "Moonshot AI", "command": "kimi",
+    "home": {"env": "KIMI_CODE_HOME", "usual": "~/.kimi-code"},
+    "run": "-p --stdin",
+    "approves": null,
+    "skills": "~/.agents/skills", "call": "/skill:systems",
+    "hook": {"file": "config.toml", "at": ["hooks"], "entry": {"event": "SessionStart", "matcher": "startup", "command": "{hook}", "timeout": 60}},
+    "connect": {"file": "mcp.json", "at": ["mcpServers", "systemizer"]},
+    "chats": {"files": "sessions/*/*/agents/main/wire.jsonl", "form": "kimi"},
+    "tried": "stand-in"
+  },
+  {
+    "slug": "vibe", "name": "Mistral Vibe", "maker": "Mistral AI", "command": "vibe",
+    "home": {"env": "VIBE_HOME", "usual": "~/.vibe"},
+    "run": "-p --smart-approve --trust",
+    "approves": "its own review of each step",
+    "skills": "~/.agents/skills", "call": "/systems",
+    "connect": ["mcp", "add", "systemizer", "--transport", "stdio", "--command", "{program}", "--arg={argument}"], "disconnect": ["mcp", "remove", "systemizer"],
+    "tried": "stand-in"
+  },
+  {
+    "slug": "opencode", "name": "OpenCode", "maker": "Anomaly", "command": "opencode",
+    "home": {"env": null, "usual": "~/.config/opencode"},
+    "run": "run --auto",
+    "approves": null,
+    "skills": "~/.agents/skills", "call": "/systems",
+    "connect": ["mcp", "add", "systemizer", "--", "{server}"], "disconnect": null,
+    "chats": {"in": "~/.local/share/opencode", "files": "opencode.db", "form": "opencode"},
+    "tried": "stand-in"
+  }
+]
