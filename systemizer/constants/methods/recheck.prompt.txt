@@ -10,7 +10,7 @@ Run `systemizer method` and follow its chart and wording rules, and what it says
    - The system works differently: bring its chart, goal, stock, links and `files` in line as the method's Change section says, then record proof for each box and arrow you touched.
 2. For each chart to read whole, read all its `files`. Compare every box, arrow and link, the goal, the stock and `keep` with what they do, and look for a real part or a safeguard that has no box, a loop that is gone and a missing loop that was built. Correct what is wrong and record its proof. When you changed nothing, call `record_reading` and set `checked` to today.
 3. Never call `record_reading` for a chart you edited, and never set its `checked`: the next reader does.
-4. When a file cannot be read now, leave its box as it is and say so.
+4. When a file only fails to answer now, leave its box as it is and say so. When nothing on this computer can ever read it, record the box with `unseen` and the reason, or it would start a reader at every look. The reading of the whole chart still covers it.
 5. Run `systemizer build`, then `systemizer check`, and settle what your own edits brought in. Land the work, with `proof.json`.
 
 End with a short report: how many boxes and charts you compared, what you corrected and why, what you could not read, and each fault you found outside the register.

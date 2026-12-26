@@ -110,7 +110,7 @@ Every box and arrow has proof: the lines of the real files that show it is true.
 
 - **Compare first.** Read the lines, then the words, part by part: the order, the numbers, how much it covers and when it applies. Correct the words until the lines bear all of them out, then call `record_proof` with those lines word for word. Nothing goes on a chart without it.
 - **Choose the lines that decide it:** the condition, the limit, the call or the schedule, never a comment that only repeats the words. One to four are enough. An arrow rests on the line where one side hands over to the other.
-- **`unseen`** is for a box no file can show, such as a step only a person takes, with the reason. A box or arrow of kind `miss` needs no proof.
+- **`unseen`** is for a box no file can show, with the reason: a step only a person takes, or a file this computer can never read. A box or arrow of kind `miss` needs no proof.
 - **A file is named as `files` names it.** One the entry does not list yet goes in `files` too.
 - **A script watches the lines.** `systemizer proof` lists each box whose line has changed or gone, whose words are new, or that only its writer has compared. `systemizer recheck` hands those to a second reader, and the default system `chart-review` does so within twelve hours. A file this computer cannot read is left to the next reading of the whole chart.
 - **Proof cannot see what is missing,** or words that say slightly more than their lines. So `record_reading` keeps each reading of a whole chart that found it right: two for a chart that is new or drawn again, by two readers at least three hours apart, then one every three days.
