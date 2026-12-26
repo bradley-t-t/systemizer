@@ -2,10 +2,10 @@
 a lesson seen on two days becomes a rule in the skill. The tools here write both, so nothing else in a skill is touched."""
 import datetime
 import os
-import pathlib
 import re
 import shutil
 
+from systemizer.services.agents import AgentListService as listed
 from systemizer.services.chats import ChatReadService as reader
 from systemizer.services.chats import ChatRecordService as record
 from systemizer.services.hints.ChangeService import kept_folder
@@ -18,7 +18,6 @@ from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.setups.SkillSetupService import OURS
 
 SLUG = "skill-lessons"
-SKILLS = "~/.claude/skills"
 # The days of chats a run reads, how old a run has to be before it is read, so that something can come of it, and how long it is remembered.
 READ_DAYS, SETTLED_HOURS, KEPT_DAYS = 14, 24, 60
 MOST = 40
@@ -35,7 +34,7 @@ LESSON_LIMIT, SHOWED_LIMIT = 1000, 500
 def folders():
     """{name: folder} for every skill of the owner's own here: theirs and the repository's. What Systemizer writes is left out."""
     found = {}
-    for top in (pathlib.Path(SKILLS).expanduser(), register.repo() / ".claude" / "skills"):
+    for top in (*listed.skill_folders(), *(register.repo() / own / "skills" for own in (".claude", ".agents"))):
         for file in sorted(top.glob("*/SKILL.md")):
             if os.access(file, os.W_OK) and OURS not in file.read_text(encoding="utf-8", errors="replace"):
                 found.setdefault(file.parent.name, file.parent.resolve())

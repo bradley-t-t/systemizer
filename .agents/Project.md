@@ -4,8 +4,10 @@
 
 Read these when the task needs them:
 
-- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `page`, `stamp`, `upkeep`, `private` or a default system.
+- `Start.md`: before setting Systemizer up for somebody, or changing `init`, `install`, `hook`, `hints`, `streamline`, `door`, `upkeep`, `private` or a default system.
+- `Publish.md`: before publishing the index, or changing `page`, `stamp` or `index-sync`.
 - `Extend.md`: before adding to one setup's page, counts, prompts, repositories or labels, or changing what a setup may add.
+- `Agents.md`: before setting up an agent or a local model, or changing `agents`, `connect`, `disconnect` or `constants/agents/`.
 - `Connector.md`: before raising an alert or asking for an approval, or changing `services/notices/`, `connector` or `serve`.
 - `systemizer/constants/methods/method.txt`: before drawing, judging or changing a system or its chart. It holds the register's fields, what every color and shape means, and each count.
 
@@ -14,9 +16,10 @@ Read these when the task needs them:
 - `systemizer/constants/methods/judge.prompt.txt` is the second reader's prompt, printed by `systemizer judge`. `recheck.prompt.txt` is the one for the few boxes whose proof changed.
 - `services/proofs/` keeps the proof of each box and arrow in `proof.json`, reads the files it rests on and says what has to be compared again. It starts no agent.
 - `.skills/` holds the `/systems` and `/system` skills, the only copy there is, each as `SKILL.txt`. `setup.py` carries them into the package and `systemizer install` writes each out as `SKILL.md`. Keep the line that says so in each one: install replaces no file without it. The skill only points at the command, so a change to the method reaches an agent when the package is upgraded.
+- `constants/agents/agents.json` is the list of AI agents: how each is started, set up and read. `services/agents/` reads it, and no other code names an agent, except what only Claude Code has: publishing to an artifact. `services/setups/AgentSetupService.py` connects one, and `services/chats/ChatFormService.py` turns each agent's chats into the one shape the rest reads.
 - `services/registers/` reads the register, lays the private folder over it and counts. `services/charts/` lays out and draws. `services/notices/` holds the connector, the items it keeps and the server behind `serve`.
 - `services/hints/` finds the signs of overlap and waste, keeps the answers and changes in `streamline.json`, guards the approval gates and hands what waits to an agent. `streamline.prompt.txt` is that agent's prompt. `UseService.py` keeps what was found about each system's use, and `use.prompt.txt` is the prompt for that. `services/routines/` reads the schedules a computer keeps and holds what went wrong until a clean run (`failures.prompt.txt`). `services/chats/` reads the owner's own chats for criticism (`corrections.prompt.txt`) and for what came of a skill (`skills.prompt.txt`). `services/loops/` keeps where each missing loop stands, with `loops.prompt.txt` for the agent that builds one and `prove.prompt.txt` for the second reader, who alone rules on it. `services/results/` keeps whether each system's result is right, with `results.prompt.txt` for the agent that reads them and `result-repairs.prompt.txt` for the one that repairs, which may never record a verdict. `services/setups/` writes the skills and the session hook, and puts the default systems in place.
-- `systemizer/constants/defaults/` is a whole systems folder that holds the default systems. `systemizer init` copies it, and `systemizer install` adds what is missing to a register that already exists. They are also the worked examples, so add no others. `services/upkeep/` adds them, sets the timer and runs them. `WatchService.py` sets a second timer on a script from `constants/watches/`, which must go on working when Python or Systemizer does not. `ReleaseService.py` says when a newer version is out. What one computer knows, such as where it may publish, is in `~/.local/share/systemizer/upkeep.json`. `publish.prompt.txt` is the prompt for publishing to a Claude artifact, and `notices.prompt.txt` the one that carries alerts there and answers back.
+- `systemizer/constants/defaults/` is a whole systems folder that holds the default systems. `systemizer init` copies it, and `systemizer install` adds what is missing to a register that already exists. They are also the worked examples, so add no others. `services/upkeep/` adds them, sets the timer and runs them. `IndexPageService.py` keeps the index open on the owner's computer. `WatchService.py` sets a second timer on a script from `constants/watches/`, which must go on working when Python or Systemizer does not. `ReleaseService.py` says when a newer version is out. What one computer knows, such as where it may publish, is in `~/.local/share/systemizer/upkeep.json`. `publish.prompt.txt` is the prompt for publishing to a Claude artifact, and `notices.prompt.txt` the one that carries alerts there and answers back.
 - `services/pages/` builds the index page from `constants/pages/index.html` and the styles and scripts in `parts/`. Each `PART` line takes one part, and each `SLOT` line takes a file of that name from the setup's own `page/`. `PagePieceService.py` cuts the finished page into the files a Claude artifact gets, and `pieces.html` is the script that puts them together again.
 
 ## Commands
@@ -57,7 +60,8 @@ Raise `version` in `pyproject.toml` to release. `release.yml` publishes each ver
 - Never let `install` change an entry that is already in a register, or bring one back.
 - Add whatever a reader can open, pick or type on the page to `parts/PageCarry.js`, so that an open page keeps it when a new version takes over.
 - Use in a page part only what every setup has. A script may use what an earlier part defines.
-- Change `Start.md`, `Extend.md` and `Connector.md` with any command they name.
+- Build a feature for every agent on the list first. What only one of them can do is an addition, and `Agents.md` says so.
+- Change `Start.md`, `Agents.md`, `Publish.md`, `Extend.md` and `Connector.md` with any command they name.
 
 ## Contributing
 

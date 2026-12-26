@@ -1,13 +1,18 @@
 """Charts every system you run and counts what is missing or out of date.
 
-  systemizer install [folder]   write the /systems and /system skills for an AI agent (default: ~/.claude/skills) and, for Claude
-                                Code, the hook that hands it what `hints` finds; --no-hook turns the hook off, --hook on again.
-                                In a repository with a systems folder it also adds the systems Systemizer comes with and sets
-                                the timer that runs them. --without <names> and --with <names> switch them, by slug with commas
+  systemizer install [folder]   write the /systems and /system skills where your AI agent reads them, or in a folder you name, and
+                                the hook that hands it what `hints` finds; --no-hook turns the hook off, --hook on again.
+                                In a repository with a systems folder it also adds the systems Systemizer comes with, sets the
+                                timer that runs them and opens your index on this computer, where it stays open. --agent <name
+                                or command> says which agent runs the jobs; --page off closes the index, --page on opens it and
+                                --page <port> moves it; --also-at <name> lets a device of yours open it under one more name.
+                                --without <names> and --with <names> switch them, by slug with commas
                                 between or `all`; --here moves them to this computer; --hours chart-review=12 runs one at a pace
-                                of your own, and =usual at its own again; --agent <command> names an agent other than Claude
-                                Code; --publish <command> names how the page goes out, with {page} for its file, and
+                                of your own, and =usual at its own again; --publish <command> names how the page goes out, with {page} for its file, and
                                 --publish off drops it; --command <command> says how this computer starts Systemizer
+  systemizer agents             list the AI agents Systemizer knows, what each can do and which one runs your jobs
+  systemizer connect <agent>    give one more agent the skills, the session hook and the connector
+  systemizer disconnect <agent>   take the hook and the connector out of it again
   systemizer method             print the method an agent follows
   systemizer upkeep [name]      run the systems Systemizer comes with that are due, or one now; the timer starts this
   systemizer routines           list the scheduled jobs of yours it watches, and how each last ended; exit 1 when one has a problem
@@ -29,7 +34,7 @@
   systemizer png <name>         make one stored chart a PNG and print its path; add --light for a white one
   systemizer svg <name>         print one stored chart as its file holds it
   systemizer page <out.html>    write the index page
-  systemizer serve [port]       show the index page on this computer, with its alerts and approvals live
+  systemizer serve [port]       show the index page on this computer until you stop it, with its alerts and approvals live
   systemizer connector          the MCP server that lets agents read systems, ask the owner and change systems safely; an agent starts it
   systemizer connector <tool> [json]   run one of its tools from a script
   systemizer stamp              record that the page as it builds now is the one published; from then on `check` counts a page that differs
@@ -47,7 +52,6 @@ from systemizer.services.hints import StreamlineService as streamline
 from systemizer.services.hints import UseService as use
 from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices import ConnectorService as connector
-from systemizer.services.notices import IndexServerService as index_server
 from systemizer.services.pages.SystemPageService import page_hash, page_html, published
 from systemizer.services.proofs import ProofService as proofs
 from systemizer.services.registers import SystemRegistryService as register
@@ -56,13 +60,15 @@ from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
 from systemizer.services.routines import RoutineFailureService as failures
 from systemizer.services.routines import RoutineReportService as reports
+from systemizer.services.setups import AgentSetupService as agent_setup
 from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.setups import UpkeepSetupService as upkeep_setup
+from systemizer.services.upkeep import IndexPageService as index_page
 from systemizer.services.upkeep import IndexSyncService as index_sync
 from systemizer.services.upkeep import UpkeepService as upkeep
 
 # What `install` takes with a value after it.
-INSTALL_VALUES = ("--with", "--without", "--hours", "--agent", "--publish", "--command")
+INSTALL_VALUES = ("--with", "--without", "--hours", "--agent", "--publish", "--command", "--page", "--also-at")
 
 
 def list_systems():
@@ -122,8 +128,15 @@ def main(words=None):
         lay_out_all()
     match command, rest:
         case "install", [] | [_]:
-            setup.install(*rest, hook=hook)
+            index_page.chosen(given.get("page"), given.get("also-at"))
+            setup.install(*rest, hook=hook, agents=agent_setup.set_up(given.get("agent")))
             upkeep_setup.install(given, here)
+        case "agents", []:
+            agent_setup.list_all()
+        case "connect", [name]:
+            sys.exit(agent_setup.connect(name, hook))
+        case "disconnect", [name]:
+            sys.exit(agent_setup.disconnect(name))
         case "upkeep", [] | [_]:
             sys.exit(upkeep.upkeep(*rest))
         case "routines", []:
@@ -148,8 +161,8 @@ def main(words=None):
             sys.exit(streamline.prompt(setup.prompt(command), loops.facts()))
         case "prove", []:
             sys.exit(streamline.prompt(setup.prompt(command), loops.proof_facts()))
-        case "hook", []:
-            streamline.hook()
+        case "hook", [] | [_]:
+            streamline.hook(*rest)
         case "init", []:
             setup.start()
         case "list", []:
@@ -165,9 +178,9 @@ def main(words=None):
         case "svg", [name]:
             print(chart(name))
         case "serve", []:
-            index_server.serve()
+            index_page.serve()
         case "serve", [port] if port.isdecimal():
-            index_server.serve(int(port))
+            index_page.serve(int(port))
         case "connector", []:
             connector.serve()
         case "connector", [tool] | [tool, _]:

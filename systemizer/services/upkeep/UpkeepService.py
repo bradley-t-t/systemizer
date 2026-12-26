@@ -13,6 +13,7 @@ from systemizer.services.chats import SkillLessonService as skill_lessons
 from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.loops import LoopService as loops
+from systemizer.services.notices.NoticeService import waits_here
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.proofs import ProofService as proofs
 from systemizer.services.registers import SystemRegistryService as register
@@ -23,6 +24,7 @@ from systemizer.services.routines import RoutineFailureService as failures
 from systemizer.services.routines import RoutineScheduleService as schedules
 from systemizer.services.setups import SkillSetupService as setup
 from systemizer.services.upkeep import AgentRunService as agents
+from systemizer.services.upkeep import IndexPageService as index_page
 from systemizer.services.upkeep import IndexSyncService as index
 from systemizer.services.upkeep import NoticeCarryService as notices
 from systemizer.services.upkeep import ReleaseService as release
@@ -83,10 +85,11 @@ def report(slug, words):
 
 
 def meanwhile():
-    """Keeps the published index in step while an agent works, which can take hours and holds up the timer's next start."""
+    """Keeps the index open or in step while an agent works, which can take hours and holds up the timer's next start."""
     # Whatever goes wrong here, the agent's work goes on and the timer's next start tries again.
     with contextlib.suppress(Exception, SystemExit):
         state.beat()
+        carry_out(index_page.SLUG, False)
         register.git_out("fetch", "--quiet", "origin", timeout=register.FETCH_SECONDS)
         if index.SLUG in running():
             carry_out(index.SLUG, False)
@@ -275,7 +278,7 @@ def build_loops(again):
     return said
 
 
-JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, REVIEW: review, "streamlining": lambda again: daily("streamlining", "streamline", again),
+JOBS = {index_page.SLUG: lambda again: index_page.keep(), notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, REVIEW: review, "streamlining": lambda again: daily("streamlining", "streamline", again),
         "use-check": lambda again: daily("use-check", "use", again), loops.SLUG: build_loops, results.SLUG: check_results}
 
 
@@ -323,7 +326,7 @@ def upkeep(only=None):
     if only and only not in mine:
         sys.exit(f"{only} does not run on this computer. `systemizer install --with {only}` switches it on, and `--here` moves the upkeep here.")
     with alone():
-        well = [carry_out(slug, bool(only)) for slug in mine if only in (None, slug)]
+        well = [carry_out(index_page.SLUG, False), *(carry_out(slug, bool(only)) for slug in mine if only in (None, slug))]
         # Last, so that what this run raised is on the index at once.
         well.append(carry_out(notices.SLUG, False))
         watched()
@@ -332,9 +335,9 @@ def upkeep(only=None):
 
 def watched():
     """Keeps the watch set, and leaves it the words for an owner no alert can reach."""
-    job, here = state.job(notices.SLUG), state.here()
+    job, here, waits, page = state.job(notices.SLUG), state.here(), waits_here(), index_page.address()
     watch.trouble("Systemizer cannot put its alerts on your index, so you may be missing some. Ask your AI agent to run: systemizer check"
-                  if job.get("fails", 0) >= TRIES else None)
+                  if job.get("fails", 0) >= TRIES else f"Your systems wait for an answer to {len(waits)}. Open your index: {page}" if waits and page else None)
     words = timer.words(here.get("command"))
     if words and time.time() - here.get("watched", 0) > DAY:
         fault = watch.place(words)
@@ -344,8 +347,10 @@ def watched():
 @contextlib.contextmanager
 def alone():
     """Marks this process, as it marks every agent it starts, as one with nobody there."""
-    before = {name: os.environ.get(name) for name in agents.ALONE}
-    os.environ.update(agents.ALONE)
+    # A timer starts with none of the owner's own choices of where an agent keeps its files.
+    here = {**(state.here() or {}).get("homes", {}), **agents.ALONE}
+    before = {name: os.environ.get(name) for name in here}
+    os.environ.update(here)
     try:
         yield
     finally:
@@ -362,7 +367,7 @@ def faults():
     now, out = time.time(), []
     if now - here.get("tick", here.get("set", now)) > QUIET:
         out.append("the timer has not run for a day; run `systemizer install` to set it again")
-    for slug in [*mine, notices.SLUG]:
+    for slug in [*mine, notices.SLUG, index_page.SLUG]:
         job = state.job(slug)
         if job.get("fails", 0) >= TRIES:
             out.append(f"{slug} failed {job['fails']} times in a row: {job.get('said')}")

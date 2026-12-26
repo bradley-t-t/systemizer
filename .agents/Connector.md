@@ -4,13 +4,13 @@ Read the register and check its charts with `systemizer connector`, put an alert
 
 ## Connect an agent
 
-Run the connector, an MCP server, on the computer that holds the systems folder. It speaks over standard input and output, so an agent on another computer cannot reach it. For Claude Code, from the top of the repository that holds the setup:
+The connector is an MCP server on the computer that holds the systems folder. It speaks over standard input and output, so an agent on another computer cannot reach it. From the top of the repository that holds the setup, add it to an agent on [the list](Agents.md#agents-on-the-list):
 
 ```bash
-claude mcp add systemizer -- systemizer connector --at "$PWD/systems"
+systemizer connect codex
 ```
 
-Give any other MCP client the same command, `systemizer connector --at <folder>`. In a script, name a tool and give its arguments as JSON, with no MCP client. A refused call prints the reason and exits with 1:
+This also gives that agent the skill and the session hook. `systemizer disconnect codex` takes the hook and the connector out again. Give any other MCP client the command `systemizer connector --at <folder>`. In a script, name a tool and give its arguments as JSON, with no MCP client. A refused call prints the reason and exits with 1:
 
 ```bash
 systemizer connector read_answers
@@ -110,8 +110,8 @@ A system with an approval gate can call `ask_approval` with no card. After the y
 
 ## Choose where items are kept
 
-- **On one computer.** Run `systemizer serve`. It shows the index at `http://127.0.0.1:8787` to that computer only, and new items appear within a few seconds. Name another port with `systemizer serve <port>`. Items are files in `systems/notices/`, which Git ignores. To keep them elsewhere, name a folder in `systems.json`: `"notices": "~/.config/notices"`. The disk must have file locks: on one that reports it has none, every write is refused, and a network disk that locks for each computer alone protects only the agents on one computer.
-- **In a Claude artifact,** to let the owner answer from any device. Publish the page with the `db` capability and put its link in `systems.json`: `"index": "https://claude.ai/artifact/..."`. [Start.md](Start.md#publish-the-page) says how it then stays in step. Use a private artifact, or set the store's rules so that only the owner can write. The connector cannot sign in to Claude: it checks each item and returns the exact write, which the agent sends with its artifact tools. An agent without those tools cannot raise anything there, and `serve` refuses to run.
+- **On the owner's computer,** the usual place, with any agent. `systemizer install` keeps [the index](Start.md#the-index) open there, and new items appear within a few seconds. Without the default systems, `systemizer serve` shows it until it is stopped. Items are files in `systems/notices/`, which Git ignores. To keep them elsewhere, name a folder in `systems.json`: `"notices": "~/.config/notices"`. The disk must have file locks: on one that reports it has none, every write is refused, and a network disk that locks for each computer alone protects only the agents on one computer.
+- **In a Claude artifact,** for owners who use Claude and want to answer from any device. Publish the page with the `db` capability and put its link in `systems.json`: `"index": "https://claude.ai/artifact/..."`. [Publish.md](Publish.md) says how it then stays in step. Use a private artifact, or set the store's rules so that only the owner can write. The connector cannot sign in to Claude: it checks each item and returns the exact write, which the agent sends with its artifact tools. An agent without those tools cannot raise anything there, and `serve` refuses to run.
 
 A page opened as a plain file or from a web host has no store, so its Alerts and Approvals pages only say how to open the index with them.
 

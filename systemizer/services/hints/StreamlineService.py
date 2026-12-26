@@ -5,15 +5,16 @@ import os
 import pathlib
 import sys
 
+from systemizer.services.agents import AgentListService as listed
 from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.hints import HintLogService as log
 from systemizer.services.hints.GateService import alone, gates
 from systemizer.services.notices import NoticeService as notices
-from systemizer.services.notices import NoticeStoreService as store
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemShapeService import malformed
+from systemizer.services.upkeep import IndexPageService as index_page
 from systemizer.services.upkeep import ReleaseService as release
 from systemizer.services.upkeep import UpkeepService as upkeep
 from systemizer.services.upkeep.AgentRunService import agent
@@ -22,6 +23,8 @@ from systemizer.services.upkeep.AgentRunService import agent
 HANDED = "~/.local/share/systemizer/handed.json"
 # How a session started by a program, with nobody in it, names itself.
 PROGRAM = "sdk"
+# The answer most agents read a hook's words from. One that reads another has it in its entry in agents.json.
+SAYS = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "{words}"}}
 
 
 def list_waiting():
@@ -77,16 +80,14 @@ def first_today():
 
 def for_owner():
     """The words about alerts and approvals kept on this computer that wait for the owner, or an empty string. An index of theirs shows its own."""
-    if store.index():
-        return ""
-    waits = [item.get("problem") or item.get("title") for page in store.PAGES for item in store.every(page).values()
-             if not item.get("carried") and not notices.answered(page, item)]
-    return f"The owner's systems wait for an answer to {len(waits)}: {'; '.join(map(str, waits[:5]))}. Tell the owner in one line, and that `systemizer serve` shows them." if waits else ""
+    waits, page = notices.waits_here(), index_page.address()
+    shows = f"their index at {page} shows them" if page else "`systemizer serve` shows them"
+    return f"The owner's systems wait for an answer to {len(waits)}: {'; '.join(waits[:5])}. Tell the owner in one line, and that {shows}." if waits else ""
 
 
 def handed_over(session):
     """The words for a session that has just started, or None when it is not one to tell."""
-    start = pathlib.Path(session.get("cwd") or ".").resolve()
+    start = pathlib.Path(session.get("cwd") or next(iter(session.get("workspacePaths") or []), ".")).resolve()
     if alone() or os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith(PROGRAM) or not start.is_relative_to(register.repo()):
         return None
     if not (register.home() / register.NAME).is_file() or malformed(register.registry()):
@@ -109,12 +110,16 @@ def handed_over(session):
             "The owner turned this on with `systemizer install` and turns it off with `systemizer install --no-hook`.")
 
 
-def hook():
-    """What the session hook runs. It never fails a session: a fault is said on standard error and the session goes on."""
+def hook(slug=None):
+    """What the session hook runs, for an agent that reads the usual answer or the one named. It never fails a session: a fault is said on
+    standard error and the session goes on."""
+    # Grok Build runs Claude Code's hooks as well as its own and shows its agent nothing of what they say.
+    if os.environ.get("GROK_HOOK_EVENT"):
+        return
     try:
         session = json.loads(sys.stdin.read() or "{}")
         words = handed_over(session if isinstance(session, dict) else {})
         if words:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": words}}))
+            print(json.dumps(listed.filled(listed.named(slug)["hook"]["says"] if slug else SAYS, {"words": words})))
     except (Exception, SystemExit) as why:  # noqa: BLE001
         print(f"systemizer: {why}", file=sys.stderr)

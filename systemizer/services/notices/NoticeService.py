@@ -88,6 +88,12 @@ def answered(page, item):
     return bool(answer) and (bool(item.get("words")) or answer in [NOTHING] + [c.get("label") for c in item.get("choices") or []])
 
 
+def waits_here():
+    """What the owner has not answered yet of the items kept on this computer, in words. An index of theirs elsewhere shows its own."""
+    return [] if store.index() else [str(item.get("problem") or item.get("title")) for page in store.PAGES for item in store.every(page).values()
+                                     if not item.get("carried") and not answered(page, item)]
+
+
 def list_cards(values):
     found = [{"system": s["slug"], "name": s["name"], "cards": cards_of(s)} for s in load()]
     return {"systems": [s for s in found if s["cards"]], "without_a_card": [s["system"] for s in found if not s["cards"]]}

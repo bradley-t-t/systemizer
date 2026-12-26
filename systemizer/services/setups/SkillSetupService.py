@@ -7,6 +7,7 @@ import shutil
 import sys
 
 import systemizer.services.registers.SystemRegistryService as register
+from systemizer.services.agents import AgentListService as listed
 from systemizer.services.registers.DefaultListService import SOURCE, slugs
 from systemizer.services.setups import HookSetupService as session_hook
 from systemizer.services.upkeep.DefaultSystemService import with_map
@@ -25,8 +26,6 @@ SOURCES = (CONSTANTS.parents[1] / ".skills", CONSTANTS / "skills")
 OURS = "`systemizer install` writes it from https://github.com/bradley-t-t/systemizer"
 # The skill was first called "systemizer". Left beside the new ones, an agent would find the same skill twice.
 FORMER, FORMER_HASH = "systemizer", "17b81d782bf6366142f46fc98514bbb13eae6c1ebc5806aa87823d1c0256f6de"
-# Where Claude Code reads a user's own skills. Another agent takes the folder it reads as an argument.
-SKILLS = "~/.claude/skills"
 
 
 def text(name):
@@ -63,12 +62,13 @@ def skills():
     return {file.parent.name: file for file in sorted(source.glob("*/SKILL.txt"))}
 
 
-def install(folder=None, hook=None):
-    """Writes the skills that send an agent to the method. Nothing else in the folder is touched, and a skill of the user's own
-    with the same name stops it before anything is written. The session hook goes only where Claude Code reads it: `hook` is
-    True to turn it on, False to turn it off, and None to leave the owner's choice."""
-    home = pathlib.Path(folder or SKILLS).expanduser()
-    targets = {home / name / "SKILL.md": file for name, file in skills().items()}
+def install(folder=None, hook=None, agents=(None,)):
+    """Writes the skills that send an agent to the method, where each of these agents reads its own, or in one folder the owner named. None
+    among them is an agent that is not on the list, for which the shared folder is the best guess. Nothing else in a folder is touched, and a skill of the user's own with the same name stops it before anything is written. `hook` is
+    True to turn the session hook on, False to turn it off, and None to leave the owner's choice."""
+    named = pathlib.Path(folder).expanduser() if folder else None
+    homes = [named] if named else list(dict.fromkeys(map(listed.skills, agents)))
+    targets = {home / name / "SKILL.md": file for home in homes for name, file in skills().items()}
     taken = [str(target) for target in targets if target.exists() and OURS not in target.read_text(encoding="utf-8")]
     if taken:
         sys.exit("\n".join(["Nothing was written. Systemizer did not write these skills, so move or rename them first:", *taken]))
@@ -76,17 +76,18 @@ def install(folder=None, hook=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, target)
         print(f"installed: {target}")
-    retire(home / FORMER / "SKILL.md")
-    if hook is False:
-        session_hook.turn_off(home)
-    elif folder is None or hook:
-        session_hook.turn_on(home, asked=bool(hook))
+    for home in homes:
+        retire(home / FORMER / "SKILL.md")
+    for one in [session_hook.CLAUDE] if named else filter(None, agents):
+        if hook is False:
+            session_hook.turn_off(named, one)
+        elif hook or not named:
+            session_hook.turn_on(named, one, asked=bool(hook))
 
 
 def outdated():
-    """Whether a skill Systemizer wrote in the usual place is not the one this version writes."""
-    home = pathlib.Path(SKILLS).expanduser()
-    held = {home / name / "SKILL.md": file.read_text(encoding="utf-8") for name, file in skills().items()}
+    """Whether a skill Systemizer wrote for any agent here is not the one this version writes."""
+    held = {home / name / "SKILL.md": file.read_text(encoding="utf-8") for home in listed.skill_folders() for name, file in skills().items()}
     return any(target.is_file() and OURS in (words := target.read_text(encoding="utf-8")) and words != own for target, own in held.items())
 
 
