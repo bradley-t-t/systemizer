@@ -42,7 +42,7 @@ Every command reads `systems/` in the folder it runs in. Add `--at <folder>` for
 | System | What it does | When | Costs AI usage |
 | --- | --- | --- | --- |
 | `index-sync` | Publishes the index page again after a change to the systems has landed on the main branch | Looks every 10 minutes | Only to publish to a Claude artifact, for [what changed](#publish-the-page) |
-| `chart-review` | Has a second reader compare every chart with the real files | Once a week, when a chart was last read over 7 days ago | Yes |
+| `chart-review` | Has a second reader compare every chart with the real files. In between, a script looks for a box whose proof changed, and only that box is read again | Every chart once every 3 days. The script looks every 12 hours, and an agent starts only when it finds something | Yes |
 | `streamlining` | Has an agent settle signs of overlap and waste | Once a day, when something waits | Yes |
 | `use-check` | Has an agent compare when each system should have run with what it left behind. It fixes what let work go around a system, and puts a "Not in Use" note on the index for one nothing needs. It removes nothing, and being rarely called is no fault. | Once a day, up to 10 systems, when one is due for a look. A finding stands for up to 60 days | Yes |
 | `routine-failure-door` | Reads the schedule this computer keeps and finds each of the owner's jobs that failed, never started or leaves no word of how it ended. An agent repairs it, and it closes only when the schedule shows a clean run. After three repairs that did not hold, the owner gets an alert | Looks every 10 minutes | Only for a repair |
@@ -61,7 +61,7 @@ systemizer install --with chart-review
 systemizer install --hours chart-review=12
 ```
 
-`--hours` sets the pace of one that uses an agent, in hours between two runs, and `chart-review=usual` goes back to the table. At a pace of its own `chart-review` runs whatever the dates on the charts say. While an agent works, `index-sync` still looks every 10 minutes.
+`--hours` sets the pace of one that uses an agent, in hours between two runs, and `chart-review=usual` goes back to the table. For `chart-review` it is the time between two looks at the proof, and every chart is read whole no more often than every 3 days. While an agent works, `index-sync` still looks every 10 minutes.
 
 **One computer runs them.** The first one to install does, and `defaults` in `systems.json` records it by a made-up id. `systemizer install --here` moves them to the computer it is run on, once that change has landed. In a git worktree `install` adds the entries and sets no timer, so run it again in the repository's own folder after the change has landed.
 

@@ -13,6 +13,8 @@
   systemizer routines           list the scheduled jobs of yours it watches, and how each last ended; exit 1 when one has a problem
   systemizer ran <name> <code>  keep how a scheduled job ended; a line in a crontab ends with `; systemizer ran <name> $?`
   systemizer judge              print the prompt for the second reader, a separate agent run
+  systemizer recheck            print the prompt for an agent that reads again only the boxes whose proof changed; exit 1 when none waits
+  systemizer proof [name]       list what waits for that, or each box and arrow of one chart with the lines that prove it
   systemizer hints              list the signs of overlap and waste nobody has answered, and change nothing; exit 1 above 0
   systemizer streamline         print the prompt for an agent that settles them, with what waits; exit 1 when nothing does
   systemizer use                print the prompt for an agent that finds systems the work goes around, and ones nothing needs; exit 1
@@ -47,6 +49,7 @@ from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices import ConnectorService as connector
 from systemizer.services.notices import IndexServerService as index_server
 from systemizer.services.pages.SystemPageService import page_hash, page_html, published
+from systemizer.services.proofs import ProofService as proofs
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.SystemCheckService import check
 from systemizer.services.registers.SystemEntryService import load
@@ -111,7 +114,7 @@ def main(words=None):
         sys.exit("Only `systemizer install` takes these options.")
     # A pull request is judged on what the repository alone holds.
     register.use(folder, private=command != "door")
-    if command in ("list", "hints", "streamline", "use", "loops", "prove", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep", "routines"):
+    if command in ("list", "hints", "streamline", "use", "loops", "prove", "judge", "recheck", "proof", "build", "check", "door", "png", "svg", "page", "stamp", "upkeep", "routines"):
         faults = malformed(register.registry())
         if faults:
             sys.exit("\n".join([f"{register.home() / register.NAME} cannot be read as a register:", *faults]))
@@ -129,6 +132,12 @@ def main(words=None):
             print(setup.text(command))
         case "judge", []:
             print(setup.prompt(command))
+        case "recheck", []:
+            sys.exit(streamline.prompt(setup.prompt(command), proofs.facts()))
+        case "proof", []:
+            print("\n".join(proofs.facts()) or "Nothing waits.")
+        case "proof", [name]:
+            print("\n".join(proofs.listed(name)))
         case "hints", []:
             sys.exit(streamline.list_waiting())
         case "streamline", []:

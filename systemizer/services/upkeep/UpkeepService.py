@@ -14,6 +14,7 @@ from systemizer.services.hints import ChangeService as changes
 from systemizer.services.hints import HintAnswerService as answers
 from systemizer.services.loops import LoopService as loops
 from systemizer.services.notices.NoticeStoreService import Refused
+from systemizer.services.proofs import ProofService as proofs
 from systemizer.services.registers import SystemRegistryService as register
 from systemizer.services.registers.DefaultListService import slugs
 from systemizer.services.registers.SystemEntryService import load
@@ -33,8 +34,9 @@ from systemizer.services.upkeep.DefaultSystemService import hours, running
 
 HOUR = 3600
 DAY = 24 * HOUR
-# A chart this many days past its last reading is read again, well before `check` counts it as unchecked.
-READ_DAYS = 7
+# Every chart is read whole again after this many days, well before `check` counts it as unchecked. Between two readings a script looks for
+# proof that changed, this often, and an agent starts only for what it finds.
+REVIEW, READ_DAYS, WATCH = "chart-review", 3, 12 * HOUR
 # After this many failures in a row a job is tried once a day, and `check` says so.
 TRIES = 3
 # How long a timer may be silent, or a job wait for the owner's own work, before `check` says so.
@@ -107,16 +109,31 @@ def with_agent(slug, prompt, run=None, reads=False):
     return f"done; its report is in {report(slug, agents.run(prompt + (READS if reads else ALONE) + spelled, meanwhile, **{loops.RUN: run or slug}))}"
 
 
+def catch_up():
+    """Brings a checkout that is ready for an agent up to its main branch, so the look at the proof is at what has landed. One the owner is
+    at work in stays as it is."""
+    with contextlib.suppress(Waits):
+        ready()
+        register.git_out("merge", "--ff-only", "--quiet", "origin/HEAD", at=register.repo())
+        register.held.cache_clear()
+
+
 def review(again):
-    """Has every chart compared with its files: at the owner's own pace, or once a week at most and only when one is due."""
+    """Has every chart compared with its files every few days, and in between only the boxes whose proof changed and the charts that are new.
+    The owner's own pace says how often it may do either."""
+    began = time.time()
     oldest = min((system.get("checked") or "" for system in load()), default="9999")
     late = (datetime.date.today() - datetime.timedelta(days=READ_DAYS)).isoformat()
-    if not again and (oldest > late and not hours("chart-review") or not due("chart-review", READ_DAYS * DAY)):
+    # A chart that was corrected keeps its old date, so the date alone would have every chart read again at once.
+    full = again or oldest <= late and began - state.job(REVIEW).get("whole", 0) >= READ_DAYS * DAY - HOUR
+    if not again and not due(REVIEW, 0 if full else WATCH):
         return None
-    done = agents.itself("judge")
-    if done.returncode:
-        raise Failed(agents.last_words(done))
-    return with_agent("chart-review", done.stdout + unnamed_jobs())
+    if not full:
+        catch_up()
+        return daily(REVIEW, "recheck", again, WATCH)
+    said = with_agent(REVIEW, printed("judge") + unnamed_jobs())
+    state.note(REVIEW, whole=began, same=None, left=None)
+    return said
 
 
 def unnamed_jobs():
@@ -126,10 +143,10 @@ def unnamed_jobs():
                       "Add each one's file to the `files` of the system it belongs to, or an entry of its own when it belongs to none.", *found]) if found else ""
 
 
-def daily(slug, command, again):
-    """Hands an agent the prompt a command prints, once a day at most, or at the owner's own pace, and only when something waits.
+def daily(slug, command, again, usual=DAY):
+    """Hands an agent the prompt a command prints, once a day at most unless `usual` or the owner says otherwise, and only when something waits.
     Runs that leave the same work waiting settle nothing, so after a few the job rests until the work changes or a week is over."""
-    if not again and not due(slug, DAY):
+    if not again and not due(slug, usual):
         return None
     done = agents.itself(command)
     if done.returncode:
@@ -258,7 +275,7 @@ def build_loops(again):
     return said
 
 
-JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, "chart-review": review, "streamlining": lambda again: daily("streamlining", "streamline", again),
+JOBS = {notices.SLUG: notices.carry, failures.SLUG: repair, corrections.SLUG: correct, skill_lessons.SLUG: learn, index.SLUG: index.sync, REVIEW: review, "streamlining": lambda again: daily("streamlining", "streamline", again),
         "use-check": lambda again: daily("use-check", "use", again), loops.SLUG: build_loops, results.SLUG: check_results}
 
 
@@ -353,8 +370,8 @@ def faults():
             out.append(f"{slug} has waited over a week, because {job['waits']}")
     if here.get("unwatched"):
         out.append(f"nothing would notice the timer stopping, because the watch could not be set: {here['unwatched']}")
-    for slug in ("streamlining", "use-check"):
-        waits = slug != "streamlining" or answers.waiting() or changes.overdue()
+    for slug in ("streamlining", "use-check", REVIEW):
+        waits = slug == "use-check" or (proofs.facts() if slug == REVIEW and state.job(slug).get("same", 0) >= SAME else answers.waiting() or changes.overdue())
         if slug in mine and state.job(slug).get("same", 0) >= SAME and waits:
             out.append(f"{slug} left the same work waiting on {SAME} runs in a row, so it rests until that work changes or a week is over; its report is in {report_file(slug)}")
     if loops.SLUG in mine:

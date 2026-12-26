@@ -73,28 +73,52 @@
       "name": "Chart Review",
       "project": "Upkeep",
       "goal": "Make sure every chart says what its system really does.",
-      "stock": "An unread chart is one that no second reader has compared with its files for a week. The system wants none.",
+      "stock": "An unread chart is one that is new, that no second reader has compared with its files for three days, or that has a box whose proof changed. The system wants none.",
       "keep": "low",
       "files": ["other: Systemizer's own code for `systemizer upkeep chart-review` and the prompt `systemizer judge` prints"],
       "checked": "2026-12-25",
       "now": {
         "nodes": [
           ["age", "Time Passes\nThe files move on while\nthe chart stays as it was.", 0, 0],
-          ["unread", "Unread Charts\nThey are charts nobody has compared\nwith their files for a week.", 1, 0, "stock"],
-          ["reader", "Second Reader\nAn agent that made none of the edits\ncompares each chart with its files.", 2, 0],
-          ["dates", "Reading Dates\nEach chart carries the day\nit was last compared.", 0, 1, "check"],
+          ["unread", "Unread Charts\nThey are new, went three days unread\nor have a box whose proof changed.", 1, 0, "stock"],
+          ["reader", "Second Reader\nAn agent that made none of the edits\ncompares the words with the files.", 2, 0],
+          ["watch", "Proof Watch\nEvery twelve hours a script looks for\nchanged lines under each box.", 0, 1, "check"],
+          ["dates", "Reading Dates\nEach chart carries the day\nit was last read whole.", 0, 2, "check"],
           ["clear", "Clean Checkout Gate\nNo run starts while the owner has\nunfinished work in the repository.", 1, 1, "gate"],
           ["lessons", "Lessons\nWhat one reading learned is\nkept for the next.", 2, 1, "check"]
         ],
         "edges": [
           ["age", "unread", "Goes stale"],
           ["unread", "reader", "Is read"],
+          ["watch", "unread", "Finds changes", "info"],
           ["dates", "unread", "Counts", "info"],
           ["clear", "unread>reader", "Holds", "info"],
           ["reader", "lessons", "Leaves lessons", "info"],
           ["lessons", "reader", "Is read first", "info"]
         ]
-      }
+      },
+      "prior": [
+        {
+          "until": "2026-12-26",
+          "why": "A script now watches the files between two full readings, because most of them stay the same for days, so a mistake is found sooner and at less cost.",
+          "nodes": [
+            ["age", "Time Passes\nThe files move on while\nthe chart stays as it was.", 0, 0],
+            ["unread", "Unread Charts\nThey are charts nobody has compared\nwith their files for a week.", 1, 0, "stock"],
+            ["reader", "Second Reader\nAn agent that made none of the edits\ncompares each chart with its files.", 2, 0],
+            ["dates", "Reading Dates\nEach chart carries the day\nit was last compared.", 0, 1, "check"],
+            ["clear", "Clean Checkout Gate\nNo run starts while the owner has\nunfinished work in the repository.", 1, 1, "gate"],
+            ["lessons", "Lessons\nWhat one reading learned is\nkept for the next.", 2, 1, "check"]
+          ],
+          "edges": [
+            ["age", "unread", "Goes stale"],
+            ["unread", "reader", "Is read"],
+            ["dates", "unread", "Counts", "info"],
+            ["clear", "unread>reader", "Holds", "info"],
+            ["reader", "lessons", "Leaves lessons", "info"],
+            ["lessons", "reader", "Is read first", "info"]
+          ]
+        }
+      ]
     },
     {
       "slug": "streamlining",

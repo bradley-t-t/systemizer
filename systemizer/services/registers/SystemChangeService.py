@@ -10,7 +10,7 @@ from systemizer.services.registers.SystemShapeService import malformed
 # What a chart says. A change to any of these needs a second reader before its `checked` date moves.
 CHART_FIELDS = ("now", "goal", "stock", "keep")
 # What a review of the charts may change in the systems folder, and where the rest of what judges it is kept.
-REVIEWED, WORKFLOWS = (register.NAME, "streamline.json", "lessons.txt", "drawings/"), ".github/workflows"
+REVIEWED, WORKFLOWS = (register.NAME, "proof.json", "streamline.json", "lessons.txt", "drawings/"), ".github/workflows"
 # Where a branch is taken to have started, when SYSTEMIZER_BASE names no commit.
 TRUNKS = ("origin/HEAD", "origin/main", "origin/master")
 
