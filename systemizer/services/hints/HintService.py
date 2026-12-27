@@ -11,7 +11,7 @@ import statistics
 
 import systemizer.services.registers.SystemRegistryService as register
 from systemizer.services.charts import SystemNetworkService as network
-from systemizer.services.registers.DefaultListService import slugs as defaults
+from systemizer.services.registers.DefaultListService import switched_on as defaults
 from systemizer.services.registers.SystemLinkService import QUIET, owned_files
 
 # How alike the words of two goals with their stocks must be, of two boxes, and of two lessons in one file, from 0 to 1.
