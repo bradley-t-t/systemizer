@@ -13,7 +13,7 @@ from systemizer.services.notices import ProblemAlertService as alerts
 from systemizer.services.notices.NoticeService import said, system_of
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
-from systemizer.services.registers.DefaultListService import slugs as defaults
+from systemizer.services.registers.DefaultListService import switched_on as defaults
 from systemizer.services.registers.SystemEntryService import load
 from systemizer.services.registers.SystemWordingService import unplain
 from systemizer.services.routines import RoutineFailureService as failures

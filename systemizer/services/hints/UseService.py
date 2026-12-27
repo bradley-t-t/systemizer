@@ -9,7 +9,7 @@ from systemizer.services.hints.GateService import alone
 from systemizer.services.notices.NoticeService import said, system_of
 from systemizer.services.notices.NoticeStoreService import Refused
 from systemizer.services.registers import SystemRegistryService as register
-from systemizer.services.registers.DefaultListService import slugs as defaults
+from systemizer.services.registers.DefaultListService import switched_on as defaults
 from systemizer.services.registers.SystemEntryService import load
 
 # Each finding, and the days it stands before the system is looked into again. The owner's own word stands for good.

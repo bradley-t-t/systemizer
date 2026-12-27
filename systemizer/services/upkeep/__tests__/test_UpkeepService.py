@@ -336,7 +336,7 @@ class UpkeepTest(unittest.TestCase):
         self.assertEqual(1, len(upkeep.faults()))
 
     def test_no_agent_starts_until_something_waits_or_on_the_owners_work(self):
-        self.install(without="routine-failure-door,owner-corrections,skill-lessons")
+        self.install(without="routine-failure-door,owner-corrections,skill-lessons,streamlining,result-check")
         self.commit()
         with mock.patch.object(agents, "run", return_value="A report.") as run:
             state.note("use-check", ran=time.time())
